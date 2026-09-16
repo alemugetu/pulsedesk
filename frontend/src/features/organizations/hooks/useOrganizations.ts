@@ -21,13 +21,21 @@ export const organizationKeys = {
 };
 
 /**
+ * Options for useOrganizations hook
+ */
+export interface UseOrganizationsOptions {
+  enabled?: boolean;
+}
+
+/**
  * Hook to fetch all organizations for the authenticated user
  */
-export function useOrganizations() {
+export function useOrganizations(options?: UseOrganizationsOptions) {
   return useQuery({
     queryKey: organizationKeys.list(),
     queryFn: organizationService.getOrganizations,
     staleTime: 2 * 60 * 1000, // 2 minutes
+    enabled: options?.enabled ?? true,
   });
 }
 

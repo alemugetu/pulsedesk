@@ -53,7 +53,9 @@ export function OrganizationProvider({ children }: OrganizationProviderProps) {
     isLoading: isLoadingOrganizations,
     error: organizationsError,
     refetch: refetchOrganizations,
-  } = useOrganizations();
+  } = useOrganizations({
+    enabled: authState.isAuthenticated,
+  });
   
   const createOrganizationMutation = useCreateOrganization();
   
