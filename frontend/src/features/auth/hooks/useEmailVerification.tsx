@@ -11,9 +11,11 @@ export function useEmailVerification() {
   const { verifyEmail, resendVerification, authState, clearError } = useAuth();
   const [email, setEmail] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [isResent, setIsResent] = useState(false);
 
   const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setEmail(e.target.value);
+    setIsResent(false);
     if (errors.email) {
       setErrors(prev => {
         const newErrors = { ...prev };
@@ -36,34 +38,40 @@ export function useEmailVerification() {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleVerify = async (token: string) => {
+  const handleVerify = async (token: string): Promise<boolean> => {
     clearError();
     
     if (!token) {
       setErrors({ token: 'Verification token is required' });
-      return;
+      return false;
     }
 
     try {
       await verifyEmail(token);
+      return true;
     } catch {
       // Error is handled by useAuth
+      return false;
     }
   };
 
-  const handleResend = async (e: React.FormEvent) => {
+  const handleResend = async (e: React.FormEvent): Promise<boolean> => {
     e.preventDefault();
     
     clearError();
+    setIsResent(false);
     
     if (!validateEmail()) {
-      return;
+      return false;
     }
 
     try {
       await resendVerification(email);
+      setIsResent(true);
+      return true;
     } catch {
       // Error is handled by useAuth
+      return false;
     }
   };
 
@@ -72,7 +80,9 @@ export function useEmailVerification() {
     errors,
     isLoading: authState.isLoading,
     serverError: authState.error,
+    isResent,
     setEmail,
+    setIsResent,
     handleEmailChange,
     handleVerify,
     handleResend,

@@ -118,6 +118,14 @@ const authRoutes: RouteObject[] = [
         ),
       },
       {
+        path: '/resend-verification',
+        element: (
+          <PublicOnlyRoute>
+            <VerifyEmailPage />
+          </PublicOnlyRoute>
+        ),
+      },
+      {
         path: '/forgot-password',
         element: (
           <PublicOnlyRoute>

@@ -9,7 +9,7 @@ import { useEffect, useState, useCallback, type ReactNode } from 'react';
 import * as authService from '../services/authService';
 import { hasTokens, initializeToken } from '../services/tokenService';
 import type { AuthState, AuthContextValue, UserLoginRequest, UserRegistrationRequest, PasswordResetConfirmRequest } from '../types/auth';
-import type { ApiError } from '../../../api/errors';
+import { getApiErrorMessage, type ApiError } from '../../../api/errors';
 import { AuthContext } from './authContextDef';
 
 interface AuthProviderProps {
@@ -188,9 +188,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         error: null,
       });
     } catch (error) {
-      const errorMessage = error instanceof Error && 'response' in error 
-        ? (error as unknown as ApiError).message || 'Failed to resend verification email.'
-        : 'Failed to resend verification email.';
+      const errorMessage = getApiErrorMessage(error, 'Failed to resend verification email.');
       setAuthState({
         isAuthenticated: false,
         isLoading: false,

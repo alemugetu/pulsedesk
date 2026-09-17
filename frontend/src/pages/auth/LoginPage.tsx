@@ -82,6 +82,15 @@ export function LoginPage() {
                 Forgot your password?
               </Link>
             </div>
+            <div className="text-sm">
+              <Link
+                to="/resend-verification"
+                className="font-medium text-primary hover:text-primary-hover focus:outline-none focus:underline"
+                onClick={clearError}
+              >
+                Resend verification?
+              </Link>
+            </div>
           </div>
 
           <Button

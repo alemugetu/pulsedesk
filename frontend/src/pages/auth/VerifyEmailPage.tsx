@@ -5,8 +5,8 @@
  * Also provides option to resend verification email.
  */
 
-import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { Link, useSearchParams, useLocation } from 'react-router-dom';
 import { CheckCircle, Mail, ArrowLeft } from 'lucide-react';
 import { AuthLayout } from '../../features/auth/components/AuthLayout';
 import { AuthCard } from '../../features/auth/components/AuthCard';
@@ -18,8 +18,10 @@ import { useEmailVerification } from '../../features/auth/hooks/useEmailVerifica
 
 export function VerifyEmailPage() {
   const [searchParams] = useSearchParams();
+  const location = useLocation();
   const token = searchParams.get('token') ?? '';
-  const [showResend, setShowResend] = useState(!token);
+  const isResendPath = location.pathname === '/resend-verification';
+  const [showResend, setShowResend] = useState(!token || isResendPath);
   const [isVerified, setIsVerified] = useState(false);
 
   const {
@@ -27,17 +29,26 @@ export function VerifyEmailPage() {
     errors,
     isLoading,
     serverError,
+    isResent,
     handleEmailChange,
     handleVerify,
     handleResend,
     clearError,
   } = useEmailVerification();
 
+  useEffect(() => {
+    if (isResendPath) {
+      setShowResend(true);
+    }
+  }, [isResendPath]);
+
   const handleVerifyClick = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await handleVerify(token);
-      setIsVerified(true);
+      const success = await handleVerify(token);
+      if (success) {
+        setIsVerified(true);
+      }
     } catch {
       // Error handled by hook
     }
@@ -47,7 +58,6 @@ export function VerifyEmailPage() {
     e.preventDefault();
     try {
       await handleResend(e);
-      setIsVerified(true);
     } catch {
       // Error handled by hook
     }
@@ -57,7 +67,7 @@ export function VerifyEmailPage() {
     return (
       <AuthLayout>
         <AuthCard>
-          <AuthLoading message="Verifying your email..." />
+          <AuthLoading message={showResend ? "Sending verification email..." : "Verifying your email..."} />
         </AuthCard>
       </AuthLayout>
     );
@@ -83,6 +93,36 @@ export function VerifyEmailPage() {
               <Link to="/login">
                 <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />
                 Go to sign in
+              </Link>
+            </Button>
+          </div>
+        </AuthCard>
+      </AuthLayout>
+    );
+  }
+
+  if (isResent) {
+    return (
+      <AuthLayout>
+        <AuthCard title="Verification link sent">
+          <div className="text-center space-y-6">
+            <div className="flex justify-center">
+              <Mail className="h-16 w-16 text-primary" aria-hidden="true" />
+            </div>
+            <div className="space-y-2">
+              <h3 className="text-lg font-semibold text-foreground">
+                Check your email
+              </h3>
+              <p className="text-muted-foreground">
+                If an unverified account exists for{' '}
+                <span className="font-medium text-foreground">{email}</span>,
+                we've sent a new verification link. Please check your inbox and click the link to activate your account.
+              </p>
+            </div>
+            <Button asChild fullWidth>
+              <Link to="/login">
+                <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />
+                Back to sign in
               </Link>
             </Button>
           </div>

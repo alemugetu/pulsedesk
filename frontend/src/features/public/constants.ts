@@ -29,6 +29,7 @@ export const AUTH_ROUTES = {
   LOGIN: { path: '/login', label: 'Sign In' },
   REGISTER: { path: '/register', label: 'Get Started' },
   VERIFY_EMAIL: { path: '/verify-email', label: 'Verify Email' },
+  RESEND_VERIFICATION: { path: '/resend-verification', label: 'Resend Verification' },
   FORGOT_PASSWORD: { path: '/forgot-password', label: 'Forgot Password' },
   RESET_PASSWORD: { path: '/reset-password', label: 'Reset Password' },
 } as const;
