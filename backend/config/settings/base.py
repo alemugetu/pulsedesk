@@ -117,6 +117,7 @@ DEFAULT_FROM_EMAIL = "PulseDesk <noreply@pulsedesk.io>"
 # Email verification / password-reset token lifetimes (seconds)
 EMAIL_VERIFICATION_TIMEOUT = 60 * 60 * 24  # 24 hours
 PASSWORD_RESET_TIMEOUT = 60 * 60 * 1  # 1 hour (also used by Django's built-in checker)
+EMAIL_TIMEOUT = env.int("EMAIL_TIMEOUT", default=10)  # 10 second socket timeout
 
 # Base URL for links in emails.
 # In development this is the Django dev server.

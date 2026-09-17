@@ -1,3 +1,5 @@
+import logging
+
 from accounts.serializers import (
     EmailVerificationSerializer,
     LogoutSerializer,
@@ -10,6 +12,8 @@ from accounts.serializers import (
 )
 from accounts.services import AuthService
 from django.contrib.auth import get_user_model
+
+logger = logging.getLogger(__name__)
 
 User = get_user_model()
 from drf_spectacular.utils import (
@@ -442,6 +446,13 @@ class ResendVerificationView(APIView):
             except ValidationError:
                 # User already verified - return generic response for security
                 pass
+            except Exception as exc:
+                logger.error(
+                    "Error while resending verification email for %s: %s",
+                    email,
+                    exc,
+                    exc_info=True,
+                )
         except User.DoesNotExist:
             # Email doesn't exist - return generic response for security
             pass

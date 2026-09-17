@@ -1,3 +1,5 @@
+import logging
+
 from accounts.email_services import (
     EmailService,
     email_verification_token_generator,
@@ -9,6 +11,8 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework.exceptions import ValidationError
 from rest_framework_simplejwt.tokens import RefreshToken
 
+logger = logging.getLogger(__name__)
+
 
 class AuthService:
     """
@@ -18,6 +22,46 @@ class AuthService:
     blacklist app. Access tokens cannot be revoked server-side before expiry;
     clients must discard them locally on logout.
     """
+
+    @staticmethod
+    def _dispatch_verification_email(user: User, verification_token: str) -> None:
+        """
+        Dispatch verification email asynchronously via Celery or fallback thread.
+        Guaranteed never to block the request or raise an exception to the caller.
+        """
+        try:
+            from accounts.tasks import send_verification_email_task
+
+            send_verification_email_task.delay(str(user.id), verification_token)
+        except Exception as exc:
+            logger.error(
+                "Failed to enqueue async verification email for %s: %s; falling back to background thread",
+                user.email,
+                exc,
+                exc_info=True,
+            )
+            try:
+                import threading
+
+                def _safe_send() -> None:
+                    try:
+                        EmailService.send_verification_email(user, verification_token)
+                    except Exception as thread_err:
+                        logger.error(
+                            "Background thread email delivery failed for %s: %s",
+                            user.email,
+                            thread_err,
+                            exc_info=True,
+                        )
+
+                threading.Thread(target=_safe_send, daemon=True).start()
+            except Exception as thread_exc:
+                logger.error(
+                    "Background thread fallback also failed to start for %s: %s",
+                    user.email,
+                    thread_exc,
+                    exc_info=True,
+                )
 
     @staticmethod
     def register_user(
@@ -43,9 +87,9 @@ class AuthService:
             last_name=last_name,
         )
 
-        # Send verification email after successful user creation
+        # Send verification email asynchronously after successful user creation
         verification_token = email_verification_token_generator.make_token(user)
-        EmailService.send_verification_email(user, verification_token)
+        AuthService._dispatch_verification_email(user, verification_token)
 
         return user
 
@@ -126,7 +170,7 @@ class AuthService:
             raise ValidationError({"email": ["Email is already verified."]})
 
         verification_token = email_verification_token_generator.make_token(user)
-        EmailService.send_verification_email(user, verification_token)
+        AuthService._dispatch_verification_email(user, verification_token)
         return verification_token
 
     @staticmethod

@@ -85,6 +85,41 @@ class AuthViewTest(TestCase):
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertIn("email", response.data)
 
+    def test_registration_succeeds_even_if_email_fails(self):
+        """Test that user registration succeeds and returns 201 even when email delivery throws."""
+        from unittest.mock import patch
+
+        data = {
+            "email": "emailfail@example.com",
+            "password": "newpass123",
+            "password_confirm": "newpass123",
+        }
+        with patch("accounts.email_services.EmailService.send_verification_email", side_effect=Exception("SMTP Connection Error")):
+            response = self.client.post("/api/v1/auth/register/", data, format="json")
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertIn("message", response.data)
+        self.assertIn("user", response.data)
+        self.assertEqual(response.data["user"]["email"], "emailfail@example.com")
+        self.assertTrue(User.objects.filter(email="emailfail@example.com").exists())
+
+    def test_resend_verification_succeeds_even_if_email_fails(self):
+        """Test that resend verification returns 200 even when email delivery throws."""
+        from unittest.mock import patch
+
+        user = User.objects.create_user(
+            email="resendfail@example.com",
+            password="testpass123",
+        )
+        with patch("accounts.email_services.EmailService.send_verification_email", side_effect=Exception("SMTP Connection Error")):
+            response = self.client.post(
+                "/api/v1/auth/resend-verification/",
+                {"email": "resendfail@example.com"},
+                format="json",
+            )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
     def test_user_login(self):
         response = self._login()
         self.assertEqual(response.status_code, status.HTTP_200_OK)
