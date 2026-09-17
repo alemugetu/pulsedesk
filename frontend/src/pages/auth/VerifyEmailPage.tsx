@@ -5,7 +5,7 @@
  * Also provides option to resend verification email.
  */
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Link, useSearchParams, useLocation } from 'react-router-dom';
 import { CheckCircle, Mail, ArrowLeft } from 'lucide-react';
 import { AuthLayout } from '../../features/auth/components/AuthLayout';
@@ -35,12 +35,6 @@ export function VerifyEmailPage() {
     handleResend,
     clearError,
   } = useEmailVerification();
-
-  useEffect(() => {
-    if (isResendPath) {
-      setShowResend(true);
-    }
-  }, [isResendPath]);
 
   const handleVerifyClick = async (e: React.FormEvent) => {
     e.preventDefault();
