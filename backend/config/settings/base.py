@@ -126,7 +126,7 @@ EMAIL_TIMEOUT = env.int("EMAIL_TIMEOUT", default=10)  # 10 second socket timeout
 # In development this is the Django dev server.
 # When a frontend is deployed, set FRONTEND_URL in the environment instead
 # and update email_services.py to use it.
-BACKEND_URL = "http://127.0.0.1:8000"
+BACKEND_URL = env("BACKEND_URL", default="http://127.0.0.1:8000")
 
 # Frontend URL for email verification and password reset links
 FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:5173")

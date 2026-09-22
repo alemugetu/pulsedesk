@@ -126,6 +126,9 @@ class EmailDeliveryAdapter(DeliveryAdapter):
 
     def _build_email_context(self, notification: Notification) -> dict:
         """Build context dictionary for email templates."""
+        frontend_url = getattr(settings, "FRONTEND_URL", "http://localhost:5173").rstrip(
+            "/"
+        )
         backend_url = getattr(settings, "BACKEND_URL", "http://127.0.0.1:8000").rstrip(
             "/"
         )
@@ -135,6 +138,7 @@ class EmailDeliveryAdapter(DeliveryAdapter):
             "recipient": notification.recipient,
             "organization": notification.organization,
             "backend_url": backend_url,
+            "frontend_url": frontend_url,
             "severity": notification.severity,
             "title": notification.title,
             "message": notification.message,
@@ -145,7 +149,7 @@ class EmailDeliveryAdapter(DeliveryAdapter):
         # Add incident URL if incident is referenced
         if notification.incident_id:
             context["incident_url"] = (
-                f"{backend_url}/incidents/{notification.incident_id}/"
+                f"{frontend_url}/incidents/{notification.incident_id}"
             )
 
         return context

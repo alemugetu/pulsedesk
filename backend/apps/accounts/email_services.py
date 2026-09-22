@@ -59,11 +59,11 @@ class EmailService:
         When a frontend is available, swap BACKEND_URL for FRONTEND_URL
         and update the path to the frontend route.
         """
-        backend_url = getattr(settings, "BACKEND_URL", "http://127.0.0.1:8000").rstrip(
+        frontend_url = getattr(settings, "FRONTEND_URL", "http://localhost:5173").rstrip(
             "/"
         )
         verification_url = (
-            f"{backend_url}/api/v1/auth/verify-email/?token={verification_token}"
+            f"{frontend_url}/verify-email?token={verification_token}"
         )
 
         context = {
