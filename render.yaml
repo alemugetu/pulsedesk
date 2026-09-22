@@ -58,18 +58,10 @@ services:
         sync: false
       - key: FRONTEND_URL
         sync: false
-      - key: EMAIL_HOST
-        sync: false
-      - key: EMAIL_PORT
-        value: "587"
-      - key: EMAIL_USE_TLS
-        value: "True"
-      - key: EMAIL_HOST_USER
-        sync: false
-      - key: EMAIL_HOST_PASSWORD
+      - key: RESEND_API_KEY
         sync: false
       - key: DEFAULT_FROM_EMAIL
-        sync: false
+        value: "PulseDesk <onboarding@resend.dev>"
 
   # ── 2. Celery Worker (Background Task Processing) ─────────────────────────
   - type: worker
@@ -103,18 +95,13 @@ services:
           type: redis
           name: pulsedesk-redis
           property: connectionString
-      - key: EMAIL_HOST
-        sync: false
-      - key: EMAIL_PORT
-        value: "587"
-      - key: EMAIL_USE_TLS
-        value: "True"
-      - key: EMAIL_HOST_USER
-        sync: false
-      - key: EMAIL_HOST_PASSWORD
-        sync: false
+      - key: RESEND_API_KEY
+        fromService:
+          type: web
+          name: pulsedesk-backend
+          envVarKey: RESEND_API_KEY
       - key: DEFAULT_FROM_EMAIL
-        sync: false
+        value: "PulseDesk <onboarding@resend.dev>"
 
   # ── 3. Celery Beat (Periodic SLA and Task Scheduler) ──────────────────────
   - type: worker
