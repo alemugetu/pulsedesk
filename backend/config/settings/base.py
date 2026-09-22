@@ -38,6 +38,7 @@ INSTALLED_APPS = [
     "rest_framework_simplejwt",
     "rest_framework_simplejwt.token_blacklist",
     "channels",
+    "anymail",
     # Local apps
     "common.apps.CommonConfig",
     "api_v1",
@@ -112,7 +113,9 @@ AUTH_PASSWORD_VALIDATORS = [
 # Email — shared defaults only
 # Each environment overrides EMAIL_BACKEND and credentials.
 # ---------------------------------------------------------------------------
-DEFAULT_FROM_EMAIL = "PulseDesk <noreply@pulsedesk.io>"
+DEFAULT_FROM_EMAIL = env(
+    "DEFAULT_FROM_EMAIL", default="PulseDesk <onboarding@resend.dev>"
+)
 
 # Email verification / password-reset token lifetimes (seconds)
 EMAIL_VERIFICATION_TIMEOUT = 60 * 60 * 24  # 24 hours

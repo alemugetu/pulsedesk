@@ -71,18 +71,18 @@ DATABASES["default"].setdefault("OPTIONS", {})
 DATABASES["default"]["OPTIONS"].setdefault("sslmode", "require")
 
 
-# Email configuration
-
-EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
-
-EMAIL_HOST = env("EMAIL_HOST")
-EMAIL_PORT = env.int("EMAIL_PORT")
-EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS")
-
-EMAIL_HOST_USER = env("EMAIL_HOST_USER")
-EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD")
-
-DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL")
+# ---------------------------------------------------------------------------
+# Email — Resend via Anymail (or console backend fallback)
+# ---------------------------------------------------------------------------
+EMAIL_BACKEND = env(
+    "EMAIL_BACKEND", default="anymail.backends.resend.EmailBackend"
+)
+ANYMAIL = {
+    "RESEND_API_KEY": env("RESEND_API_KEY", default=env("API_KEY", default="")),
+}
+DEFAULT_FROM_EMAIL = env(
+    "DEFAULT_FROM_EMAIL", default="PulseDesk <onboarding@resend.dev>"
+)
 
 # ---------------------------------------------------------------------------
 # Celery — local Redis broker/result backend
