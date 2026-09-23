@@ -145,11 +145,24 @@ else:
 
 # ---------------------------------------------------------------------------
 # Celery — production Redis (credentials from environment only)
-# Supports CELERY_BROKER_URL with fallback to REDIS_URL (Render default)
+# Supports CELERY_BROKER_URL with fallback to REDIS_URL.
+# If no external Redis is configured or points to 127.0.0.1/localhost,
+# falls back gracefully to eager execution for free-tier deployments.
 # ---------------------------------------------------------------------------
 _default_redis = env("REDIS_URL", default="")
-CELERY_BROKER_URL = env("CELERY_BROKER_URL", default=_default_redis)
+_raw_celery_broker = env("CELERY_BROKER_URL", default=_default_redis)
+if any(h in _raw_celery_broker for h in ["127.0.0.1", "localhost"]):
+    # 127.0.0.1/localhost cannot be reached inside isolated Render containers
+    CELERY_BROKER_URL = ""
+else:
+    CELERY_BROKER_URL = _raw_celery_broker
+
 CELERY_RESULT_BACKEND = env("CELERY_RESULT_BACKEND", default=CELERY_BROKER_URL)
+
+if not CELERY_BROKER_URL:
+    # Run tasks synchronously in-process if no remote Redis broker is provisioned
+    CELERY_TASK_ALWAYS_EAGER = True
+    CELERY_TASK_EAGER_PROPAGATES = True
 
 # ---------------------------------------------------------------------------
 # Channels & Realtime WebSockets — production
@@ -181,9 +194,11 @@ REALTIME_ALLOW_SUBPROTOCOL_AUTH = env.bool(
     "REALTIME_ALLOW_SUBPROTOCOL_AUTH", default=True
 )
 
-# Channels — production Redis channel layer (with in-memory fallback if unconfigured)
+# Channels — production Redis channel layer (with in-memory fallback if unconfigured or localhost)
 _channel_redis = env("CHANNEL_REDIS_URL", default=CELERY_BROKER_URL)
-if _channel_redis:
+_is_localhost_redis = any(h in _channel_redis for h in ["127.0.0.1", "localhost"])
+
+if _channel_redis and not _is_localhost_redis:
     CHANNEL_LAYERS = {
         "default": {
             "BACKEND": "channels_redis.core.RedisChannelLayer",
@@ -193,9 +208,11 @@ if _channel_redis:
         },
     }
 else:
+    # Single-instance in-memory fallback if Redis is not yet provisioned on Render
     CHANNEL_LAYERS = {
         "default": {
             "BACKEND": "channels.layers.InMemoryChannelLayer",
         },
     }
+
 
