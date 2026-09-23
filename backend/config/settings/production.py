@@ -137,11 +137,11 @@ DEFAULT_FROM_EMAIL = env(
 # ---------------------------------------------------------------------------
 # Email Link URLs — production
 # ---------------------------------------------------------------------------
-FRONTEND_URL = env("FRONTEND_URL", default="https://pulsedesk.vercel.app")
+FRONTEND_URL = env("FRONTEND_URL", default="https://pulsedesk-flax.vercel.app")
 if _render_hostname:
     BACKEND_URL = env("BACKEND_URL", default=f"https://{_render_hostname}")
 else:
-    BACKEND_URL = env("BACKEND_URL", default="https://pulsedesk-backend.onrender.com")
+    BACKEND_URL = env("BACKEND_URL", default="https://pulsedesk-jt2k.onrender.com")
 
 # ---------------------------------------------------------------------------
 # Celery — production Redis (credentials from environment only)
