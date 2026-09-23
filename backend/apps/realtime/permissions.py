@@ -7,6 +7,7 @@ organization membership, and operational access permissions.
 
 import logging
 from typing import TYPE_CHECKING, Any
+from urllib.parse import parse_qs
 
 from channels.db import database_sync_to_async
 from django.conf import settings
@@ -26,10 +27,8 @@ else:
 # The browser WebSocket API cannot set the Authorization header on the
 # handshake. When the header is unavailable the client may instead offer the
 # JWT as a Sec-WebSocket-Protocol subprotocol prefixed with this value. The
-# subprotocol path is dev/demo-only and must be explicitly enabled by setting
-# REALTIME_ALLOW_SUBPROTOCOL_AUTH = True (see config/settings/development.py);
-# production deployments must authenticate via the Authorization header (e.g.
-# through a gateway/proxy that injects it).
+# subprotocol path is enabled via REALTIME_ALLOW_SUBPROTOCOL_AUTH (enabled by
+# default in development and production).
 SUBPROTOCOL_AUTH_PREFIX = "pulsedesk.realtime."
 
 
@@ -55,10 +54,10 @@ def extract_bearer_token(scope: dict[str, Any]) -> str | None:
     """
     Extract the JWT from the connection scope.
 
-    Prefers the Authorization header (the production transport). Falls back to
-    the offered Sec-WebSocket-Protocol subprotocol only when
-    REALTIME_ALLOW_SUBPROTOCOL_AUTH is enabled, so browser-based development
-    can authenticate without a header-capable gateway.
+    Checks:
+    1. Authorization header (direct or reverse proxy transport)
+    2. URL query string (?token=... or ?access_token=...)
+    3. Sec-WebSocket-Protocol subprotocol when REALTIME_ALLOW_SUBPROTOCOL_AUTH is enabled.
     """
     headers = scope.get("headers", [])
     for header_name, header_value in headers:
@@ -66,6 +65,18 @@ def extract_bearer_token(scope: dict[str, Any]) -> str | None:
             auth_header = header_value.decode()
             if auth_header.startswith("Bearer "):
                 return auth_header[7:]
+
+    # Query param fallback (?token=... or ?access_token=...)
+    query_string = scope.get("query_string", b"")
+    if query_string:
+        try:
+            params = parse_qs(query_string.decode("latin1"))
+            if "token" in params and params["token"]:
+                return params["token"][0]
+            if "access_token" in params and params["access_token"]:
+                return params["access_token"][0]
+        except Exception:
+            pass
 
     if not getattr(settings, "REALTIME_ALLOW_SUBPROTOCOL_AUTH", False):
         return None

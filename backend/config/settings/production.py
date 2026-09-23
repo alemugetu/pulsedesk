@@ -152,14 +152,50 @@ CELERY_BROKER_URL = env("CELERY_BROKER_URL", default=_default_redis)
 CELERY_RESULT_BACKEND = env("CELERY_RESULT_BACKEND", default=CELERY_BROKER_URL)
 
 # ---------------------------------------------------------------------------
-# Channels — production Redis channel layer
-# Reuses the same Redis instance as Celery for production.
+# Channels & Realtime WebSockets — production
 # ---------------------------------------------------------------------------
-CHANNEL_LAYERS = {
-    "default": {
-        "BACKEND": "channels_redis.core.RedisChannelLayer",
-        "CONFIG": {
-            "hosts": [env("CHANNEL_REDIS_URL", default=CELERY_BROKER_URL)],
+from urllib.parse import urlparse
+
+# Ensure frontend domain and CORS allowed origins are in ALLOWED_HOSTS so
+# Channels AllowedHostsOriginValidator accepts WebSocket connections from them.
+if FRONTEND_URL:
+    try:
+        _fe_host = urlparse(FRONTEND_URL).hostname
+        if _fe_host and _fe_host not in ALLOWED_HOSTS:
+            ALLOWED_HOSTS.append(_fe_host)
+    except Exception:
+        pass
+
+for _origin in CORS_ALLOWED_ORIGINS:
+    try:
+        _parsed_host = urlparse(_origin).hostname
+        if _parsed_host and _parsed_host not in ALLOWED_HOSTS:
+            ALLOWED_HOSTS.append(_parsed_host)
+    except Exception:
+        pass
+
+# Enable subprotocol authentication for WebSockets (Sec-WebSocket-Protocol: pulsedesk.realtime.<jwt>)
+# Required for browser WebSockets connecting from Vercel to Render, as browsers
+# cannot attach custom HTTP Authorization headers to WebSocket handshakes.
+REALTIME_ALLOW_SUBPROTOCOL_AUTH = env.bool(
+    "REALTIME_ALLOW_SUBPROTOCOL_AUTH", default=True
+)
+
+# Channels — production Redis channel layer (with in-memory fallback if unconfigured)
+_channel_redis = env("CHANNEL_REDIS_URL", default=CELERY_BROKER_URL)
+if _channel_redis:
+    CHANNEL_LAYERS = {
+        "default": {
+            "BACKEND": "channels_redis.core.RedisChannelLayer",
+            "CONFIG": {
+                "hosts": [_channel_redis],
+            },
         },
-    },
-}
+    }
+else:
+    CHANNEL_LAYERS = {
+        "default": {
+            "BACKEND": "channels.layers.InMemoryChannelLayer",
+        },
+    }
+

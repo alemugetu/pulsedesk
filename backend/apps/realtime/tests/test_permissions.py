@@ -38,17 +38,29 @@ class TestExtractBearerToken(TestCase):
         "dGVzdC1zaWduYXR1cmU"
     )
 
-    def _scope(self, headers=None, subprotocols=None):
+    def _scope(self, headers=None, subprotocols=None, query_string=b""):
         return {
             "headers": headers or [],
             "subprotocols": subprotocols or [],
+            "query_string": query_string,
         }
+
+    def test_query_string_token_extracted(self):
+        """A token passed via query string ?token=... is properly extracted."""
+        scope = self._scope(query_string=f"token={self.SAMOA_JWT}".encode())
+        self.assertEqual(extract_bearer_token(scope), self.SAMOA_JWT)
+
+    def test_query_string_access_token_extracted(self):
+        """A token passed via query string ?access_token=... is properly extracted."""
+        scope = self._scope(query_string=f"access_token={self.SAMOA_JWT}".encode())
+        self.assertEqual(extract_bearer_token(scope), self.SAMOA_JWT)
 
     def test_header_authorization_wins(self):
         """The Authorization header is always preferred."""
         scope = self._scope(
             headers=[("AUTHORIZATION".encode(), f"Bearer {self.SAMOA_JWT}".encode())],
             subprotocols=[f"{SUBPROTOCOL_AUTH_PREFIX}other-token"],
+            query_string=b"token=query-token",
         )
         self.assertEqual(extract_bearer_token(scope), self.SAMOA_JWT)
 
