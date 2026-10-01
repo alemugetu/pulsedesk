@@ -70,6 +70,8 @@ class UserProfileSerializer(serializers.ModelSerializer):
     """Serializer for the authenticated user profile."""
 
     is_verified = serializers.BooleanField(read_only=True)
+    is_staff = serializers.BooleanField(read_only=True)
+    is_superuser = serializers.BooleanField(read_only=True)
 
     class Meta:
         model = User
@@ -80,6 +82,8 @@ class UserProfileSerializer(serializers.ModelSerializer):
             "last_name",
             "is_active",
             "is_verified",
+            "is_staff",
+            "is_superuser",
         )
         read_only_fields: ClassVar[tuple[str, ...]] = fields
 

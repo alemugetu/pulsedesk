@@ -19,6 +19,7 @@ import { AppLayout } from '../layouts/app/AppLayout';
 import { ProtectedRoute } from './guards/ProtectedRoute';
 import { PublicOnlyRoute } from './guards/PublicOnlyRoute';
 import { PermissionRouteGuard } from './guards/PermissionRouteGuard';
+import { PlatformAdminGuard } from './guards/PlatformAdminGuard';
 import { Placeholder } from './Placeholder';
 import { HomePage } from '../pages/public/HomePage';
 import { AboutPage } from '../pages/public/AboutPage';
@@ -48,6 +49,7 @@ import { RolesPage } from '../features/organizations/pages/RolesPage';
 import { MembersPage } from '../pages/app/MembersPage';
 import { CreateMemberPage } from '../pages/app/CreateMemberPage';
 import { ProfilePage } from '../pages/app/ProfilePage';
+import { PlatformStatusPage } from '../pages/admin/PlatformStatusPage';
 
 /**
  * Public routes - accessible without authentication
@@ -288,6 +290,14 @@ const protectedRoutes: RouteObject[] = [
       {
         path: 'profile',
         element: <ProfilePage />,
+      },
+      {
+        path: 'platform',
+        element: (
+          <PlatformAdminGuard>
+            <PlatformStatusPage />
+          </PlatformAdminGuard>
+        ),
       },
     ],
   },

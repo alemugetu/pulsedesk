@@ -55,6 +55,7 @@ INSTALLED_APPS = [
     "audit_logs.apps.AuditLogsConfig",
     "reports.apps.ReportsConfig",
     "settings.apps.SettingsConfig",
+    "platform_admin.apps.PlatformAdminConfig",
 ]
 
 MIDDLEWARE = [

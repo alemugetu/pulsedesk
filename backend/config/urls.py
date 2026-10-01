@@ -1,7 +1,7 @@
+from api_v1.views import HealthCheckView
 from django.contrib import admin
 from django.urls import include, path
 from django.views.generic import RedirectView
-from api_v1.views import HealthCheckView
 from drf_spectacular.views import (
     SpectacularAPIView,
     SpectacularRedocView,
@@ -27,12 +27,17 @@ _doc_urlpatterns = [
 ]
 
 urlpatterns = [
-    path("", RedirectView.as_view(url="/api/docs/", permanent=False), name="root-redirect"),
+    path(
+        "",
+        RedirectView.as_view(url="/api/docs/", permanent=False),
+        name="root-redirect",
+    ),
     path("health/", HealthCheckView.as_view(), name="health-check-slash"),
     path("health", HealthCheckView.as_view(), name="health-check"),
     path("admin/", admin.site.urls),
     path("api/v1/", include("api_v1.urls")),
     path("api/v1/auth/", include("accounts.urls")),
+    path("api/v1/platform/", include("platform_admin.urls")),
     path("api/v1/organizations/", include("organizations.urls")),
     path("api/v1/notifications/", include("notifications.urls")),
     *_doc_urlpatterns,

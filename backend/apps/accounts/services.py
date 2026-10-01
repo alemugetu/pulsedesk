@@ -113,9 +113,14 @@ class AuthService:
             )
 
         refresh = RefreshToken.for_user(user)
+        refresh["is_staff"] = user.is_staff
+        refresh["is_superuser"] = user.is_superuser
+        access = refresh.access_token
+        access["is_staff"] = user.is_staff
+        access["is_superuser"] = user.is_superuser
         return {
             "refresh": str(refresh),
-            "access": str(refresh.access_token),
+            "access": str(access),
         }
 
     @staticmethod
