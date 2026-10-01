@@ -11,3 +11,82 @@ class PlatformAuthStatusSerializer(serializers.Serializer):
     is_staff = serializers.BooleanField(read_only=True)
     is_superuser = serializers.BooleanField(read_only=True)
     message = serializers.CharField(read_only=True)
+
+
+class PlatformOrganizationOwnerSerializer(serializers.Serializer):
+    """Serializer for organization owner summary."""
+
+    id = serializers.UUIDField(read_only=True)
+    email = serializers.EmailField(read_only=True)
+    first_name = serializers.CharField(read_only=True)
+    last_name = serializers.CharField(read_only=True)
+    full_name = serializers.CharField(read_only=True)
+
+
+class PlatformOrganizationListSerializer(serializers.Serializer):
+    """Serializer for cross-tenant organization list."""
+
+    id = serializers.UUIDField(read_only=True)
+    name = serializers.CharField(read_only=True)
+    slug = serializers.CharField(read_only=True)
+    status = serializers.CharField(read_only=True)
+    members_count = serializers.IntegerField(read_only=True, default=0)
+    incidents_count = serializers.IntegerField(read_only=True, default=0)
+    owner = serializers.SerializerMethodField()
+    created_at = serializers.DateTimeField(read_only=True)
+    updated_at = serializers.DateTimeField(read_only=True)
+
+    def get_owner(self, obj):
+        from platform_admin.selectors import get_platform_organization_owner
+
+        return get_platform_organization_owner(obj)
+
+
+class PlatformOrganizationAuditLogSerializer(serializers.Serializer):
+    """Serializer for audit events displayed on organization detail."""
+
+    id = serializers.UUIDField(read_only=True)
+    action = serializers.CharField(read_only=True)
+    actor_email = serializers.CharField(read_only=True)
+    resource_type = serializers.CharField(read_only=True)
+    changes = serializers.JSONField(read_only=True)
+    created_at = serializers.DateTimeField(read_only=True)
+
+
+class PlatformOrganizationDetailSerializer(serializers.Serializer):
+    """Detailed serializer for platform organization view."""
+
+    id = serializers.UUIDField(read_only=True)
+    name = serializers.CharField(read_only=True)
+    slug = serializers.CharField(read_only=True)
+    status = serializers.CharField(read_only=True)
+    members_count = serializers.IntegerField(read_only=True)
+    incidents_count = serializers.IntegerField(read_only=True)
+    owner = PlatformOrganizationOwnerSerializer(read_only=True, allow_null=True)
+    recent_audit_logs = PlatformOrganizationAuditLogSerializer(
+        many=True, read_only=True
+    )
+    message = serializers.CharField(read_only=True, required=False)
+    created_at = serializers.DateTimeField(read_only=True)
+    updated_at = serializers.DateTimeField(read_only=True)
+
+
+class PlatformOrganizationMetricsSerializer(serializers.Serializer):
+    """Serializer for platform-level organization statistics."""
+
+    total = serializers.IntegerField(read_only=True)
+    active = serializers.IntegerField(read_only=True)
+    suspended = serializers.IntegerField(read_only=True)
+    archived = serializers.IntegerField(read_only=True)
+
+
+class PlatformOrganizationStatusActionSerializer(serializers.Serializer):
+    """Input serializer for status change actions (suspend, reactivate, archive)."""
+
+    reason = serializers.CharField(
+        required=False,
+        allow_blank=True,
+        default="",
+        max_length=500,
+        help_text="Optional reason for the organization lifecycle transition.",
+    )

@@ -12,4 +12,34 @@ urlpatterns = [
         views.PlatformSuperuserCheckView.as_view(),
         name="superuser-check",
     ),
+    path(
+        "organizations/",
+        views.PlatformOrganizationListView.as_view(),
+        name="organization-list",
+    ),
+    path(
+        "organizations/metrics/",
+        views.PlatformOrganizationMetricsView.as_view(),
+        name="organization-metrics",
+    ),
+    path(
+        "organizations/<uuid:organization_id>/",
+        views.PlatformOrganizationDetailView.as_view(),
+        name="organization-detail",
+    ),
+    path(
+        "organizations/<uuid:organization_id>/suspend/",
+        views.PlatformOrganizationSuspendView.as_view(),
+        name="organization-suspend",
+    ),
+    path(
+        "organizations/<uuid:organization_id>/reactivate/",
+        views.PlatformOrganizationReactivateView.as_view(),
+        name="organization-reactivate",
+    ),
+    path(
+        "organizations/<uuid:organization_id>/archive/",
+        views.PlatformOrganizationArchiveView.as_view(),
+        name="organization-archive",
+    ),
 ]

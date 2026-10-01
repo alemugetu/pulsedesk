@@ -1,0 +1,473 @@
+/**
+ * PlatformOrganizationsPage - Phase 01B.
+ *
+ * Cross-tenant organization directory and lifecycle management.
+ * Available only to platform staff and superusers.
+ */
+
+import { useState } from 'react';
+import {
+  Building2,
+  Search,
+  Filter,
+  AlertCircle,
+  PauseCircle,
+  PlayCircle,
+  Archive,
+  ExternalLink,
+  ChevronLeft,
+  ChevronRight,
+  Layers,
+} from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Badge } from '../../components/ui/Badge';
+import { Button } from '../../components/ui/Button';
+import { Card, CardContent } from '../../components/ui/Card';
+import { Input } from '../../components/ui/Input';
+import { Loading } from '../../components/ui/Loading';
+import { PlatformHeader } from '../../features/platform/components/PlatformHeader';
+import { StatusTransitionModal } from '../../features/platform/components/StatusTransitionModal';
+import {
+  useArchiveOrganization,
+  usePlatformOrganizationMetrics,
+  usePlatformOrganizations,
+  useReactivateOrganization,
+  useSuspendOrganization,
+} from '../../features/platform/hooks/usePlatformOrganizations';
+import type { OrganizationStatus, PlatformOrganization } from '../../features/platform/types/platform';
+
+export function PlatformOrganizationsPage() {
+  const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState<string>('');
+  const [currentPage, setCurrentPage] = useState(1);
+
+  // Modal state
+  const [selectedOrg, setSelectedOrg] = useState<PlatformOrganization | null>(null);
+  const [actionType, setActionType] = useState<'suspend' | 'reactivate' | 'archive'>('suspend');
+  const [isModalOpen, setIsModalOpen] = useState(false);
+
+  // Queries
+  const { data: metrics, isLoading: isMetricsLoading } = usePlatformOrganizationMetrics();
+  const { data: orgsData, isLoading: isOrgsLoading, error } = usePlatformOrganizations({
+    search: searchTerm,
+    status: statusFilter,
+    page: currentPage,
+    page_size: 15,
+  });
+
+  // Mutations
+  const suspendMutation = useSuspendOrganization();
+  const reactivateMutation = useReactivateOrganization();
+  const archiveMutation = useArchiveOrganization();
+
+  const handleOpenAction = (org: PlatformOrganization, action: 'suspend' | 'reactivate' | 'archive') => {
+    setSelectedOrg(org);
+    setActionType(action);
+    setIsModalOpen(true);
+  };
+
+  const handleConfirmAction = async (reason: string) => {
+    if (!selectedOrg) return;
+    if (actionType === 'suspend') {
+      await suspendMutation.mutateAsync({ id: selectedOrg.id, reason });
+    } else if (actionType === 'reactivate') {
+      await reactivateMutation.mutateAsync({ id: selectedOrg.id, reason });
+    } else if (actionType === 'archive') {
+      await archiveMutation.mutateAsync({ id: selectedOrg.id, reason });
+    }
+  };
+
+  const getStatusBadge = (status: OrganizationStatus) => {
+    switch (status) {
+      case 'ACTIVE':
+        return (
+          <Badge variant="secondary" className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
+            Active
+          </Badge>
+        );
+      case 'SUSPENDED':
+        return (
+          <Badge variant="secondary" className="bg-amber-500/10 text-amber-400 border border-amber-500/30">
+            Suspended
+          </Badge>
+        );
+      case 'ARCHIVED':
+        return (
+          <Badge variant="secondary" className="bg-rose-500/10 text-rose-400 border border-rose-500/30">
+            Archived
+          </Badge>
+        );
+      default:
+        return <Badge variant="secondary">{status}</Badge>;
+    }
+  };
+
+  const totalPages = orgsData?.count ? Math.ceil(orgsData.count / 15) : 1;
+
+  return (
+    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
+      <PlatformHeader />
+
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Page Heading */}
+        <div className="mb-8">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+              <h1 className="text-2xl font-bold tracking-tight text-white flex items-center gap-2">
+                <Building2 className="w-6 h-6 text-indigo-400" />
+                Customer Organizations
+              </h1>
+              <p className="text-sm text-slate-400 mt-1">
+                Cross-tenant directory, health oversight, and lifecycle status control.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Metrics Summary Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+          <Card className="bg-slate-900 border-slate-800 shadow-sm">
+            <CardContent className="p-5 flex items-center justify-between">
+              <div>
+                <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">
+                  Total Tenants
+                </p>
+                <h3 className="text-2xl font-bold text-white mt-1">
+                  {isMetricsLoading ? '...' : metrics?.total ?? 0}
+                </h3>
+              </div>
+              <div className="p-3 bg-indigo-500/10 rounded-xl border border-indigo-500/20 text-indigo-400">
+                <Layers className="w-6 h-6" />
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-slate-900 border-slate-800 shadow-sm">
+            <CardContent className="p-5 flex items-center justify-between">
+              <div>
+                <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">
+                  Active
+                </p>
+                <h3 className="text-2xl font-bold text-emerald-400 mt-1">
+                  {isMetricsLoading ? '...' : metrics?.active ?? 0}
+                </h3>
+              </div>
+              <div className="p-3 bg-emerald-500/10 rounded-xl border border-emerald-500/20 text-emerald-400">
+                <PlayCircle className="w-6 h-6" />
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-slate-900 border-slate-800 shadow-sm">
+            <CardContent className="p-5 flex items-center justify-between">
+              <div>
+                <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">
+                  Suspended
+                </p>
+                <h3 className="text-2xl font-bold text-amber-400 mt-1">
+                  {isMetricsLoading ? '...' : metrics?.suspended ?? 0}
+                </h3>
+              </div>
+              <div className="p-3 bg-amber-500/10 rounded-xl border border-amber-500/20 text-amber-400">
+                <PauseCircle className="w-6 h-6" />
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-slate-900 border-slate-800 shadow-sm">
+            <CardContent className="p-5 flex items-center justify-between">
+              <div>
+                <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">
+                  Archived
+                </p>
+                <h3 className="text-2xl font-bold text-rose-400 mt-1">
+                  {isMetricsLoading ? '...' : metrics?.archived ?? 0}
+                </h3>
+              </div>
+              <div className="p-3 bg-rose-500/10 rounded-xl border border-rose-500/20 text-rose-400">
+                <Archive className="w-6 h-6" />
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Filter and Search Bar */}
+        <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 mb-6 shadow-sm flex flex-col md:flex-row gap-4 justify-between items-center">
+          <div className="relative w-full md:w-80">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Input
+              value={searchTerm}
+              onChange={(e) => {
+                setSearchTerm(e.target.value);
+                setCurrentPage(1);
+              }}
+              placeholder="Search organizations or slug..."
+              className="pl-9 bg-slate-950 border-slate-800 text-white placeholder-slate-500 text-sm focus:border-indigo-500 w-full"
+            />
+          </div>
+
+          <div className="flex items-center space-x-2 w-full md:w-auto overflow-x-auto pb-1 md:pb-0">
+            <Filter className="w-4 h-4 text-slate-400 mr-1 flex-shrink-0" />
+            <button
+              onClick={() => {
+                setStatusFilter('');
+                setCurrentPage(1);
+              }}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                statusFilter === ''
+                  ? 'bg-indigo-600 text-white shadow-sm'
+                  : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+              }`}
+            >
+              All Statuses
+            </button>
+            <button
+              onClick={() => {
+                setStatusFilter('ACTIVE');
+                setCurrentPage(1);
+              }}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                statusFilter === 'ACTIVE'
+                  ? 'bg-emerald-600 text-white shadow-sm'
+                  : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+              }`}
+            >
+              Active
+            </button>
+            <button
+              onClick={() => {
+                setStatusFilter('SUSPENDED');
+                setCurrentPage(1);
+              }}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                statusFilter === 'SUSPENDED'
+                  ? 'bg-amber-600 text-white shadow-sm'
+                  : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+              }`}
+            >
+              Suspended
+            </button>
+            <button
+              onClick={() => {
+                setStatusFilter('ARCHIVED');
+                setCurrentPage(1);
+              }}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                statusFilter === 'ARCHIVED'
+                  ? 'bg-rose-600 text-white shadow-sm'
+                  : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+              }`}
+            >
+              Archived
+            </button>
+          </div>
+        </div>
+
+        {/* Organizations Table */}
+        <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-sm">
+          {isOrgsLoading ? (
+            <div className="py-20 flex flex-col items-center justify-center">
+              <Loading size="lg" />
+              <p className="text-sm text-slate-400 mt-4">Loading cross-tenant organizations...</p>
+            </div>
+          ) : error ? (
+            <div className="p-8 text-center">
+              <AlertCircle className="w-10 h-10 text-rose-500 mx-auto mb-3" />
+              <h3 className="text-base font-semibold text-white">Failed to load organizations</h3>
+              <p className="text-sm text-slate-400 mt-1 max-w-sm mx-auto">
+                {error instanceof Error ? error.message : 'An error occurred fetching platform organizations.'}
+              </p>
+            </div>
+          ) : !orgsData?.results || orgsData.results.length === 0 ? (
+            <div className="py-16 text-center">
+              <Building2 className="w-10 h-10 text-slate-600 mx-auto mb-3" />
+              <h3 className="text-base font-semibold text-white">No organizations found</h3>
+              <p className="text-sm text-slate-400 mt-1">
+                {searchTerm || statusFilter ? 'Try adjusting your search query or filters.' : 'No customer organizations registered yet.'}
+              </p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-slate-950 text-slate-400 uppercase text-xs border-b border-slate-800">
+                  <tr>
+                    <th scope="col" className="px-6 py-3.5 font-semibold">
+                      Organization
+                    </th>
+                    <th scope="col" className="px-6 py-3.5 font-semibold">
+                      Status
+                    </th>
+                    <th scope="col" className="px-6 py-3.5 font-semibold">
+                      Owner
+                    </th>
+                    <th scope="col" className="px-6 py-3.5 font-semibold text-center">
+                      Members
+                    </th>
+                    <th scope="col" className="px-6 py-3.5 font-semibold text-center">
+                      Incidents
+                    </th>
+                    <th scope="col" className="px-6 py-3.5 font-semibold">
+                      Created
+                    </th>
+                    <th scope="col" className="px-6 py-3.5 font-semibold text-right">
+                      Actions
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800">
+                  {orgsData.results.map((org) => (
+                    <tr
+                      key={org.id}
+                      className="hover:bg-slate-800/40 transition-colors group"
+                    >
+                      <td className="px-6 py-4">
+                        <Link
+                          to={`/app/platform/organizations/${org.id}`}
+                          className="font-medium text-white group-hover:text-indigo-400 flex items-center space-x-2"
+                        >
+                          <span>{org.name}</span>
+                          <ExternalLink className="w-3.5 h-3.5 text-slate-500 opacity-0 group-hover:opacity-100 transition-opacity" />
+                        </Link>
+                        <div className="text-xs text-slate-500 font-mono mt-0.5">
+                          {org.slug}
+                        </div>
+                      </td>
+
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        {getStatusBadge(org.status)}
+                      </td>
+
+                      <td className="px-6 py-4">
+                        {org.owner ? (
+                          <div>
+                            <div className="text-slate-200 font-medium text-xs">
+                              {org.owner.full_name}
+                            </div>
+                            <div className="text-slate-500 text-xs truncate max-w-[180px]">
+                              {org.owner.email}
+                            </div>
+                          </div>
+                        ) : (
+                          <span className="text-xs text-slate-500">Unassigned</span>
+                        )}
+                      </td>
+
+                      <td className="px-6 py-4 text-center">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-slate-800 text-slate-300">
+                          {org.members_count}
+                        </span>
+                      </td>
+
+                      <td className="px-6 py-4 text-center">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-slate-800 text-slate-300">
+                          {org.incidents_count}
+                        </span>
+                      </td>
+
+                      <td className="px-6 py-4 whitespace-nowrap text-xs text-slate-400">
+                        {new Date(org.created_at).toLocaleDateString(undefined, {
+                          month: 'short',
+                          day: 'numeric',
+                          year: 'numeric',
+                        })}
+                      </td>
+
+                      <td className="px-6 py-4 text-right whitespace-nowrap">
+                        <div className="flex items-center justify-end space-x-2">
+                          {org.status === 'ACTIVE' && (
+                            <button
+                              onClick={() => handleOpenAction(org, 'suspend')}
+                              className="text-xs px-2.5 py-1 rounded bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/30 transition-colors"
+                              title="Suspend Tenant"
+                            >
+                              Suspend
+                            </button>
+                          )}
+
+                          {org.status === 'SUSPENDED' && (
+                            <button
+                              onClick={() => handleOpenAction(org, 'reactivate')}
+                              className="text-xs px-2.5 py-1 rounded bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 transition-colors"
+                              title="Reactivate Tenant"
+                            >
+                              Reactivate
+                            </button>
+                          )}
+
+                          <Link
+                            to={`/app/platform/organizations/${org.id}`}
+                            className="text-xs px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors"
+                          >
+                            Details
+                          </Link>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {/* Pagination Footer */}
+          {orgsData && orgsData.count > 15 && (
+            <div className="p-4 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400 bg-slate-950">
+              <div>
+                Showing{' '}
+                <span className="font-medium text-slate-200">
+                  {(currentPage - 1) * 15 + 1}
+                </span>{' '}
+                to{' '}
+                <span className="font-medium text-slate-200">
+                  {Math.min(currentPage * 15, orgsData.count)}
+                </span>{' '}
+                of <span className="font-medium text-slate-200">{orgsData.count}</span> organizations
+              </div>
+              <div className="flex items-center space-x-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
+                  disabled={currentPage <= 1}
+                  className="border-slate-800 text-slate-300 disabled:opacity-40"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5 mr-1" />
+                  Prev
+                </Button>
+                <span className="px-2">
+                  Page {currentPage} of {totalPages}
+                </span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCurrentPage((p) => Math.min(p + 1, totalPages))}
+                  disabled={currentPage >= totalPages}
+                  className="border-slate-800 text-slate-300 disabled:opacity-40"
+                >
+                  Next
+                  <ChevronRight className="w-3.5 h-3.5 ml-1" />
+                </Button>
+              </div>
+            </div>
+          )}
+        </div>
+      </main>
+
+      {/* Status Transition Action Modal */}
+      {selectedOrg && (
+        <StatusTransitionModal
+          isOpen={isModalOpen}
+          onClose={() => setIsModalOpen(false)}
+          onConfirm={handleConfirmAction}
+          organizationName={selectedOrg.name}
+          actionType={actionType}
+          isLoading={
+            suspendMutation.isPending ||
+            reactivateMutation.isPending ||
+            archiveMutation.isPending
+          }
+        />
+      )}
+    </div>
+  );
+}

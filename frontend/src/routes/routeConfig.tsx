@@ -50,6 +50,9 @@ import { MembersPage } from '../pages/app/MembersPage';
 import { CreateMemberPage } from '../pages/app/CreateMemberPage';
 import { ProfilePage } from '../pages/app/ProfilePage';
 import { PlatformStatusPage } from '../pages/admin/PlatformStatusPage';
+import { PlatformOrganizationsPage } from '../pages/admin/PlatformOrganizationsPage';
+import { PlatformOrganizationDetailPage } from '../pages/admin/PlatformOrganizationDetailPage';
+
 
 /**
  * Public routes - accessible without authentication
@@ -293,6 +296,22 @@ const protectedRoutes: RouteObject[] = [
       },
       {
         path: 'platform',
+        element: (
+          <PlatformAdminGuard>
+            <PlatformOrganizationsPage />
+          </PlatformAdminGuard>
+        ),
+      },
+      {
+        path: 'platform/organizations/:organizationId',
+        element: (
+          <PlatformAdminGuard>
+            <PlatformOrganizationDetailPage />
+          </PlatformAdminGuard>
+        ),
+      },
+      {
+        path: 'platform/status',
         element: (
           <PlatformAdminGuard>
             <PlatformStatusPage />

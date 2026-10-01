@@ -39,3 +39,142 @@ def get_platform_auth_context(user: Any) -> dict[str, Any]:
         "is_staff": is_platform_staff(user),
         "is_superuser": is_platform_superuser(user),
     }
+
+
+def list_platform_organizations(
+    *,
+    search: str | None = None,
+    status: str | None = None,
+    ordering: str | None = "-created_at",
+):
+    """
+    Query all organizations across tenants with member/incident count annotations.
+
+    Supports search on name/slug and filtering by status.
+    """
+    from django.db.models import Count, Q
+    from organizations.models import Organization
+
+    qs = Organization.objects.annotate(
+        members_count=Count("memberships", distinct=True),
+        incidents_count=Count("incidents", distinct=True),
+    )
+
+    if status:
+        qs = qs.filter(status=status.upper())
+
+    if search:
+        search_term = search.strip()
+        qs = qs.filter(Q(name__icontains=search_term) | Q(slug__icontains=search_term))
+
+    allowed_orderings = {
+        "created_at",
+        "-created_at",
+        "name",
+        "-name",
+        "status",
+        "-status",
+        "members_count",
+        "-members_count",
+        "incidents_count",
+        "-incidents_count",
+    }
+    if ordering and ordering in allowed_orderings:
+        qs = qs.order_by(ordering)
+    else:
+        qs = qs.order_by("-created_at")
+
+    return qs
+
+
+def get_platform_organization_owner(organization) -> dict[str, Any] | None:
+    """Retrieve the primary owner user of an organization."""
+    owner_membership = (
+        organization.memberships.filter(role__slug="organization-owner")
+        .select_related("user")
+        .first()
+    )
+    if owner_membership and owner_membership.user:
+        user = owner_membership.user
+        full_name = f"{user.first_name} {user.last_name}".strip() or user.email
+        return {
+            "id": str(user.id),
+            "email": user.email,
+            "first_name": user.first_name,
+            "last_name": user.last_name,
+            "full_name": full_name,
+        }
+    return None
+
+
+def get_platform_organization_detail(organization_id: str | Any) -> dict[str, Any]:
+    """
+    Retrieve full organization detail with owner, metrics, and recent audit logs.
+
+    Raises:
+        rest_framework.exceptions.NotFound if organization does not exist.
+    """
+    from audit_logs.models import AuditLog
+    from django.db.models import Count
+    from organizations.models import Organization
+    from rest_framework.exceptions import NotFound
+
+    try:
+        org = Organization.objects.annotate(
+            members_count=Count("memberships", distinct=True),
+            incidents_count=Count("incidents", distinct=True),
+        ).get(id=organization_id)
+    except (Organization.DoesNotExist, ValueError):
+        raise NotFound("Organization not found.") from None
+
+    owner_data = get_platform_organization_owner(org)
+
+    # Fetch recent audit logs for this organization
+    recent_logs = []
+    audit_qs = (
+        AuditLog.objects.filter(organization=org)
+        .select_related("actor")
+        .order_by("-created_at")[:10]
+    )
+    for log in audit_qs:
+        actor_email = log.actor.email if log.actor else "System"
+        recent_logs.append(
+            {
+                "id": str(log.id),
+                "action": log.action,
+                "actor_email": actor_email,
+                "resource_type": log.resource_type,
+                "changes": log.changes,
+                "created_at": log.created_at,
+            }
+        )
+
+    return {
+        "id": str(org.id),
+        "name": org.name,
+        "slug": org.slug,
+        "status": org.status,
+        "members_count": getattr(org, "members_count", 0),
+        "incidents_count": getattr(org, "incidents_count", 0),
+        "owner": owner_data,
+        "recent_audit_logs": recent_logs,
+        "created_at": org.created_at,
+        "updated_at": org.updated_at,
+    }
+
+
+def get_platform_organization_metrics() -> dict[str, int]:
+    """Return platform-wide organization aggregation metrics."""
+    from organizations.models import Organization, OrganizationStatus
+
+    total = Organization.objects.count()
+    active = Organization.objects.filter(status=OrganizationStatus.ACTIVE).count()
+    suspended = Organization.objects.filter(status=OrganizationStatus.SUSPENDED).count()
+    archived = Organization.objects.filter(status=OrganizationStatus.ARCHIVED).count()
+
+    return {
+        "total": total,
+        "active": active,
+        "suspended": suspended,
+        "archived": archived,
+    }
