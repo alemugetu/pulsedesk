@@ -109,6 +109,22 @@ class PlatformAdministratorViewsTest(APITestCase):
         self.assertEqual(response.data["email"], "ops.lead@example.com")
         self.assertTrue(response.data["is_staff"])
 
+    def test_platform_superuser_can_provision_administrator_with_password(self):
+        """Platform superuser can provision a new administrator with a custom password."""
+        self._auth(self.super1)
+        payload = {
+            "email": "password.admin@example.com",
+            "password": "ValidAdminPassword123!",
+            "first_name": "Pass",
+            "last_name": "Admin",
+            "is_superuser": True,
+        }
+        response = self.client.post(self.list_url, payload, format="json")
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        new_user = User.objects.get(email="password.admin@example.com")
+        self.assertTrue(new_user.check_password("ValidAdminPassword123!"))
+        self.assertTrue(new_user.is_superuser)
+
     def test_platform_superuser_can_view_metrics(self):
         """Platform superuser can view administrator metrics."""
         self._auth(self.super1)

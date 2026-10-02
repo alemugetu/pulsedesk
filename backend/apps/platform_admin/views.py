@@ -397,6 +397,7 @@ class PlatformAdministratorListView(APIView):
         data = create_serializer.validated_data
         result = PlatformAdminService.create_or_promote_administrator(
             email=data["email"],
+            password=data.get("password", ""),
             first_name=data.get("first_name", ""),
             last_name=data.get("last_name", ""),
             is_superuser=data.get("is_superuser", False),

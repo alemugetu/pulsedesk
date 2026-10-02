@@ -174,9 +174,12 @@ describe('Phase 01C - Platform Administrators UI', () => {
       );
 
       expect(screen.getByText('Add Platform Administrator')).toBeInTheDocument();
+      expect(screen.getByPlaceholderText('Enter password for administrator')).toBeInTheDocument();
 
       const emailInput = screen.getByPlaceholderText('admin@pulsedesk.com');
+      const passwordInput = screen.getByPlaceholderText('Enter password for administrator');
       fireEvent.change(emailInput, { target: { value: 'newadmin@pulsedesk.test' } });
+      fireEvent.change(passwordInput, { target: { value: 'AdminPassword123!' } });
 
       const submitBtn = screen.getByRole('button', { name: /Provision Administrator/i });
       fireEvent.click(submitBtn);
@@ -184,6 +187,7 @@ describe('Phase 01C - Platform Administrators UI', () => {
       await waitFor(() => {
         expect(platformAdminService.createPlatformAdministrator).toHaveBeenCalledWith({
           email: 'newadmin@pulsedesk.test',
+          password: 'AdminPassword123!',
           first_name: '',
           last_name: '',
           is_superuser: false,
@@ -191,6 +195,27 @@ describe('Phase 01C - Platform Administrators UI', () => {
         expect(handleSuccess).toHaveBeenCalled();
         expect(handleClose).toHaveBeenCalled();
       });
+    });
+
+    it('rejects passwords shorter than 8 characters', async () => {
+      render(
+        <QueryClientProvider client={queryClient}>
+          <AddAdministratorModal isOpen={true} onClose={vi.fn()} />
+        </QueryClientProvider>
+      );
+
+      const emailInput = screen.getByPlaceholderText('admin@pulsedesk.com');
+      const passwordInput = screen.getByPlaceholderText('Enter password for administrator');
+      fireEvent.change(emailInput, { target: { value: 'admin@test.com' } });
+      fireEvent.change(passwordInput, { target: { value: 'short' } });
+
+      const submitBtn = screen.getByRole('button', { name: /Provision Administrator/i });
+      fireEvent.click(submitBtn);
+
+      expect(
+        screen.getByText('Password must be at least 8 characters long.')
+      ).toBeInTheDocument();
+      expect(platformAdminService.createPlatformAdministrator).not.toHaveBeenCalled();
     });
 
     it('displays error on submission failure', async () => {

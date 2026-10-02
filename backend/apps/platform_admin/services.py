@@ -271,6 +271,7 @@ class PlatformAdminService:
     def create_or_promote_administrator(
         *,
         email: str,
+        password: str = "",
         first_name: str = "",
         last_name: str = "",
         is_superuser: bool = False,
@@ -313,21 +314,25 @@ class PlatformAdminService:
                 user.first_name = first_name
             if last_name and not user.last_name:
                 user.last_name = last_name
-            user.save(
-                update_fields=[
-                    "is_staff",
-                    "is_superuser",
-                    "is_active",
-                    "email_verified_at",
-                    "first_name",
-                    "last_name",
-                    "updated_at",
-                ]
-            )
+
+            update_fields = [
+                "is_staff",
+                "is_superuser",
+                "is_active",
+                "email_verified_at",
+                "first_name",
+                "last_name",
+                "updated_at",
+            ]
+            if password:
+                user.set_password(password)
+                update_fields.append("password")
+
+            user.save(update_fields=update_fields)
         else:
             # Provision new administrator account
             action = AUDIT_ACTION_ADMIN_CREATED
-            raw_password = secrets.token_urlsafe(24)
+            raw_password = password if password else secrets.token_urlsafe(24)
             user = User.objects.create_user(
                 email=clean_email,
                 password=raw_password,

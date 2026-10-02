@@ -58,6 +58,19 @@ class PlatformAdministratorServiceTest(TestCase):
         user = User.objects.get(email="new.staff@example.com")
         self.assertIsNotNone(user.email_verified_at)
 
+    def test_create_new_administrator_with_custom_password(self):
+        """Provisioning with a custom password allows checking password."""
+        PlatformAdminService.create_or_promote_administrator(
+            email="custom.pass@example.com",
+            password="MyCustomSecurePassword123!",
+            first_name="Custom",
+            last_name="Pass",
+            is_superuser=False,
+            operator_user=self.super1,
+        )
+        user = User.objects.get(email="custom.pass@example.com")
+        self.assertTrue(user.check_password("MyCustomSecurePassword123!"))
+
     def test_promote_existing_tenant_user_to_admin(self):
         """Promoting an existing tenant user adds staff privileges."""
         result = PlatformAdminService.create_or_promote_administrator(

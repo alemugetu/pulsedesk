@@ -111,9 +111,28 @@ class PlatformAdministratorCreateSerializer(serializers.Serializer):
     """Input serializer for provisioning or promoting a platform administrator."""
 
     email = serializers.EmailField(required=True)
+    password = serializers.CharField(
+        required=False,
+        allow_blank=True,
+        default="",
+        write_only=True,
+        style={"input_type": "password"},
+        help_text="Optional password for administrator account. If blank for new users, a secure random password is generated.",
+    )
     first_name = serializers.CharField(required=False, allow_blank=True, default="")
     last_name = serializers.CharField(required=False, allow_blank=True, default="")
     is_superuser = serializers.BooleanField(required=False, default=False)
+
+    def validate_password(self, value: str) -> str:
+        if value:
+            from django.contrib.auth.password_validation import validate_password
+            from django.core.exceptions import ValidationError as DjangoValidationError
+
+            try:
+                validate_password(value)
+            except DjangoValidationError as exc:
+                raise serializers.ValidationError(list(exc.messages)) from exc
+        return value
 
 
 class PlatformAdministratorUpdateSerializer(serializers.Serializer):
