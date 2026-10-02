@@ -2,10 +2,12 @@
  * PlatformOrganizationDetailPage - Phase 01B.
  *
  * Detailed organization view and lifecycle controls for platform staff.
+ * Integrated with Light, Dark, and System theme system.
  */
 
 import { useState } from 'react';
 import {
+  Archive,
   ArrowLeft,
   Building2,
   Calendar,
@@ -15,10 +17,8 @@ import {
   Mail,
   PauseCircle,
   PlayCircle,
-  Archive,
   User,
   Users,
-
 } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { Badge } from '../../components/ui/Badge';
@@ -68,23 +68,11 @@ export function PlatformOrganizationDetailPage() {
   const getStatusBadge = (status?: OrganizationStatus) => {
     switch (status) {
       case 'ACTIVE':
-        return (
-          <Badge variant="secondary" className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
-            Active
-          </Badge>
-        );
+        return <Badge variant="success">Active</Badge>;
       case 'SUSPENDED':
-        return (
-          <Badge variant="secondary" className="bg-amber-500/10 text-amber-400 border border-amber-500/30">
-            Suspended
-          </Badge>
-        );
+        return <Badge variant="warning">Suspended</Badge>;
       case 'ARCHIVED':
-        return (
-          <Badge variant="secondary" className="bg-rose-500/10 text-rose-400 border border-rose-500/30">
-            Archived
-          </Badge>
-        );
+        return <Badge variant="error">Archived</Badge>;
       default:
         return <Badge variant="secondary">{status || 'Unknown'}</Badge>;
     }
@@ -92,7 +80,7 @@ export function PlatformOrganizationDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
+      <div className="min-h-screen bg-background text-foreground flex flex-col">
         <PlatformHeader />
         <div className="flex-1 flex items-center justify-center">
           <Loading size="lg" />
@@ -103,17 +91,17 @@ export function PlatformOrganizationDetailPage() {
 
   if (error || !org) {
     return (
-      <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
+      <div className="min-h-screen bg-background text-foreground flex flex-col">
         <PlatformHeader />
         <main className="max-w-4xl mx-auto px-4 py-16 text-center">
-          <Building2 className="w-12 h-12 text-slate-600 mx-auto mb-4" />
-          <h2 className="text-xl font-bold text-white">Organization not found</h2>
-          <p className="text-sm text-slate-400 mt-2">
+          <Building2 className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+          <h2 className="text-xl font-bold text-foreground">Organization not found</h2>
+          <p className="text-sm text-muted-foreground mt-2">
             The requested organization does not exist or you do not have permission to view it.
           </p>
           <Link
             to="/app/platform"
-            className="inline-flex items-center space-x-2 mt-6 text-sm text-indigo-400 hover:text-indigo-300"
+            className="inline-flex items-center space-x-2 mt-6 text-sm text-primary hover:underline"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Back to Organization Directory</span>
@@ -124,7 +112,7 @@ export function PlatformOrganizationDetailPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
+    <div className="min-h-screen bg-background text-foreground flex flex-col">
       <PlatformHeader />
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -132,7 +120,7 @@ export function PlatformOrganizationDetailPage() {
         <div className="mb-6">
           <Link
             to="/app/platform"
-            className="text-xs text-slate-400 hover:text-slate-200 inline-flex items-center space-x-1.5 transition-colors"
+            className="text-xs text-muted-foreground hover:text-foreground inline-flex items-center space-x-1.5 transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Back to Organizations Directory</span>
@@ -140,18 +128,18 @@ export function PlatformOrganizationDetailPage() {
         </div>
 
         {/* Header with Title and Lifecycle Controls */}
-        <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 mb-8 shadow-sm">
+        <div className="bg-card border border-border rounded-xl p-6 mb-8 shadow-sm">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div className="flex items-center space-x-4">
-              <div className="w-14 h-14 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-indigo-400 shadow-inner">
+              <div className="w-14 h-14 rounded-xl bg-muted border border-border flex items-center justify-center text-primary shadow-inner">
                 <Building2 className="w-7 h-7" />
               </div>
               <div>
                 <div className="flex items-center space-x-3">
-                  <h1 className="text-2xl font-bold text-white">{org.name}</h1>
+                  <h1 className="text-2xl font-bold text-foreground">{org.name}</h1>
                   {getStatusBadge(org.status)}
                 </div>
-                <div className="flex items-center space-x-3 text-xs text-slate-400 mt-1 font-mono">
+                <div className="flex items-center space-x-3 text-xs text-muted-foreground mt-1 font-mono">
                   <span>slug: {org.slug}</span>
                   <span>•</span>
                   <span>id: {org.id}</span>
@@ -185,7 +173,7 @@ export function PlatformOrganizationDetailPage() {
                 <Button
                   variant="outline"
                   onClick={() => handleOpenAction('archive')}
-                  className="border-slate-800 text-slate-400 hover:text-rose-400 hover:border-rose-900/50 text-xs px-3.5 py-1.5 flex items-center space-x-1.5"
+                  className="border-border text-muted-foreground hover:text-rose-600 hover:border-rose-300 dark:hover:text-rose-400 dark:hover:border-rose-900/50 text-xs px-3.5 py-1.5 flex items-center space-x-1.5"
                 >
                   <Archive className="w-4 h-4" />
                   <span>Archive</span>
@@ -198,26 +186,26 @@ export function PlatformOrganizationDetailPage() {
         {/* Main Details Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
           {/* Column 1: Organization Overview */}
-          <Card className="bg-slate-900 border-slate-800 shadow-sm">
-            <CardHeader className="pb-3 border-b border-slate-800">
-              <CardTitle className="text-sm font-semibold text-slate-200 flex items-center space-x-2">
-                <Building2 className="w-4 h-4 text-indigo-400" />
+          <Card className="bg-card border-border shadow-sm">
+            <CardHeader className="pb-3 border-b border-border">
+              <CardTitle className="text-sm font-semibold text-foreground flex items-center space-x-2">
+                <Building2 className="w-4 h-4 text-primary" />
                 <span>Tenant Overview</span>
               </CardTitle>
             </CardHeader>
             <CardContent className="p-5 space-y-4 text-xs">
               <div>
-                <span className="text-slate-500 block mb-0.5">Organization Name</span>
-                <span className="text-slate-200 font-medium text-sm">{org.name}</span>
+                <span className="text-muted-foreground block mb-0.5">Organization Name</span>
+                <span className="text-foreground font-medium text-sm">{org.name}</span>
               </div>
               <div>
-                <span className="text-slate-500 block mb-0.5">Slug</span>
-                <span className="text-slate-300 font-mono">{org.slug}</span>
+                <span className="text-muted-foreground block mb-0.5">Slug</span>
+                <span className="text-foreground font-mono">{org.slug}</span>
               </div>
               <div>
-                <span className="text-slate-500 block mb-0.5">Registration Date</span>
-                <span className="text-slate-300 flex items-center space-x-1.5 mt-0.5">
-                  <Calendar className="w-3.5 h-3.5 text-slate-500" />
+                <span className="text-muted-foreground block mb-0.5">Registration Date</span>
+                <span className="text-foreground flex items-center space-x-1.5 mt-0.5">
+                  <Calendar className="w-3.5 h-3.5 text-muted-foreground" />
                   <span>
                     {new Date(org.created_at).toLocaleDateString(undefined, {
                       month: 'long',
@@ -228,9 +216,9 @@ export function PlatformOrganizationDetailPage() {
                 </span>
               </div>
               <div>
-                <span className="text-slate-500 block mb-0.5">Last Updated</span>
-                <span className="text-slate-300 flex items-center space-x-1.5 mt-0.5">
-                  <Clock className="w-3.5 h-3.5 text-slate-500" />
+                <span className="text-muted-foreground block mb-0.5">Last Updated</span>
+                <span className="text-foreground flex items-center space-x-1.5 mt-0.5">
+                  <Clock className="w-3.5 h-3.5 text-muted-foreground" />
                   <span>{new Date(org.updated_at).toLocaleString()}</span>
                 </span>
               </div>
@@ -238,10 +226,10 @@ export function PlatformOrganizationDetailPage() {
           </Card>
 
           {/* Column 2: Owner Contact */}
-          <Card className="bg-slate-900 border-slate-800 shadow-sm">
-            <CardHeader className="pb-3 border-b border-slate-800">
-              <CardTitle className="text-sm font-semibold text-slate-200 flex items-center space-x-2">
-                <User className="w-4 h-4 text-violet-400" />
+          <Card className="bg-card border-border shadow-sm">
+            <CardHeader className="pb-3 border-b border-border">
+              <CardTitle className="text-sm font-semibold text-foreground flex items-center space-x-2">
+                <User className="w-4 h-4 text-purple-600 dark:text-purple-400" />
                 <span>Owner & Primary Contact</span>
               </CardTitle>
             </CardHeader>
@@ -249,32 +237,32 @@ export function PlatformOrganizationDetailPage() {
               {org.owner ? (
                 <>
                   <div>
-                    <span className="text-slate-500 block mb-0.5">Full Name</span>
-                    <span className="text-slate-200 font-medium text-sm">
+                    <span className="text-muted-foreground block mb-0.5">Full Name</span>
+                    <span className="text-foreground font-medium text-sm">
                       {org.owner.full_name}
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-500 block mb-0.5">Email Address</span>
-                    <span className="text-slate-300 flex items-center space-x-1.5 mt-0.5">
-                      <Mail className="w-3.5 h-3.5 text-slate-500" />
+                    <span className="text-muted-foreground block mb-0.5">Email Address</span>
+                    <span className="text-foreground flex items-center space-x-1.5 mt-0.5">
+                      <Mail className="w-3.5 h-3.5 text-muted-foreground" />
                       <a
                         href={`mailto:${org.owner.email}`}
-                        className="text-indigo-400 hover:underline"
+                        className="text-primary hover:underline"
                       >
                         {org.owner.email}
                       </a>
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-500 block mb-0.5">Owner User ID</span>
-                    <span className="text-slate-400 font-mono text-[11px]">
+                    <span className="text-muted-foreground block mb-0.5">Owner User ID</span>
+                    <span className="text-muted-foreground font-mono text-[11px]">
                       {org.owner.id}
                     </span>
                   </div>
                 </>
               ) : (
-                <div className="py-6 text-center text-slate-500">
+                <div className="py-6 text-center text-muted-foreground">
                   No owner account attached.
                 </div>
               )}
@@ -282,25 +270,25 @@ export function PlatformOrganizationDetailPage() {
           </Card>
 
           {/* Column 3: Operational Activity */}
-          <Card className="bg-slate-900 border-slate-800 shadow-sm">
-            <CardHeader className="pb-3 border-b border-slate-800">
-              <CardTitle className="text-sm font-semibold text-slate-200 flex items-center space-x-2">
-                <Flame className="w-4 h-4 text-amber-400" />
+          <Card className="bg-card border-border shadow-sm">
+            <CardHeader className="pb-3 border-b border-border">
+              <CardTitle className="text-sm font-semibold text-foreground flex items-center space-x-2">
+                <Flame className="w-4 h-4 text-amber-500" />
                 <span>Operational Activity</span>
               </CardTitle>
             </CardHeader>
             <CardContent className="p-5 grid grid-cols-2 gap-4">
-              <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 text-center">
-                <Users className="w-5 h-5 text-indigo-400 mx-auto mb-1.5" />
-                <div className="text-2xl font-bold text-white">{org.members_count}</div>
-                <div className="text-[11px] text-slate-500 uppercase mt-0.5 tracking-wider">
+              <div className="p-4 rounded-xl bg-muted/40 border border-border text-center">
+                <Users className="w-5 h-5 text-primary mx-auto mb-1.5" />
+                <div className="text-2xl font-bold text-foreground">{org.members_count}</div>
+                <div className="text-[11px] text-muted-foreground uppercase mt-0.5 tracking-wider">
                   Active Members
                 </div>
               </div>
-              <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 text-center">
-                <Flame className="w-5 h-5 text-amber-400 mx-auto mb-1.5" />
-                <div className="text-2xl font-bold text-white">{org.incidents_count}</div>
-                <div className="text-[11px] text-slate-500 uppercase mt-0.5 tracking-wider">
+              <div className="p-4 rounded-xl bg-muted/40 border border-border text-center">
+                <Flame className="w-5 h-5 text-amber-500 mx-auto mb-1.5" />
+                <div className="text-2xl font-bold text-foreground">{org.incidents_count}</div>
+                <div className="text-[11px] text-muted-foreground uppercase mt-0.5 tracking-wider">
                   Total Incidents
                 </div>
               </div>
@@ -309,16 +297,16 @@ export function PlatformOrganizationDetailPage() {
         </div>
 
         {/* Recent Audit Activity Timeline */}
-        <Card className="bg-slate-900 border-slate-800 shadow-sm">
-          <CardHeader className="pb-3 border-b border-slate-800">
-            <CardTitle className="text-sm font-semibold text-slate-200 flex items-center space-x-2">
-              <History className="w-4 h-4 text-indigo-400" />
+        <Card className="bg-card border-border shadow-sm">
+          <CardHeader className="pb-3 border-b border-border">
+            <CardTitle className="text-sm font-semibold text-foreground flex items-center space-x-2">
+              <History className="w-4 h-4 text-primary" />
               <span>Administrative & Security Audit History</span>
             </CardTitle>
           </CardHeader>
           <CardContent className="p-5">
             {!org.recent_audit_logs || org.recent_audit_logs.length === 0 ? (
-              <p className="text-xs text-slate-500 text-center py-6">
+              <p className="text-xs text-muted-foreground text-center py-6">
                 No recent administrative events recorded for this organization.
               </p>
             ) : (
@@ -326,24 +314,24 @@ export function PlatformOrganizationDetailPage() {
                 {org.recent_audit_logs.map((log) => (
                   <div
                     key={log.id}
-                    className="p-3.5 rounded-lg bg-slate-950 border border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs"
+                    className="p-3.5 rounded-lg bg-muted/40 border border-border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs"
                   >
                     <div>
                       <div className="flex items-center space-x-2">
-                        <span className="font-semibold text-slate-200 font-mono">
+                        <span className="font-semibold text-foreground font-mono">
                           {log.action}
                         </span>
-                        <span className="text-slate-500">by {log.actor_email}</span>
+                        <span className="text-muted-foreground">by {log.actor_email}</span>
                       </div>
                       {log.changes && Object.keys(log.changes).length > 0 && (
-                        <div className="mt-1 text-slate-400 font-mono text-[11px]">
+                        <div className="mt-1 text-muted-foreground font-mono text-[11px]">
                           {typeof log.changes.reason === 'string'
                             ? `Reason: ${log.changes.reason}`
                             : JSON.stringify(log.changes)}
                         </div>
                       )}
                     </div>
-                    <div className="text-slate-500 whitespace-nowrap">
+                    <div className="text-muted-foreground whitespace-nowrap">
                       {new Date(log.created_at).toLocaleString()}
                     </div>
                   </div>
@@ -355,18 +343,20 @@ export function PlatformOrganizationDetailPage() {
       </main>
 
       {/* Lifecycle Transition Modal */}
-      <StatusTransitionModal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        onConfirm={handleConfirmAction}
-        organizationName={org.name}
-        actionType={actionType}
-        isLoading={
-          suspendMutation.isPending ||
-          reactivateMutation.isPending ||
-          archiveMutation.isPending
-        }
-      />
+      {org && (
+        <StatusTransitionModal
+          isOpen={isModalOpen}
+          onClose={() => setIsModalOpen(false)}
+          onConfirm={handleConfirmAction}
+          organizationName={org.name}
+          actionType={actionType}
+          isLoading={
+            suspendMutation.isPending ||
+            reactivateMutation.isPending ||
+            archiveMutation.isPending
+          }
+        />
+      )}
     </div>
   );
 }

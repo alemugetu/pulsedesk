@@ -12,6 +12,7 @@ import { api } from '../../api/client';
 import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Loading } from '../../components/ui/Loading';
+import { PlatformHeader } from '../../features/platform/components/PlatformHeader';
 
 interface PlatformStatusResponse {
   user_id: string;
@@ -61,20 +62,22 @@ export function PlatformStatusPage() {
   const user = authState.user;
 
   return (
-    <div className="container max-w-4xl mx-auto py-8 px-4 space-y-6">
-      <div className="flex items-center gap-3">
-        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
-          <ShieldCheck className="h-6 w-6" />
+    <div className="min-h-screen bg-background text-foreground flex flex-col">
+      <PlatformHeader />
+      <main className="flex-1 container max-w-4xl mx-auto py-8 px-4 space-y-6">
+        <div className="flex items-center gap-3">
+          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <ShieldCheck className="h-6 w-6" />
+          </div>
+          <div>
+            <h1 className="text-2xl font-bold text-foreground">
+              Platform Authority Status
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              Real-time verification of active platform authority and API connectivity.
+            </p>
+          </div>
         </div>
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">
-            Platform Administration
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Startup Capability 01A — Platform Authentication Foundation
-          </p>
-        </div>
-      </div>
 
       <div className="grid gap-6 md:grid-cols-2">
         {/* Frontend Session Authority Card */}
@@ -157,11 +160,7 @@ export function PlatformStatusPage() {
         </Card>
       </div>
 
-      <div className="rounded-lg border border-border bg-card p-4 text-xs text-muted-foreground">
-        <strong>Phase 01A Boundary Confirmation:</strong> This view establishes and verifies the
-        platform authentication and authorization foundation. Full platform organization controls,
-        administrator management, and tenant metrics will be integrated in Phase 01B.
-      </div>
+      </main>
     </div>
   );
 }

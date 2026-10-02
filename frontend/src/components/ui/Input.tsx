@@ -22,7 +22,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         {label && (
           <label
             htmlFor={inputId}
-            className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 text-foreground"
+            className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 text-foreground cursor-pointer select-none"
           >
             {label}
             {required && (
@@ -42,8 +42,11 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             'text-sm ring-offset-background text-foreground',
             'file:border-0 file:bg-transparent file:text-sm file:font-medium',
             'placeholder:text-muted-foreground',
-            'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
-            'disabled:cursor-not-allowed disabled:opacity-50',
+            'cursor-text transition-all duration-150',
+            'hover:border-primary/60 hover:shadow-xs',
+            'focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20',
+            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+            'disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-input',
             'caret-primary',
             error && 'border-red-500 focus-visible:ring-red-500',
             className

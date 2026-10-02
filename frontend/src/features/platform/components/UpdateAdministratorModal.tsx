@@ -130,33 +130,38 @@ function UpdateAdministratorDialog({
   const isPending = updateMutation.isPending || deactivateMutation.isPending;
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-slate-900 border border-slate-800 rounded-xl max-w-lg w-full p-6 shadow-2xl relative">
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-background/80 backdrop-blur-sm flex items-center justify-center p-4">
+      <div className="relative w-full max-w-lg rounded-xl border border-border bg-card text-card-foreground shadow-2xl p-6">
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 text-slate-400 hover:text-slate-200 transition-colors"
+          className="absolute top-4 right-4 rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
           disabled={isPending}
+          aria-label="Close dialog"
         >
           <X className="w-5 h-5" />
         </button>
 
         {/* Modal Header */}
         <div className="flex items-center space-x-3 mb-4">
-          <div className="p-2.5 rounded-lg bg-indigo-500/10 border border-indigo-500/20 text-indigo-400">
-            {mode === 'edit' ? <Shield className="w-6 h-6" /> : <UserX className="w-6 h-6 text-rose-400" />}
+          <div className={`p-2.5 rounded-lg border ${
+            mode === 'edit'
+              ? 'bg-primary/10 border-primary/20 text-primary'
+              : 'bg-rose-500/10 border-rose-500/20 text-rose-500'
+          }`}>
+            {mode === 'edit' ? <Shield className="w-6 h-6" /> : <UserX className="w-6 h-6" />}
           </div>
           <div>
-            <h3 className="text-lg font-semibold text-white">
+            <h3 className="text-lg font-semibold text-foreground">
               {mode === 'edit' ? 'Manage Administrator' : 'Deactivate Administrator'}
             </h3>
-            <p className="text-xs text-slate-400 mt-0.5">{admin.email}</p>
+            <p className="text-xs text-muted-foreground mt-0.5">{admin.email}</p>
           </div>
         </div>
 
         {/* Self-Demotion Alert */}
         {isSelf && (
-          <div className="mb-4 p-3 rounded-lg bg-amber-950/40 border border-amber-800/80 text-amber-300 text-xs flex items-center space-x-2.5">
-            <Lock className="w-4 h-4 flex-shrink-0 text-amber-400" />
+          <div className="mb-4 p-3 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-400 text-xs flex items-center space-x-2.5">
+            <Lock className="w-4 h-4 flex-shrink-0 text-amber-600 dark:text-amber-400" />
             <span>
               <strong>You are editing your own account.</strong> Anti-lockout protections prevent self-demotion or self-deactivation.
             </span>
@@ -165,21 +170,21 @@ function UpdateAdministratorDialog({
 
         {/* Error Alert */}
         {error && (
-          <div className="mb-4 p-3 rounded-lg bg-rose-950/60 border border-rose-800 text-rose-300 text-xs flex items-center space-x-2">
+          <div className="mb-4 p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-xs flex items-center space-x-2">
             <AlertTriangle className="w-4 h-4 flex-shrink-0" />
             <span>{error}</span>
           </div>
         )}
 
         {/* Mode Selector Tabs */}
-        <div className="flex space-x-2 border-b border-slate-800 mb-4 pb-2">
+        <div className="flex space-x-2 border-b border-border mb-4 pb-2">
           <button
             type="button"
             onClick={() => setMode('edit')}
             className={`text-xs font-medium px-3 py-1.5 rounded-md transition-colors ${
               mode === 'edit'
-                ? 'bg-slate-800 text-white border border-slate-700'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-muted text-foreground border border-border font-semibold'
+                : 'text-muted-foreground hover:text-foreground'
             }`}
           >
             Role & Status
@@ -190,8 +195,8 @@ function UpdateAdministratorDialog({
               onClick={() => setMode('deactivate')}
               className={`text-xs font-medium px-3 py-1.5 rounded-md transition-colors ${
                 mode === 'deactivate'
-                  ? 'bg-rose-950/60 text-rose-300 border border-rose-800'
-                  : 'text-slate-400 hover:text-rose-400'
+                  ? 'bg-destructive/10 text-destructive border border-destructive/30 font-semibold'
+                  : 'text-muted-foreground hover:text-destructive'
               }`}
             >
               Deactivate Account
@@ -202,7 +207,7 @@ function UpdateAdministratorDialog({
         {mode === 'edit' ? (
           <form onSubmit={handleUpdate} className="space-y-4">
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-2">Authority Level</label>
+              <label className="block text-xs font-medium text-foreground mb-2">Authority Level</label>
               <div className="grid grid-cols-2 gap-3">
                 <div
                   onClick={() => {
@@ -211,15 +216,15 @@ function UpdateAdministratorDialog({
                   }}
                   className={`cursor-pointer rounded-lg p-3 border transition-colors ${
                     role === 'STAFF'
-                      ? 'bg-indigo-950/40 border-indigo-500 text-white'
-                      : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
+                      ? 'bg-primary/10 border-primary text-foreground ring-1 ring-primary'
+                      : 'bg-muted/40 border-border text-muted-foreground hover:border-border/80 hover:bg-muted/60'
                   } ${isSelf && admin.is_superuser ? 'opacity-50 cursor-not-allowed' : ''}`}
                 >
                   <div className="flex items-center space-x-2 mb-1">
-                    <Shield className={`w-4 h-4 ${role === 'STAFF' ? 'text-indigo-400' : 'text-slate-500'}`} />
-                    <span className="text-xs font-semibold">Platform Staff</span>
+                    <Shield className={`w-4 h-4 ${role === 'STAFF' ? 'text-primary' : 'text-muted-foreground'}`} />
+                    <span className="text-xs font-semibold text-foreground">Platform Staff</span>
                   </div>
-                  <p className="text-[11px] text-slate-400 leading-snug">
+                  <p className="text-[11px] text-muted-foreground leading-snug">
                     Access platform organizations and status. No admin management.
                   </p>
                 </div>
@@ -228,15 +233,15 @@ function UpdateAdministratorDialog({
                   onClick={() => setRole('SUPERUSER')}
                   className={`cursor-pointer rounded-lg p-3 border transition-colors ${
                     role === 'SUPERUSER'
-                      ? 'bg-purple-950/40 border-purple-500 text-white'
-                      : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
+                      ? 'bg-purple-500/10 border-purple-500 text-foreground ring-1 ring-purple-500'
+                      : 'bg-muted/40 border-border text-muted-foreground hover:border-border/80 hover:bg-muted/60'
                   }`}
                 >
                   <div className="flex items-center space-x-2 mb-1">
-                    <ShieldAlert className={`w-4 h-4 ${role === 'SUPERUSER' ? 'text-purple-400' : 'text-slate-500'}`} />
-                    <span className="text-xs font-semibold">Superuser</span>
+                    <ShieldAlert className={`w-4 h-4 ${role === 'SUPERUSER' ? 'text-purple-600 dark:text-purple-400' : 'text-muted-foreground'}`} />
+                    <span className="text-xs font-semibold text-foreground">Superuser</span>
                   </div>
-                  <p className="text-[11px] text-slate-400 leading-snug">
+                  <p className="text-[11px] text-muted-foreground leading-snug">
                     Highest platform authority. Manage both organizations and administrators.
                   </p>
                 </div>
@@ -244,21 +249,21 @@ function UpdateAdministratorDialog({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-2">Account State</label>
+              <label className="block text-xs font-medium text-foreground mb-2">Account State</label>
               <div className="grid grid-cols-2 gap-3">
                 <div
                   onClick={() => setIsActive(true)}
                   className={`cursor-pointer rounded-lg p-3 border transition-colors ${
                     isActive
-                      ? 'bg-emerald-950/40 border-emerald-500 text-white'
-                      : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
+                      ? 'bg-emerald-500/10 border-emerald-500 text-foreground ring-1 ring-emerald-500'
+                      : 'bg-muted/40 border-border text-muted-foreground hover:border-border/80 hover:bg-muted/60'
                   }`}
                 >
                   <div className="flex items-center space-x-2 mb-1">
-                    <UserCheck className={`w-4 h-4 ${isActive ? 'text-emerald-400' : 'text-slate-500'}`} />
-                    <span className="text-xs font-semibold">Active</span>
+                    <UserCheck className={`w-4 h-4 ${isActive ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'}`} />
+                    <span className="text-xs font-semibold text-foreground">Active</span>
                   </div>
-                  <p className="text-[11px] text-slate-400 leading-snug">Allowed to authenticate and use platform authority.</p>
+                  <p className="text-[11px] text-muted-foreground leading-snug">Allowed to authenticate and use platform authority.</p>
                 </div>
 
                 <div
@@ -268,33 +273,32 @@ function UpdateAdministratorDialog({
                   }}
                   className={`cursor-pointer rounded-lg p-3 border transition-colors ${
                     !isActive
-                      ? 'bg-rose-950/40 border-rose-500 text-white'
-                      : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
+                      ? 'bg-rose-500/10 border-rose-500 text-foreground ring-1 ring-rose-500'
+                      : 'bg-muted/40 border-border text-muted-foreground hover:border-border/80 hover:bg-muted/60'
                   } ${isSelf ? 'opacity-50 cursor-not-allowed' : ''}`}
                 >
                   <div className="flex items-center space-x-2 mb-1">
-                    <UserX className={`w-4 h-4 ${!isActive ? 'text-rose-400' : 'text-slate-500'}`} />
-                    <span className="text-xs font-semibold">Inactive</span>
+                    <UserX className={`w-4 h-4 ${!isActive ? 'text-rose-600 dark:text-rose-400' : 'text-muted-foreground'}`} />
+                    <span className="text-xs font-semibold text-foreground">Inactive</span>
                   </div>
-                  <p className="text-[11px] text-slate-400 leading-snug">Account is suspended from logging in.</p>
+                  <p className="text-[11px] text-muted-foreground leading-snug">Account is suspended from logging in.</p>
                 </div>
               </div>
             </div>
 
-            <div className="flex items-center justify-end space-x-3 pt-3 border-t border-slate-800">
+            <div className="flex items-center justify-end space-x-3 pt-3 border-t border-border">
               <Button
                 type="button"
                 variant="outline"
                 onClick={onClose}
                 disabled={isPending}
-                className="border-slate-700 text-slate-300 hover:bg-slate-800"
               >
                 Cancel
               </Button>
               <Button
                 type="submit"
                 disabled={isPending}
-                className="bg-indigo-600 hover:bg-indigo-700 text-white"
+                variant="primary"
               >
                 {isPending ? 'Saving...' : 'Save Changes'}
               </Button>
@@ -302,7 +306,7 @@ function UpdateAdministratorDialog({
           </form>
         ) : (
           <form onSubmit={handleDeactivate} className="space-y-4">
-            <div className="p-3 bg-rose-950/40 rounded-lg border border-rose-800/80 text-rose-300 text-xs flex items-start space-x-2.5">
+            <div className="p-3 bg-destructive/10 rounded-lg border border-destructive/20 text-destructive text-xs flex items-start space-x-2.5">
               <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
               <span>
                 Deactivating <strong>{admin.email}</strong> will revoke all platform authority immediately.
@@ -311,32 +315,35 @@ function UpdateAdministratorDialog({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">
+              <label
+                htmlFor="deactivate-reason"
+                className="block text-xs font-medium text-foreground mb-1 cursor-pointer select-none hover:text-primary transition-colors"
+              >
                 Deactivation Reason (Optional)
               </label>
               <Input
+                id="deactivate-reason"
                 value={deactivateReason}
                 onChange={(e) => setDeactivateReason(e.target.value)}
                 placeholder="e.g. Offboarding, role re-assignment"
                 disabled={isPending}
-                className="bg-slate-950 border-slate-800 text-white placeholder-slate-500 text-sm focus:border-rose-500"
+                className="border-border hover:border-primary/60 focus:border-primary transition-all cursor-text shadow-2xs"
               />
             </div>
 
-            <div className="flex items-center justify-end space-x-3 pt-3 border-t border-slate-800">
+            <div className="flex items-center justify-end space-x-3 pt-3 border-t border-border">
               <Button
                 type="button"
                 variant="outline"
                 onClick={onClose}
                 disabled={isPending}
-                className="border-slate-700 text-slate-300 hover:bg-slate-800"
               >
                 Cancel
               </Button>
               <Button
                 type="submit"
                 disabled={isPending}
-                className="bg-rose-600 hover:bg-rose-700 text-white"
+                variant="destructive"
               >
                 {isPending ? 'Deactivating...' : 'Confirm Deactivation'}
               </Button>

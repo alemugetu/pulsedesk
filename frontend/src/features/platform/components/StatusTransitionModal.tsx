@@ -75,29 +75,30 @@ export function StatusTransitionModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-slate-900 border border-slate-800 rounded-xl max-w-md w-full p-6 shadow-2xl relative">
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-background/80 backdrop-blur-sm flex items-center justify-center p-4">
+      <div className="relative w-full max-w-md rounded-xl border border-border bg-card text-card-foreground shadow-2xl p-6">
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 text-slate-400 hover:text-slate-200 transition-colors"
+          className="absolute top-4 right-4 rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
           disabled={isLoading}
+          aria-label="Close dialog"
         >
           <X className="w-5 h-5" />
         </button>
 
         <div className="flex items-center space-x-3 mb-4">
-          <div className="p-2.5 rounded-lg bg-slate-800 border border-slate-700">
+          <div className="p-2.5 rounded-lg bg-muted border border-border">
             {config.icon}
           </div>
-          <h3 className="text-lg font-semibold text-white">{config.title}</h3>
+          <h3 className="text-lg font-semibold text-foreground">{config.title}</h3>
         </div>
 
-        <p className="text-sm text-slate-300 mb-5 leading-relaxed">
+        <p className="text-sm text-muted-foreground mb-5 leading-relaxed">
           {config.description}
         </p>
 
         {error && (
-          <div className="mb-4 p-3 rounded-lg bg-rose-950/60 border border-rose-800 text-rose-300 text-xs flex items-center space-x-2">
+          <div className="mb-4 p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-xs flex items-center space-x-2">
             <AlertTriangle className="w-4 h-4 flex-shrink-0" />
             <span>{error}</span>
           </div>
@@ -105,25 +106,28 @@ export function StatusTransitionModal({
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-medium text-slate-400 mb-1.5">
+            <label
+              htmlFor="transition-reason"
+              className="block text-xs font-medium text-foreground mb-1.5 cursor-pointer select-none hover:text-primary transition-colors"
+            >
               Reason / Audit Notes (Optional)
             </label>
             <Input
+              id="transition-reason"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder={config.reasonPlaceholder}
               disabled={isLoading}
-              className="bg-slate-950 border-slate-800 text-white placeholder-slate-500 text-sm focus:border-indigo-500"
+              className="border-border hover:border-primary/60 focus:border-primary transition-all cursor-text shadow-2xs"
             />
           </div>
 
-          <div className="flex items-center justify-end space-x-3 pt-3 border-t border-slate-800">
+          <div className="flex items-center justify-end space-x-3 pt-3 border-t border-border">
             <Button
               type="button"
               variant="outline"
               onClick={onClose}
               disabled={isLoading}
-              className="border-slate-700 text-slate-300 hover:bg-slate-800"
             >
               Cancel
             </Button>

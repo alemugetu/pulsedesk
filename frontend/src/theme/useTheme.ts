@@ -11,15 +11,18 @@ import { useContext } from 'react';
 import { ThemeContext } from './ThemeContext';
 import type { ThemeContextValue } from './ThemeContext';
 
+const defaultThemeContextValue: ThemeContextValue = {
+  theme: { mode: 'system', resolvedMode: 'light' },
+  setTheme: () => {},
+  toggleTheme: () => {},
+};
+
 /**
- * Internal hook to access the theme context.
+ * Internal hook to access the theme context with resilient fallback.
  */
 function useThemeContext(): ThemeContextValue {
   const context = useContext(ThemeContext);
-  if (context === undefined) {
-    throw new Error('useThemeContext must be used within a ThemeProvider');
-  }
-  return context;
+  return context || defaultThemeContextValue;
 }
 
 /**
