@@ -90,3 +90,44 @@ class PlatformOrganizationStatusActionSerializer(serializers.Serializer):
         max_length=500,
         help_text="Optional reason for the organization lifecycle transition.",
     )
+
+
+class PlatformAdministratorSerializer(serializers.Serializer):
+    """Serializer representing a platform staff member or superuser."""
+
+    id = serializers.UUIDField(read_only=True)
+    email = serializers.EmailField(read_only=True)
+    first_name = serializers.CharField(read_only=True)
+    last_name = serializers.CharField(read_only=True)
+    is_staff = serializers.BooleanField(read_only=True)
+    is_superuser = serializers.BooleanField(read_only=True)
+    is_active = serializers.BooleanField(read_only=True)
+    last_login = serializers.DateTimeField(read_only=True, allow_null=True)
+    created_at = serializers.DateTimeField(read_only=True)
+    message = serializers.CharField(read_only=True, required=False)
+
+
+class PlatformAdministratorCreateSerializer(serializers.Serializer):
+    """Input serializer for provisioning or promoting a platform administrator."""
+
+    email = serializers.EmailField(required=True)
+    first_name = serializers.CharField(required=False, allow_blank=True, default="")
+    last_name = serializers.CharField(required=False, allow_blank=True, default="")
+    is_superuser = serializers.BooleanField(required=False, default=False)
+
+
+class PlatformAdministratorUpdateSerializer(serializers.Serializer):
+    """Input serializer for updating administrator role flags or active status."""
+
+    is_superuser = serializers.BooleanField(required=False)
+    is_staff = serializers.BooleanField(required=False)
+    is_active = serializers.BooleanField(required=False)
+
+
+class PlatformAdministratorMetricsSerializer(serializers.Serializer):
+    """Serializer for administrator summary metrics."""
+
+    total_admins = serializers.IntegerField(read_only=True)
+    superusers = serializers.IntegerField(read_only=True)
+    staff = serializers.IntegerField(read_only=True)
+    active = serializers.IntegerField(read_only=True)

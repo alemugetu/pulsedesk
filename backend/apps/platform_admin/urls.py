@@ -42,4 +42,20 @@ urlpatterns = [
         views.PlatformOrganizationArchiveView.as_view(),
         name="organization-archive",
     ),
+    # Platform Administrators Management (Phase 01C)
+    path(
+        "administrators/",
+        views.PlatformAdministratorListView.as_view(),
+        name="administrator-list",
+    ),
+    path(
+        "administrators/metrics/",
+        views.PlatformAdministratorMetricsView.as_view(),
+        name="administrator-metrics",
+    ),
+    path(
+        "administrators/<uuid:user_id>/",
+        views.PlatformAdministratorDetailView.as_view(),
+        name="administrator-detail",
+    ),
 ]

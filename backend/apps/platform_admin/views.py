@@ -3,18 +3,29 @@
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
 from platform_admin.permissions import IsPlatformStaff, IsPlatformSuperuser
 from platform_admin.selectors import (
+    get_platform_administrator_detail,
+    get_platform_administrator_metrics,
     get_platform_organization_detail,
     get_platform_organization_metrics,
+    list_platform_administrators,
     list_platform_organizations,
 )
 from platform_admin.serializers import (
+    PlatformAdministratorCreateSerializer,
+    PlatformAdministratorMetricsSerializer,
+    PlatformAdministratorSerializer,
+    PlatformAdministratorUpdateSerializer,
     PlatformAuthStatusSerializer,
     PlatformOrganizationDetailSerializer,
     PlatformOrganizationListSerializer,
     PlatformOrganizationMetricsSerializer,
     PlatformOrganizationStatusActionSerializer,
 )
-from platform_admin.services import PlatformAuthService, PlatformOrganizationService
+from platform_admin.services import (
+    PlatformAdminService,
+    PlatformAuthService,
+    PlatformOrganizationService,
+)
 from rest_framework import status
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import IsAuthenticated
@@ -297,4 +308,180 @@ class PlatformOrganizationArchiveView(APIView):
             request=request,
         )
         serializer = PlatformOrganizationDetailSerializer(result)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+@extend_schema(
+    tags=["Platform Administrators"],
+    summary="List or provision platform administrators",
+    description="Query platform administrators roster or provision a new staff/superuser. Restricted to Django superusers.",
+    parameters=[
+        OpenApiParameter(
+            name="search",
+            description="Search by email, first name, or last name",
+            required=False,
+            type=str,
+        ),
+        OpenApiParameter(
+            name="role",
+            description="Filter by role: 'superuser' or 'staff'",
+            required=False,
+            type=str,
+        ),
+        OpenApiParameter(
+            name="is_active",
+            description="Filter by active status (true/false)",
+            required=False,
+            type=bool,
+        ),
+        OpenApiParameter(
+            name="ordering",
+            description="Order by created_at, email, or last_login",
+            required=False,
+            type=str,
+        ),
+    ],
+    responses={
+        200: OpenApiResponse(
+            response=PlatformAdministratorSerializer(many=True),
+            description="Paginated list of platform administrators.",
+        ),
+        201: OpenApiResponse(
+            response=PlatformAdministratorSerializer,
+            description="Administrator provisioned or promoted successfully.",
+        ),
+        401: OpenApiResponse(description="Unauthenticated request."),
+        403: OpenApiResponse(description="Platform superuser authority required."),
+    },
+)
+class PlatformAdministratorListView(APIView):
+    """Roster and creation endpoint for platform staff and superusers."""
+
+    permission_classes = (IsAuthenticated, IsPlatformSuperuser)
+
+    def get(self, request):
+        search = request.query_params.get("search")
+        role = request.query_params.get("role")
+        is_active_param = request.query_params.get("is_active")
+        ordering = request.query_params.get("ordering", "-created_at")
+
+        is_active = None
+        if is_active_param is not None:
+            is_active = is_active_param.lower() in ("true", "1", "yes")
+
+        qs = list_platform_administrators(
+            search=search,
+            role=role,
+            is_active=is_active,
+            ordering=ordering,
+        )
+
+        paginator = PlatformOrganizationPagination()
+        page = paginator.paginate_queryset(qs, request)
+        serializer = PlatformAdministratorSerializer(page, many=True)
+        return paginator.get_paginated_response(serializer.data)
+
+    @extend_schema(
+        request=PlatformAdministratorCreateSerializer,
+        responses={
+            201: OpenApiResponse(
+                response=PlatformAdministratorSerializer,
+                description="Administrator provisioned or promoted.",
+            ),
+        },
+    )
+    def post(self, request):
+        create_serializer = PlatformAdministratorCreateSerializer(data=request.data)
+        create_serializer.is_valid(raise_exception=True)
+
+        data = create_serializer.validated_data
+        result = PlatformAdminService.create_or_promote_administrator(
+            email=data["email"],
+            first_name=data.get("first_name", ""),
+            last_name=data.get("last_name", ""),
+            is_superuser=data.get("is_superuser", False),
+            operator_user=request.user,
+        )
+        serializer = PlatformAdministratorSerializer(result)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+
+@extend_schema(
+    tags=["Platform Administrators"],
+    summary="Get platform administrator metrics",
+    description="Aggregate metrics on platform administrators (total, superusers, staff, active). Restricted to superusers.",
+    responses={
+        200: OpenApiResponse(
+            response=PlatformAdministratorMetricsSerializer,
+            description="Administrator summary counts.",
+        ),
+        401: OpenApiResponse(description="Unauthenticated request."),
+        403: OpenApiResponse(description="Platform superuser authority required."),
+    },
+)
+class PlatformAdministratorMetricsView(APIView):
+    """Platform administrator metrics aggregation view."""
+
+    permission_classes = (IsAuthenticated, IsPlatformSuperuser)
+
+    def get(self, request):
+        metrics = get_platform_administrator_metrics()
+        serializer = PlatformAdministratorMetricsSerializer(metrics)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+@extend_schema(
+    tags=["Platform Administrators"],
+    summary="Retrieve, update, or deactivate administrator",
+    description="Manage privileges and active status of a platform administrator. Restricted to superusers.",
+    responses={
+        200: OpenApiResponse(
+            response=PlatformAdministratorSerializer,
+            description="Administrator details or update confirmation.",
+        ),
+        401: OpenApiResponse(description="Unauthenticated request."),
+        403: OpenApiResponse(description="Platform superuser authority required."),
+        404: OpenApiResponse(description="Administrator not found."),
+    },
+)
+class PlatformAdministratorDetailView(APIView):
+    """Detail and role modification view for platform administrators."""
+
+    permission_classes = (IsAuthenticated, IsPlatformSuperuser)
+
+    def get(self, request, user_id):
+        user = get_platform_administrator_detail(user_id)
+        serializer = PlatformAdministratorSerializer(user)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    @extend_schema(
+        request=PlatformAdministratorUpdateSerializer,
+        responses={
+            200: OpenApiResponse(
+                response=PlatformAdministratorSerializer,
+                description="Administrator role updated successfully.",
+            ),
+        },
+    )
+    def patch(self, request, user_id):
+        update_serializer = PlatformAdministratorUpdateSerializer(data=request.data)
+        update_serializer.is_valid(raise_exception=True)
+
+        data = update_serializer.validated_data
+        result = PlatformAdminService.update_administrator_role(
+            target_user_id=user_id,
+            is_superuser=data.get("is_superuser"),
+            is_staff=data.get("is_staff"),
+            is_active=data.get("is_active"),
+            operator_user=request.user,
+        )
+        serializer = PlatformAdministratorSerializer(result)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    def delete(self, request, user_id):
+        result = PlatformAdminService.deactivate_administrator(
+            target_user_id=user_id,
+            operator_user=request.user,
+        )
+        serializer = PlatformAdministratorSerializer(result)
         return Response(serializer.data, status=status.HTTP_200_OK)

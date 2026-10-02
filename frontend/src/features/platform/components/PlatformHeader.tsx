@@ -3,7 +3,7 @@
  * Phase 01B - Platform Organization Control & Management.
  */
 
-import { ShieldCheck, Building2, Activity, ArrowLeft } from 'lucide-react';
+import { Activity, ArrowLeft, Building2, ShieldCheck, Users } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { Badge } from '../../../components/ui/Badge';
 import { useAuth } from '../../auth/hooks/useAuth';
@@ -16,6 +16,7 @@ export function PlatformHeader() {
   const isOrgsActive =
     location.pathname === '/app/platform' ||
     location.pathname.startsWith('/app/platform/organizations');
+  const isAdminsActive = location.pathname.startsWith('/app/platform/administrators');
   const isStatusActive = location.pathname === '/app/platform/status';
 
   return (
@@ -51,6 +52,19 @@ export function PlatformHeader() {
                 <Building2 className="w-4 h-4" />
                 <span>Organizations</span>
               </Link>
+              {user?.is_superuser && (
+                <Link
+                  to="/app/platform/administrators"
+                  className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors flex items-center space-x-1.5 ${
+                    isAdminsActive
+                      ? 'bg-slate-800 text-white border border-slate-700'
+                      : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
+                  }`}
+                >
+                  <Users className="w-4 h-4" />
+                  <span>Administrators</span>
+                </Link>
+              )}
               <Link
                 to="/app/platform/status"
                 className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors flex items-center space-x-1.5 ${

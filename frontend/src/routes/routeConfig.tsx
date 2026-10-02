@@ -49,9 +49,10 @@ import { RolesPage } from '../features/organizations/pages/RolesPage';
 import { MembersPage } from '../pages/app/MembersPage';
 import { CreateMemberPage } from '../pages/app/CreateMemberPage';
 import { ProfilePage } from '../pages/app/ProfilePage';
-import { PlatformStatusPage } from '../pages/admin/PlatformStatusPage';
-import { PlatformOrganizationsPage } from '../pages/admin/PlatformOrganizationsPage';
 import { PlatformOrganizationDetailPage } from '../pages/admin/PlatformOrganizationDetailPage';
+import { PlatformOrganizationsPage } from '../pages/admin/PlatformOrganizationsPage';
+import { PlatformAdministratorsPage } from '../pages/admin/PlatformAdministratorsPage';
+import { PlatformStatusPage } from '../pages/admin/PlatformStatusPage';
 
 
 /**
@@ -307,6 +308,14 @@ const protectedRoutes: RouteObject[] = [
         element: (
           <PlatformAdminGuard>
             <PlatformOrganizationDetailPage />
+          </PlatformAdminGuard>
+        ),
+      },
+      {
+        path: 'platform/administrators',
+        element: (
+          <PlatformAdminGuard requireSuperuser={true}>
+            <PlatformAdministratorsPage />
           </PlatformAdminGuard>
         ),
       },

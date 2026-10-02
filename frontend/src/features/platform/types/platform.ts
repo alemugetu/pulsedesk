@@ -64,3 +64,55 @@ export interface PlatformOrganizationFilterParams {
 export interface PlatformOrganizationStatusAction {
   reason?: string;
 }
+
+// ── Phase 01C: Platform Administrator Management ─────────────────────────────
+
+export interface PlatformAdministrator {
+  id: string;
+  email: string;
+  first_name: string;
+  last_name: string;
+  is_staff: boolean;
+  is_superuser: boolean;
+  is_active: boolean;
+  last_login: string | null;
+  created_at: string;
+  message?: string;
+}
+
+export interface PlatformAdminMetrics {
+  total_admins: number;
+  superusers: number;
+  staff: number;
+  active: number;
+}
+
+export interface PlatformAdministratorListResponse {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: PlatformAdministrator[];
+}
+
+export interface PlatformAdministratorFilterParams {
+  search?: string;
+  role?: string;
+  is_active?: boolean;
+  ordering?: string;
+  page?: number;
+  page_size?: number;
+}
+
+export interface CreatePlatformAdminRequest {
+  email: string;
+  first_name?: string;
+  last_name?: string;
+  is_superuser?: boolean;
+}
+
+export interface UpdatePlatformAdminRequest {
+  is_superuser?: boolean;
+  is_staff?: boolean;
+  is_active?: boolean;
+}
+

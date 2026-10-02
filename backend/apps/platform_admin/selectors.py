@@ -4,7 +4,7 @@ from typing import Any
 
 from django.contrib.auth import get_user_model
 
-User = get_user_model()
+User: Any = get_user_model()
 
 
 def is_platform_staff(user: Any) -> bool:
@@ -177,4 +177,92 @@ def get_platform_organization_metrics() -> dict[str, int]:
         "active": active,
         "suspended": suspended,
         "archived": archived,
+    }
+
+
+def list_platform_administrators(
+    *,
+    search: str | None = None,
+    role: str | None = None,
+    is_active: bool | None = None,
+    ordering: str | None = "-created_at",
+):
+    """
+    Query all platform staff and superusers.
+
+    Filters by search (email, first_name, last_name), role ('superuser', 'staff'),
+    and active status.
+    """
+    from django.db.models import Q
+
+    qs = User.objects.filter(Q(is_staff=True) | Q(is_superuser=True))
+
+    if search:
+        search_term = search.strip()
+        qs = qs.filter(
+            Q(email__icontains=search_term)
+            | Q(first_name__icontains=search_term)
+            | Q(last_name__icontains=search_term)
+        )
+
+    if role:
+        normalized_role = role.lower()
+        if normalized_role == "superuser":
+            qs = qs.filter(is_superuser=True)
+        elif normalized_role == "staff":
+            qs = qs.filter(is_staff=True, is_superuser=False)
+
+    if is_active is not None:
+        qs = qs.filter(is_active=is_active)
+
+    allowed_orderings = {
+        "created_at",
+        "-created_at",
+        "email",
+        "-email",
+        "last_login",
+        "-last_login",
+    }
+    if ordering and ordering in allowed_orderings:
+        qs = qs.order_by(ordering)
+    else:
+        qs = qs.order_by("-created_at")
+
+    return qs
+
+
+def get_platform_administrator_detail(user_id: str | Any):
+    """
+    Retrieve single platform administrator by UUID.
+
+    Raises NotFound if the user does not exist or does not hold platform authority.
+    """
+    from rest_framework.exceptions import NotFound
+
+    try:
+        user = User.objects.get(id=user_id)
+    except (User.DoesNotExist, ValueError):
+        raise NotFound("Platform administrator not found.") from None
+
+    if not (user.is_staff or user.is_superuser):
+        raise NotFound("Platform administrator not found.")
+
+    return user
+
+
+def get_platform_administrator_metrics() -> dict[str, int]:
+    """Return platform administrator aggregate counts."""
+    from django.db.models import Q
+
+    admin_qs = User.objects.filter(Q(is_staff=True) | Q(is_superuser=True))
+    total_admins = admin_qs.count()
+    superusers = admin_qs.filter(is_superuser=True).count()
+    staff_only = admin_qs.filter(is_staff=True, is_superuser=False).count()
+    active_admins = admin_qs.filter(is_active=True).count()
+
+    return {
+        "total_admins": total_admins,
+        "superusers": superusers,
+        "staff": staff_only,
+        "active": active_admins,
     }
