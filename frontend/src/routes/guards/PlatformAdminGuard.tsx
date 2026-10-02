@@ -20,6 +20,7 @@ import { ShieldAlert, ArrowLeft, Home } from 'lucide-react';
 import { useAuth } from '../../features/auth/hooks/useAuth';
 import { Button } from '../../components/ui/Button';
 import { Loading } from '../../components/ui/Loading';
+import { Placeholder } from '../Placeholder';
 
 interface PlatformAdminGuardProps {
   /** If true, requires platform superuser specifically (is_superuser === true) */
@@ -48,58 +49,56 @@ export function PlatformAdminGuard({
   const isSuperuser = Boolean(user?.is_superuser);
   const isStaff = Boolean(user?.is_staff || user?.is_superuser);
 
-  const hasAccess = requireSuperuser ? isSuperuser : isStaff;
-
-  if (hasAccess) {
-    return <>{children}</>;
+  // Non-platform staff must never know this URL is used for platform administration.
+  // Return standard 404 response instead of leaking administrative route existence.
+  if (!isStaff) {
+    return <Placeholder message="404 - Page Not Found" />;
   }
 
-  return (
-    <div
-      className="flex flex-col items-center justify-center py-16 px-4 text-center"
-      role="alert"
-      aria-live="assertive"
-    >
-      <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-destructive/10 text-destructive mb-6">
-        <ShieldAlert className="h-8 w-8" />
+  // If route specifically requires superuser and current user is staff but not superuser
+  if (requireSuperuser && !isSuperuser) {
+    return (
+      <div
+        className="flex flex-col items-center justify-center py-16 px-4 text-center"
+        role="alert"
+        aria-live="assertive"
+      >
+        <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-destructive/10 text-destructive mb-6">
+          <ShieldAlert className="h-8 w-8" />
+        </div>
+
+        <h1 className="text-2xl font-bold text-foreground mb-2">
+          Platform Administrator Access Required
+        </h1>
+
+        <p className="text-sm text-muted-foreground max-w-md mb-6">
+          This area requires platform superuser authority.
+        </p>
+
+        <div className="flex items-center gap-3">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => navigate(-1)}
+            aria-label="Go back to previous page"
+          >
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Go Back
+          </Button>
+
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={() => navigate('/app/platform')}
+            aria-label="Go to platform home"
+          >
+            <Home className="h-4 w-4 mr-2" />
+            Platform Home
+          </Button>
+        </div>
       </div>
+    );
+  }
 
-      <h1 className="text-2xl font-bold text-foreground mb-2">
-        Platform Administrator Access Required
-      </h1>
-
-      <p className="text-sm text-muted-foreground max-w-md mb-2">
-        {requireSuperuser
-          ? 'This area requires platform superuser authority.'
-          : 'This area is restricted to PulseDesk platform administrators.'}
-      </p>
-
-      <p className="text-xs text-muted-foreground/80 max-w-md mb-6">
-        Organization roles and tenant-level memberships do not grant platform authority.
-        Platform administrators must be provisioned at the infrastructure level.
-      </p>
-
-      <div className="flex items-center gap-3">
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => navigate(-1)}
-          aria-label="Go back to previous page"
-        >
-          <ArrowLeft className="h-4 w-4 mr-2" />
-          Go Back
-        </Button>
-
-        <Button
-          variant="primary"
-          size="sm"
-          onClick={() => navigate('/app')}
-          aria-label="Go to application home"
-        >
-          <Home className="h-4 w-4 mr-2" />
-          App Home
-        </Button>
-      </div>
-    </div>
-  );
+  return <>{children}</>;
 }

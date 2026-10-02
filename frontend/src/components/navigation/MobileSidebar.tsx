@@ -15,9 +15,10 @@
 
 import { useEffect, useRef } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { X } from 'lucide-react';
+import { ShieldCheck, X } from 'lucide-react';
 import { navigationGroups } from '../../features/navigation/navigation';
 import { useOrganizationContext } from '../../features/organizations/context/organizationContextDef';
+import { useAuth } from '../../features/auth/hooks/useAuth';
 import { cn } from '../../utils/cn';
 
 interface MobileSidebarProps {
@@ -30,6 +31,8 @@ interface MobileSidebarProps {
 export function MobileSidebar({ isOpen, onClose }: MobileSidebarProps) {
   const location = useLocation();
   const { hasPermission } = useOrganizationContext();
+  const { authState } = useAuth();
+  const isStaff = Boolean(authState.user?.is_staff || authState.user?.is_superuser);
   const sidebarRef = useRef<HTMLDivElement>(null);
   const firstFocusableRef = useRef<HTMLButtonElement>(null);
 
@@ -185,6 +188,34 @@ export function MobileSidebar({ isOpen, onClose }: MobileSidebarProps) {
               </ul>
             </div>
           ))}
+
+          {isStaff && (
+            <div className="pt-2 border-t border-border mt-2">
+              <h3 className="px-3 mb-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                Platform
+              </h3>
+              <ul className="space-y-1" role="list">
+                <li>
+                  <NavLink
+                    to="/app/platform"
+                    onClick={onClose}
+                    className={({ isActive: isLinkActive }) =>
+                      cn(
+                        'flex items-center gap-3 px-3 py-3 rounded-md text-sm font-medium transition-colors',
+                        isLinkActive
+                          ? 'bg-primary/10 text-primary border border-primary/20 font-semibold shadow-2xs'
+                          : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground'
+                      )
+                    }
+                    aria-label="Navigate to Platform Administration"
+                  >
+                    <ShieldCheck className="h-4 w-4 text-primary" />
+                    <span>Platform</span>
+                  </NavLink>
+                </li>
+              </ul>
+            </div>
+          )}
         </nav>
 
         {/* Footer */}

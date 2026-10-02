@@ -12,7 +12,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../features/auth/hooks/useAuth';
-import { User, LogOut, ChevronDown, Settings } from 'lucide-react';
+import { User, LogOut, ChevronDown, Settings, ShieldCheck } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { cn } from '../../utils/cn';
 
@@ -224,6 +224,24 @@ export function UserMenu() {
               <Settings className="h-4 w-4" />
               Settings
             </button>
+
+            {(user?.is_staff || user?.is_superuser) && (
+              <button
+                onClick={() => {
+                  setIsOpen(false);
+                  navigate('/app/platform');
+                }}
+                className={cn(
+                  'flex w-full items-center gap-2 px-3 py-2 text-sm text-primary font-medium',
+                  'hover:bg-primary/10 hover:text-primary',
+                  'focus:outline-none focus:ring-2 focus:ring-ring focus:ring-inset'
+                )}
+                role="menuitem"
+              >
+                <ShieldCheck className="h-4 w-4" />
+                Platform Administration
+              </button>
+            )}
           </div>
 
           <div className="border-t border-border py-1">

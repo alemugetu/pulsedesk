@@ -48,7 +48,7 @@ describe('PlatformAdminGuard', () => {
     expect(screen.queryByText('Protected Content')).not.toBeInTheDocument();
   });
 
-  it('denies access when user is a regular tenant user without platform authority', () => {
+  it('denies access with 404 when user is a regular tenant user without platform authority', () => {
     mockAuthState = {
       isAuthenticated: true,
       isLoading: false,
@@ -71,7 +71,8 @@ describe('PlatformAdminGuard', () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByText('Platform Administrator Access Required')).toBeInTheDocument();
+    expect(screen.getByText('404 - Page Not Found')).toBeInTheDocument();
+    expect(screen.queryByText('Platform Administrator Access Required')).not.toBeInTheDocument();
     expect(screen.queryByText('Protected Content')).not.toBeInTheDocument();
   });
 

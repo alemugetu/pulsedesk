@@ -26,18 +26,13 @@ export function PlatformHeader() {
         <div className="flex items-center justify-between h-16">
           {/* Brand & Platform Tag */}
           <div className="flex items-center space-x-4">
-            <Link to="/app/platform" className="flex items-center space-x-2">
+            <Link to="/app/platform" className="flex items-center space-x-2" aria-label="PulseDesk Platform Admin">
               <div className="w-9 h-9 rounded-lg bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center shadow-lg shadow-indigo-500/25">
                 <ShieldCheck className="w-5 h-5 text-white" />
               </div>
-              {/* <div className="flex items-center">
-                <span className="font-bold text-lg tracking-tight text-foreground">
-                  PulseDesk
-                </span>
-                <span className="ml-2 text-xs font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
-                  Platform Admin
-                </span>
-              </div> */}
+              <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
+                Platform Admin
+              </span>
             </Link>
 
             {/* Nav Tabs */}

@@ -63,7 +63,6 @@ describe('Phase 01B - Platform Organizations UI', () => {
         </MemoryRouter>
       );
 
-      expect(screen.getByText('PulseDesk')).toBeInTheDocument();
       expect(screen.getByText('Platform Admin')).toBeInTheDocument();
       expect(screen.getByText('Superuser')).toBeInTheDocument();
       expect(screen.getByText('Organizations')).toBeInTheDocument();

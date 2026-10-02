@@ -14,8 +14,10 @@
  */
 
 import { NavLink, useLocation } from 'react-router-dom';
+import { ShieldCheck } from 'lucide-react';
 import { navigationGroups } from '../../features/navigation/navigation';
 import { useOrganizationContext } from '../../features/organizations/context/organizationContextDef';
+import { useAuth } from '../../features/auth/hooks/useAuth';
 import { OrganizationBrand } from '../../features/organizations/components/OrganizationBrand';
 import { cn } from '../../utils/cn';
 
@@ -29,6 +31,8 @@ interface SidebarProps {
 export function Sidebar({ className, isCollapsed = false }: SidebarProps) {
   const location = useLocation();
   const { hasPermission, currentOrganization } = useOrganizationContext();
+  const { authState } = useAuth();
+  const isStaff = Boolean(authState.user?.is_staff || authState.user?.is_superuser);
 
   // Filter navigation items by permission
   const visibleGroups = navigationGroups
@@ -90,6 +94,40 @@ export function Sidebar({ className, isCollapsed = false }: SidebarProps) {
             </ul>
           </div>
         ))}
+
+        {isStaff && (
+          <div className="pt-2 border-t border-border">
+            <h3
+              className={cn(
+                'px-3 mb-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider',
+                isCollapsed && 'sr-only'
+              )}
+            >
+              Platform
+            </h3>
+            <ul className="space-y-1" role="list">
+              <li>
+                <NavLink
+                  to="/app/platform"
+                  className={({ isActive }) =>
+                    cn(
+                      'group flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors',
+                      isActive
+                        ? 'bg-primary/10 text-primary border border-primary/20 font-semibold shadow-2xs'
+                        : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+                      isCollapsed && 'justify-center px-2'
+                    )
+                  }
+                  title={isCollapsed ? 'Platform' : undefined}
+                  aria-label="Navigate to Platform Administration"
+                >
+                  <ShieldCheck className="h-4 w-4 shrink-0 text-primary" />
+                  {!isCollapsed && <span>Platform</span>}
+                </NavLink>
+              </li>
+            </ul>
+          </div>
+        )}
       </nav>
 
       {/* Footer section for future use */}
