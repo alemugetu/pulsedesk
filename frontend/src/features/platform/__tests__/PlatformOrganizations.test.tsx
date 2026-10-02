@@ -5,7 +5,7 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { PlatformHeader } from '../components/PlatformHeader';
 import { StatusTransitionModal } from '../components/StatusTransitionModal';
@@ -41,13 +41,18 @@ describe('Phase 01B - Platform Organizations UI', () => {
           is_staff: true,
           is_superuser: true,
         },
-        tokens: null,
+        error: null,
       },
       login: vi.fn(),
       register: vi.fn(),
       logout: vi.fn(),
-      refreshUser: vi.fn(),
-    });
+      refreshToken: vi.fn(),
+      verifyEmail: vi.fn(),
+      resendVerification: vi.fn(),
+      requestPasswordReset: vi.fn(),
+      confirmPasswordReset: vi.fn(),
+      clearError: vi.fn(),
+    } as unknown as ReturnType<typeof useAuthModule.useAuth>);
   });
 
   describe('PlatformHeader', () => {
@@ -81,13 +86,18 @@ describe('Phase 01B - Platform Organizations UI', () => {
             is_staff: true,
             is_superuser: false,
           },
-          tokens: null,
+          error: null,
         },
         login: vi.fn(),
         register: vi.fn(),
         logout: vi.fn(),
-        refreshUser: vi.fn(),
-      });
+        refreshToken: vi.fn(),
+        verifyEmail: vi.fn(),
+        resendVerification: vi.fn(),
+        requestPasswordReset: vi.fn(),
+        confirmPasswordReset: vi.fn(),
+        clearError: vi.fn(),
+      } as unknown as ReturnType<typeof useAuthModule.useAuth>);
 
       render(
         <MemoryRouter>
