@@ -13,12 +13,14 @@
  * This is distinct from the public Navbar used on landing pages.
  */
 
-import { Menu } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Menu, ShieldCheck } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { OrganizationSwitcher } from './OrganizationSwitcher';
 import { UserMenu } from './UserMenu';
 import { NotificationBell } from './NotificationBell';
 import { ThemeSwitcher } from '../theme/ThemeSwitcher';
+import { useAuth } from '../../features/auth/hooks/useAuth';
 import { cn } from '../../utils/cn';
 
 interface AppNavbarProps {
@@ -38,6 +40,10 @@ export function AppNavbar({
   onSidebarToggle,
   isSidebarCollapsed,
 }: AppNavbarProps) {
+  const { authState } = useAuth();
+  const user = authState.user;
+  const isStaff = Boolean(user?.is_staff || user?.is_superuser);
+
   return (
     <header
       className={cn(
@@ -84,8 +90,20 @@ export function AppNavbar({
           </div>
         </div>
 
-        {/* Right side: Organization switcher, notifications, theme, and user menu */}
+        {/* Right side: Platform entry, Organization switcher, notifications, theme, and user menu */}
         <div className="flex items-center gap-2">
+          {/* Platform Admin Button (Visible only to platform staff / superusers) */}
+          {isStaff && (
+            <Link
+              to="/app/platform"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-primary/10 text-primary hover:bg-primary/20 border border-primary/20 transition-all hover:scale-[1.02] shadow-2xs"
+              aria-label="Navigate to Platform Administration"
+            >
+              <ShieldCheck className="h-4 w-4 text-primary" />
+              <span>Platform</span>
+            </Link>
+          )}
+
           {/* Organization switcher */}
           <div className="hidden md:block">
             <OrganizationSwitcher />

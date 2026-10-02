@@ -3,21 +3,22 @@
  *
  * Cross-tenant organization directory and lifecycle management.
  * Available only to platform staff and superusers.
+ * Integrated with Light, Dark, and System theme system.
  */
 
 import { useState } from 'react';
 import {
-  Building2,
-  Search,
-  Filter,
   AlertCircle,
-  PauseCircle,
-  PlayCircle,
   Archive,
-  ExternalLink,
+  Building2,
   ChevronLeft,
   ChevronRight,
+  ExternalLink,
+  Filter,
   Layers,
+  PauseCircle,
+  PlayCircle,
+  Search,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Badge } from '../../components/ui/Badge';
@@ -80,23 +81,11 @@ export function PlatformOrganizationsPage() {
   const getStatusBadge = (status: OrganizationStatus) => {
     switch (status) {
       case 'ACTIVE':
-        return (
-          <Badge variant="secondary" className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
-            Active
-          </Badge>
-        );
+        return <Badge variant="success">Active</Badge>;
       case 'SUSPENDED':
-        return (
-          <Badge variant="secondary" className="bg-amber-500/10 text-amber-400 border border-amber-500/30">
-            Suspended
-          </Badge>
-        );
+        return <Badge variant="warning">Suspended</Badge>;
       case 'ARCHIVED':
-        return (
-          <Badge variant="secondary" className="bg-rose-500/10 text-rose-400 border border-rose-500/30">
-            Archived
-          </Badge>
-        );
+        return <Badge variant="error">Archived</Badge>;
       default:
         return <Badge variant="secondary">{status}</Badge>;
     }
@@ -105,7 +94,7 @@ export function PlatformOrganizationsPage() {
   const totalPages = orgsData?.count ? Math.ceil(orgsData.count / 15) : 1;
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
+    <div className="min-h-screen bg-background text-foreground flex flex-col">
       <PlatformHeader />
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -113,11 +102,11 @@ export function PlatformOrganizationsPage() {
         <div className="mb-8">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
-              <h1 className="text-2xl font-bold tracking-tight text-white flex items-center gap-2">
-                <Building2 className="w-6 h-6 text-indigo-400" />
+              <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
+                <Building2 className="w-6 h-6 text-primary" />
                 Customer Organizations
               </h1>
-              <p className="text-sm text-slate-400 mt-1">
+              <p className="text-sm text-muted-foreground mt-1">
                 Cross-tenant directory, health oversight, and lifecycle status control.
               </p>
             </div>
@@ -126,65 +115,65 @@ export function PlatformOrganizationsPage() {
 
         {/* Metrics Summary Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-          <Card className="bg-slate-900 border-slate-800 shadow-sm">
+          <Card className="bg-card border-border shadow-sm">
             <CardContent className="p-5 flex items-center justify-between">
               <div>
-                <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
                   Total Tenants
                 </p>
-                <h3 className="text-2xl font-bold text-white mt-1">
+                <h3 className="text-2xl font-bold text-foreground mt-1">
                   {isMetricsLoading ? '...' : metrics?.total ?? 0}
                 </h3>
               </div>
-              <div className="p-3 bg-indigo-500/10 rounded-xl border border-indigo-500/20 text-indigo-400">
+              <div className="p-3 bg-primary/10 rounded-xl border border-primary/20 text-primary">
                 <Layers className="w-6 h-6" />
               </div>
             </CardContent>
           </Card>
 
-          <Card className="bg-slate-900 border-slate-800 shadow-sm">
+          <Card className="bg-card border-border shadow-sm">
             <CardContent className="p-5 flex items-center justify-between">
               <div>
-                <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
                   Active
                 </p>
-                <h3 className="text-2xl font-bold text-emerald-400 mt-1">
+                <h3 className="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">
                   {isMetricsLoading ? '...' : metrics?.active ?? 0}
                 </h3>
               </div>
-              <div className="p-3 bg-emerald-500/10 rounded-xl border border-emerald-500/20 text-emerald-400">
+              <div className="p-3 bg-emerald-500/10 rounded-xl border border-emerald-500/20 text-emerald-600 dark:text-emerald-400">
                 <PlayCircle className="w-6 h-6" />
               </div>
             </CardContent>
           </Card>
 
-          <Card className="bg-slate-900 border-slate-800 shadow-sm">
+          <Card className="bg-card border-border shadow-sm">
             <CardContent className="p-5 flex items-center justify-between">
               <div>
-                <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
                   Suspended
                 </p>
-                <h3 className="text-2xl font-bold text-amber-400 mt-1">
+                <h3 className="text-2xl font-bold text-amber-600 dark:text-amber-400 mt-1">
                   {isMetricsLoading ? '...' : metrics?.suspended ?? 0}
                 </h3>
               </div>
-              <div className="p-3 bg-amber-500/10 rounded-xl border border-amber-500/20 text-amber-400">
+              <div className="p-3 bg-amber-500/10 rounded-xl border border-amber-500/20 text-amber-600 dark:text-amber-400">
                 <PauseCircle className="w-6 h-6" />
               </div>
             </CardContent>
           </Card>
 
-          <Card className="bg-slate-900 border-slate-800 shadow-sm">
+          <Card className="bg-card border-border shadow-sm">
             <CardContent className="p-5 flex items-center justify-between">
               <div>
-                <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
                   Archived
                 </p>
-                <h3 className="text-2xl font-bold text-rose-400 mt-1">
+                <h3 className="text-2xl font-bold text-rose-600 dark:text-rose-400 mt-1">
                   {isMetricsLoading ? '...' : metrics?.archived ?? 0}
                 </h3>
               </div>
-              <div className="p-3 bg-rose-500/10 rounded-xl border border-rose-500/20 text-rose-400">
+              <div className="p-3 bg-rose-500/10 rounded-xl border border-rose-500/20 text-rose-600 dark:text-rose-400">
                 <Archive className="w-6 h-6" />
               </div>
             </CardContent>
@@ -192,9 +181,9 @@ export function PlatformOrganizationsPage() {
         </div>
 
         {/* Filter and Search Bar */}
-        <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 mb-6 shadow-sm flex flex-col md:flex-row gap-4 justify-between items-center">
+        <div className="bg-card border border-border rounded-xl p-4 mb-6 shadow-sm flex flex-col md:flex-row gap-4 justify-between items-center">
           <div className="relative w-full md:w-80">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
             <Input
               value={searchTerm}
               onChange={(e) => {
@@ -202,12 +191,12 @@ export function PlatformOrganizationsPage() {
                 setCurrentPage(1);
               }}
               placeholder="Search organizations or slug..."
-              className="pl-9 bg-slate-950 border-slate-800 text-white placeholder-slate-500 text-sm focus:border-indigo-500 w-full"
+              className="pl-9 bg-background border-input text-foreground placeholder:text-muted-foreground focus:border-primary w-full"
             />
           </div>
 
           <div className="flex items-center space-x-2 w-full md:w-auto overflow-x-auto pb-1 md:pb-0">
-            <Filter className="w-4 h-4 text-slate-400 mr-1 flex-shrink-0" />
+            <Filter className="w-4 h-4 text-muted-foreground mr-1 flex-shrink-0" />
             <button
               onClick={() => {
                 setStatusFilter('');
@@ -215,8 +204,8 @@ export function PlatformOrganizationsPage() {
               }}
               className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                 statusFilter === ''
-                  ? 'bg-indigo-600 text-white shadow-sm'
-                  : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                  ? 'bg-primary text-primary-foreground shadow-sm'
+                  : 'bg-muted text-muted-foreground hover:text-foreground hover:bg-muted/80'
               }`}
             >
               All Statuses
@@ -229,7 +218,7 @@ export function PlatformOrganizationsPage() {
               className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                 statusFilter === 'ACTIVE'
                   ? 'bg-emerald-600 text-white shadow-sm'
-                  : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                  : 'bg-muted text-muted-foreground hover:text-foreground hover:bg-muted/80'
               }`}
             >
               Active
@@ -242,7 +231,7 @@ export function PlatformOrganizationsPage() {
               className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                 statusFilter === 'SUSPENDED'
                   ? 'bg-amber-600 text-white shadow-sm'
-                  : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                  : 'bg-muted text-muted-foreground hover:text-foreground hover:bg-muted/80'
               }`}
             >
               Suspended
@@ -255,7 +244,7 @@ export function PlatformOrganizationsPage() {
               className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                 statusFilter === 'ARCHIVED'
                   ? 'bg-rose-600 text-white shadow-sm'
-                  : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                  : 'bg-muted text-muted-foreground hover:text-foreground hover:bg-muted/80'
               }`}
             >
               Archived
@@ -264,32 +253,32 @@ export function PlatformOrganizationsPage() {
         </div>
 
         {/* Organizations Table */}
-        <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-sm">
+        <div className="bg-card border border-border rounded-xl overflow-hidden shadow-sm">
           {isOrgsLoading ? (
             <div className="py-20 flex flex-col items-center justify-center">
               <Loading size="lg" />
-              <p className="text-sm text-slate-400 mt-4">Loading cross-tenant organizations...</p>
+              <p className="text-sm text-muted-foreground mt-4">Loading cross-tenant organizations...</p>
             </div>
           ) : error ? (
             <div className="p-8 text-center">
               <AlertCircle className="w-10 h-10 text-rose-500 mx-auto mb-3" />
-              <h3 className="text-base font-semibold text-white">Failed to load organizations</h3>
-              <p className="text-sm text-slate-400 mt-1 max-w-sm mx-auto">
+              <h3 className="text-base font-semibold text-foreground">Failed to load organizations</h3>
+              <p className="text-sm text-muted-foreground mt-1 max-w-sm mx-auto">
                 {error instanceof Error ? error.message : 'An error occurred fetching platform organizations.'}
               </p>
             </div>
           ) : !orgsData?.results || orgsData.results.length === 0 ? (
             <div className="py-16 text-center">
-              <Building2 className="w-10 h-10 text-slate-600 mx-auto mb-3" />
-              <h3 className="text-base font-semibold text-white">No organizations found</h3>
-              <p className="text-sm text-slate-400 mt-1">
+              <Building2 className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
+              <h3 className="text-base font-semibold text-foreground">No organizations found</h3>
+              <p className="text-sm text-muted-foreground mt-1">
                 {searchTerm || statusFilter ? 'Try adjusting your search query or filters.' : 'No customer organizations registered yet.'}
               </p>
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="bg-slate-950 text-slate-400 uppercase text-xs border-b border-slate-800">
+                <thead className="bg-muted/50 text-muted-foreground uppercase text-xs border-b border-border">
                   <tr>
                     <th scope="col" className="px-6 py-3.5 font-semibold">
                       Organization
@@ -314,21 +303,21 @@ export function PlatformOrganizationsPage() {
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800">
+                <tbody className="divide-y divide-border">
                   {orgsData.results.map((org) => (
                     <tr
                       key={org.id}
-                      className="hover:bg-slate-800/40 transition-colors group"
+                      className="hover:bg-muted/40 transition-colors group"
                     >
                       <td className="px-6 py-4">
                         <Link
                           to={`/app/platform/organizations/${org.id}`}
-                          className="font-medium text-white group-hover:text-indigo-400 flex items-center space-x-2"
+                          className="font-medium text-foreground group-hover:text-primary flex items-center space-x-2"
                         >
                           <span>{org.name}</span>
-                          <ExternalLink className="w-3.5 h-3.5 text-slate-500 opacity-0 group-hover:opacity-100 transition-opacity" />
+                          <ExternalLink className="w-3.5 h-3.5 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
                         </Link>
-                        <div className="text-xs text-slate-500 font-mono mt-0.5">
+                        <div className="text-xs text-muted-foreground font-mono mt-0.5">
                           {org.slug}
                         </div>
                       </td>
@@ -340,31 +329,31 @@ export function PlatformOrganizationsPage() {
                       <td className="px-6 py-4">
                         {org.owner ? (
                           <div>
-                            <div className="text-slate-200 font-medium text-xs">
+                            <div className="text-foreground font-medium text-xs">
                               {org.owner.full_name}
                             </div>
-                            <div className="text-slate-500 text-xs truncate max-w-[180px]">
+                            <div className="text-muted-foreground text-xs truncate max-w-[180px]">
                               {org.owner.email}
                             </div>
                           </div>
                         ) : (
-                          <span className="text-xs text-slate-500">Unassigned</span>
+                          <span className="text-xs text-muted-foreground">Unassigned</span>
                         )}
                       </td>
 
                       <td className="px-6 py-4 text-center">
-                        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-slate-800 text-slate-300">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-muted text-muted-foreground border border-border">
                           {org.members_count}
                         </span>
                       </td>
 
                       <td className="px-6 py-4 text-center">
-                        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-slate-800 text-slate-300">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-muted text-muted-foreground border border-border">
                           {org.incidents_count}
                         </span>
                       </td>
 
-                      <td className="px-6 py-4 whitespace-nowrap text-xs text-slate-400">
+                      <td className="px-6 py-4 whitespace-nowrap text-xs text-muted-foreground">
                         {new Date(org.created_at).toLocaleDateString(undefined, {
                           month: 'short',
                           day: 'numeric',
@@ -377,7 +366,7 @@ export function PlatformOrganizationsPage() {
                           {org.status === 'ACTIVE' && (
                             <button
                               onClick={() => handleOpenAction(org, 'suspend')}
-                              className="text-xs px-2.5 py-1 rounded bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/30 transition-colors"
+                              className="text-xs px-2.5 py-1 rounded bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/30 transition-colors"
                               title="Suspend Tenant"
                             >
                               Suspend
@@ -387,7 +376,7 @@ export function PlatformOrganizationsPage() {
                           {org.status === 'SUSPENDED' && (
                             <button
                               onClick={() => handleOpenAction(org, 'reactivate')}
-                              className="text-xs px-2.5 py-1 rounded bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 transition-colors"
+                              className="text-xs px-2.5 py-1 rounded bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 transition-colors"
                               title="Reactivate Tenant"
                             >
                               Reactivate
@@ -396,7 +385,7 @@ export function PlatformOrganizationsPage() {
 
                           <Link
                             to={`/app/platform/organizations/${org.id}`}
-                            className="text-xs px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors"
+                            className="text-xs px-2.5 py-1 rounded bg-muted hover:bg-muted/80 text-foreground border border-border transition-colors"
                           >
                             Details
                           </Link>
@@ -411,17 +400,17 @@ export function PlatformOrganizationsPage() {
 
           {/* Pagination Footer */}
           {orgsData && orgsData.count > 15 && (
-            <div className="p-4 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400 bg-slate-950">
+            <div className="p-4 border-t border-border flex items-center justify-between text-xs text-muted-foreground bg-muted/30">
               <div>
                 Showing{' '}
-                <span className="font-medium text-slate-200">
+                <span className="font-medium text-foreground">
                   {(currentPage - 1) * 15 + 1}
                 </span>{' '}
                 to{' '}
-                <span className="font-medium text-slate-200">
+                <span className="font-medium text-foreground">
                   {Math.min(currentPage * 15, orgsData.count)}
                 </span>{' '}
-                of <span className="font-medium text-slate-200">{orgsData.count}</span> organizations
+                of <span className="font-medium text-foreground">{orgsData.count}</span> organizations
               </div>
               <div className="flex items-center space-x-2">
                 <Button
@@ -429,7 +418,7 @@ export function PlatformOrganizationsPage() {
                   size="sm"
                   onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
                   disabled={currentPage <= 1}
-                  className="border-slate-800 text-slate-300 disabled:opacity-40"
+                  className="border-border text-foreground hover:bg-muted disabled:opacity-40"
                 >
                   <ChevronLeft className="w-3.5 h-3.5 mr-1" />
                   Prev
@@ -442,7 +431,7 @@ export function PlatformOrganizationsPage() {
                   size="sm"
                   onClick={() => setCurrentPage((p) => Math.min(p + 1, totalPages))}
                   disabled={currentPage >= totalPages}
-                  className="border-slate-800 text-slate-300 disabled:opacity-40"
+                  className="border-border text-foreground hover:bg-muted disabled:opacity-40"
                 >
                   Next
                   <ChevronRight className="w-3.5 h-3.5 ml-1" />
