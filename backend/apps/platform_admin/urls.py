@@ -7,6 +7,7 @@ app_name = "platform_admin"
 
 urlpatterns = [
     path("auth/status/", views.PlatformAuthStatusView.as_view(), name="auth-status"),
+    path("health/", views.PlatformHealthView.as_view(), name="health"),
     path(
         "auth/superuser-check/",
         views.PlatformSuperuserCheckView.as_view(),

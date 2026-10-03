@@ -150,3 +150,83 @@ class PlatformAdministratorMetricsSerializer(serializers.Serializer):
     superusers = serializers.IntegerField(read_only=True)
     staff = serializers.IntegerField(read_only=True)
     active = serializers.IntegerField(read_only=True)
+
+
+# ── Platform Health Diagnostic Serializers (Phase 02A) ─────────────────────────
+
+
+class PlatformDatabaseHealthSerializer(serializers.Serializer):
+    """Database probe result serializer."""
+
+    status = serializers.CharField(read_only=True)
+    latency_ms = serializers.FloatField(read_only=True, allow_null=True)
+    engine = serializers.CharField(read_only=True)
+    message = serializers.CharField(read_only=True)
+
+
+class PlatformRedisHealthSerializer(serializers.Serializer):
+    """Redis broker/cache probe result serializer."""
+
+    status = serializers.CharField(read_only=True)
+    latency_ms = serializers.FloatField(read_only=True, allow_null=True)
+    endpoint = serializers.CharField(read_only=True)
+    message = serializers.CharField(read_only=True)
+
+
+class PlatformCeleryHealthSerializer(serializers.Serializer):
+    """Celery worker cluster probe result serializer."""
+
+    status = serializers.CharField(read_only=True)
+    mode = serializers.CharField(read_only=True)
+    workers_count = serializers.IntegerField(read_only=True)
+    workers = serializers.ListField(
+        child=serializers.CharField(), read_only=True, default=list
+    )
+    message = serializers.CharField(read_only=True)
+
+
+class PlatformWebSocketsHealthSerializer(serializers.Serializer):
+    """WebSocket/Channels layer probe result serializer."""
+
+    status = serializers.CharField(read_only=True)
+    backend = serializers.CharField(read_only=True)
+    latency_ms = serializers.FloatField(read_only=True, allow_null=True)
+    message = serializers.CharField(read_only=True)
+
+
+class PlatformStorageHealthSerializer(serializers.Serializer):
+    """Storage probe result serializer."""
+
+    status = serializers.CharField(read_only=True)
+    backend = serializers.CharField(read_only=True)
+    latency_ms = serializers.FloatField(read_only=True, allow_null=True)
+    message = serializers.CharField(read_only=True)
+
+
+class PlatformServicesHealthSerializer(serializers.Serializer):
+    """Aggregated services health serializer."""
+
+    database = PlatformDatabaseHealthSerializer(read_only=True)
+    redis = PlatformRedisHealthSerializer(read_only=True)
+    celery = PlatformCeleryHealthSerializer(read_only=True)
+    websockets = PlatformWebSocketsHealthSerializer(read_only=True)
+    storage = PlatformStorageHealthSerializer(read_only=True)
+
+
+class PlatformSystemInfoSerializer(serializers.Serializer):
+    """Runtime system information serializer."""
+
+    python_version = serializers.CharField(read_only=True)
+    django_version = serializers.CharField(read_only=True)
+    server_time = serializers.DateTimeField(read_only=True)
+
+
+class PlatformHealthResponseSerializer(serializers.Serializer):
+    """Overall platform health response serializer."""
+
+    status = serializers.CharField(read_only=True)
+    checked_at = serializers.DateTimeField(read_only=True)
+    duration_ms = serializers.FloatField(read_only=True)
+    environment = serializers.CharField(read_only=True)
+    system = PlatformSystemInfoSerializer(read_only=True)
+    services = PlatformServicesHealthSerializer(read_only=True)
