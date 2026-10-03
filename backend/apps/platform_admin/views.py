@@ -16,6 +16,7 @@ from platform_admin.serializers import (
     PlatformAdministratorSerializer,
     PlatformAdministratorUpdateSerializer,
     PlatformAuthStatusSerializer,
+    PlatformHealthResponseSerializer,
     PlatformOrganizationDetailSerializer,
     PlatformOrganizationListSerializer,
     PlatformOrganizationMetricsSerializer,
@@ -24,6 +25,7 @@ from platform_admin.serializers import (
 from platform_admin.services import (
     PlatformAdminService,
     PlatformAuthService,
+    PlatformHealthService,
     PlatformOrganizationService,
 )
 from rest_framework import status
@@ -485,4 +487,32 @@ class PlatformAdministratorDetailView(APIView):
             operator_user=request.user,
         )
         serializer = PlatformAdministratorSerializer(result)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+@extend_schema(
+    tags=["Platform"],
+    summary="Platform health and infrastructure diagnostics",
+    description=(
+        "Returns comprehensive operational health diagnostics across core infrastructure "
+        "dependencies (Database, Redis, Celery, Channels, Storage). "
+        "Strictly accessible only to platform staff and superusers."
+    ),
+    responses={
+        200: OpenApiResponse(
+            response=PlatformHealthResponseSerializer,
+            description="Operational health diagnostics retrieved successfully.",
+        ),
+        401: OpenApiResponse(description="Unauthenticated request."),
+        403: OpenApiResponse(description="Platform staff authority required."),
+    },
+)
+class PlatformHealthView(APIView):
+    """Platform health diagnostics endpoint for platform staff."""
+
+    permission_classes = (IsAuthenticated, IsPlatformStaff)
+
+    def get(self, request):
+        health_data = PlatformHealthService.get_system_health()
+        serializer = PlatformHealthResponseSerializer(health_data)
         return Response(serializer.data, status=status.HTTP_200_OK)

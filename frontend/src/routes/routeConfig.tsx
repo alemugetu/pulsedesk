@@ -52,6 +52,7 @@ import { ProfilePage } from '../pages/app/ProfilePage';
 import { PlatformOrganizationDetailPage } from '../pages/admin/PlatformOrganizationDetailPage';
 import { PlatformOrganizationsPage } from '../pages/admin/PlatformOrganizationsPage';
 import { PlatformAdministratorsPage } from '../pages/admin/PlatformAdministratorsPage';
+import { PlatformHealthPage } from '../pages/admin/PlatformHealthPage';
 import { PlatformStatusPage } from '../pages/admin/PlatformStatusPage';
 
 
@@ -316,6 +317,14 @@ const protectedRoutes: RouteObject[] = [
         element: (
           <PlatformAdminGuard requireSuperuser={true}>
             <PlatformAdministratorsPage />
+          </PlatformAdminGuard>
+        ),
+      },
+      {
+        path: 'platform/health',
+        element: (
+          <PlatformAdminGuard>
+            <PlatformHealthPage />
           </PlatformAdminGuard>
         ),
       },

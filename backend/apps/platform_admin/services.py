@@ -535,3 +535,14 @@ class PlatformAdminService:
             "created_at": target_user.created_at,
             "message": ADMIN_DEACTIVATE_SUCCESS_MSG,
         }
+
+
+# Re-export PlatformHealthService for convenience
+from platform_admin.health_services import PlatformHealthService  # noqa: E402
+
+__all__ = [
+    "PlatformAuthService",
+    "PlatformOrganizationService",
+    "PlatformAdminService",
+    "PlatformHealthService",
+]

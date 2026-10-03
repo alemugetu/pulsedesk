@@ -18,6 +18,9 @@ export function PlatformHeader() {
     location.pathname === '/app/platform' ||
     location.pathname.startsWith('/app/platform/organizations');
   const isAdminsActive = location.pathname.startsWith('/app/platform/administrators');
+  const isHealthActive =
+    location.pathname === '/app/platform/health' ||
+    location.pathname.startsWith('/app/platform/health');
   const isStatusActive = location.pathname === '/app/platform/status';
 
   return (
@@ -60,13 +63,23 @@ export function PlatformHeader() {
                 </Link>
               )}
               <Link
+                to="/app/platform/health"
+                className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors flex items-center space-x-1.5 ${isHealthActive
+                  ? 'bg-accent text-accent-foreground border border-border font-semibold shadow-xs'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-accent/60'
+                  }`}
+              >
+                <Activity className="w-4 h-4" />
+                <span>Platform Health</span>
+              </Link>
+              <Link
                 to="/app/platform/status"
                 className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors flex items-center space-x-1.5 ${isStatusActive
                   ? 'bg-accent text-accent-foreground border border-border font-semibold shadow-xs'
                   : 'text-muted-foreground hover:text-foreground hover:bg-accent/60'
                   }`}
               >
-                <Activity className="w-4 h-4" />
+                <ShieldCheck className="w-4 h-4" />
                 <span>Authority Status</span>
               </Link>
             </nav>

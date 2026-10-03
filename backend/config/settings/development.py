@@ -90,8 +90,25 @@ DEFAULT_FROM_EMAIL = env(
 # REDIS_URL is a convenience fallback for local development only.
 # ---------------------------------------------------------------------------
 _default_redis_url = env("REDIS_URL", default="redis://127.0.0.1:6379/0")
+if _default_redis_url.startswith("rediss://") and "ssl_cert_reqs" not in _default_redis_url:
+    _sep = "&" if "?" in _default_redis_url else "?"
+    _default_redis_url = f"{_default_redis_url}{_sep}ssl_cert_reqs=CERT_NONE"
+
 CELERY_BROKER_URL = env("CELERY_BROKER_URL", default=_default_redis_url)
-CELERY_RESULT_BACKEND = env("CELERY_RESULT_BACKEND", default=_default_redis_url)
+if CELERY_BROKER_URL.startswith("rediss://") and "ssl_cert_reqs" not in CELERY_BROKER_URL:
+    _sep = "&" if "?" in CELERY_BROKER_URL else "?"
+    CELERY_BROKER_URL = f"{CELERY_BROKER_URL}{_sep}ssl_cert_reqs=CERT_NONE"
+
+CELERY_RESULT_BACKEND = env("CELERY_RESULT_BACKEND", default=CELERY_BROKER_URL)
+if CELERY_RESULT_BACKEND.startswith("rediss://") and "ssl_cert_reqs" not in CELERY_RESULT_BACKEND:
+    _sep = "&" if "?" in CELERY_RESULT_BACKEND else "?"
+    CELERY_RESULT_BACKEND = f"{CELERY_RESULT_BACKEND}{_sep}ssl_cert_reqs=CERT_NONE"
+
+if "rediss://" in CELERY_BROKER_URL or "rediss://" in CELERY_RESULT_BACKEND:
+    import ssl
+
+    CELERY_REDIS_BACKEND_USE_SSL = {"ssl_cert_reqs": ssl.CERT_NONE}
+    CELERY_BROKER_USE_SSL = {"ssl_cert_reqs": ssl.CERT_NONE}
 
 # ---------------------------------------------------------------------------
 # Channels — local Redis channel layer
