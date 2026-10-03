@@ -258,6 +258,9 @@ CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 # Default retry policy for tasks that opt into autoretry_for.
 CELERY_TASK_DEFAULT_RETRY_DELAY = 60
 
+# Celery health probe timeout (seconds) for inspecting worker ping responses.
+CELERY_HEALTH_CHECK_TIMEOUT = 2.0
+
 # ---------------------------------------------------------------------------
 # SLA monitoring — Phase 9
 #

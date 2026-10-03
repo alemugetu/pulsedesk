@@ -143,7 +143,8 @@ class PlatformHealthService:
         try:
             from celery import current_app
 
-            ping_responses = current_app.control.ping(timeout=0.5)
+            timeout = getattr(settings, "CELERY_HEALTH_CHECK_TIMEOUT", 2.0)
+            ping_responses = current_app.control.ping(timeout=timeout)
             worker_names: list[str] = []
             if ping_responses:
                 for entry in ping_responses:
