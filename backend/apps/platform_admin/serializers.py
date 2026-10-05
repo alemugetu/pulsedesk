@@ -155,13 +155,23 @@ class PlatformAdministratorMetricsSerializer(serializers.Serializer):
 # ── Platform Health Diagnostic Serializers (Phase 02A) ─────────────────────────
 
 
+class PlatformFailureDetailsSerializer(serializers.Serializer):
+    """Structured, safe diagnostic failure context for degraded or unhealthy subsystems."""
+
+    error_type = serializers.CharField(read_only=True, allow_null=True)
+    error_message = serializers.CharField(read_only=True, allow_null=True)
+    remediation_hint = serializers.CharField(read_only=True, allow_null=True)
+
+
 class PlatformDatabaseHealthSerializer(serializers.Serializer):
     """Database probe result serializer."""
 
     status = serializers.CharField(read_only=True)
     latency_ms = serializers.FloatField(read_only=True, allow_null=True)
     engine = serializers.CharField(read_only=True)
+    connection_usable = serializers.BooleanField(read_only=True, default=True)
     message = serializers.CharField(read_only=True)
+    failure_details = PlatformFailureDetailsSerializer(read_only=True, allow_null=True)
 
 
 class PlatformRedisHealthSerializer(serializers.Serializer):
@@ -170,7 +180,9 @@ class PlatformRedisHealthSerializer(serializers.Serializer):
     status = serializers.CharField(read_only=True)
     latency_ms = serializers.FloatField(read_only=True, allow_null=True)
     endpoint = serializers.CharField(read_only=True)
+    connected_clients = serializers.IntegerField(read_only=True, allow_null=True)
     message = serializers.CharField(read_only=True)
+    failure_details = PlatformFailureDetailsSerializer(read_only=True, allow_null=True)
 
 
 class PlatformCeleryHealthSerializer(serializers.Serializer):
@@ -182,7 +194,11 @@ class PlatformCeleryHealthSerializer(serializers.Serializer):
     workers = serializers.ListField(
         child=serializers.CharField(), read_only=True, default=list
     )
+    active_queues = serializers.ListField(
+        child=serializers.CharField(), read_only=True, default=list
+    )
     message = serializers.CharField(read_only=True)
+    failure_details = PlatformFailureDetailsSerializer(read_only=True, allow_null=True)
 
 
 class PlatformWebSocketsHealthSerializer(serializers.Serializer):
@@ -190,8 +206,10 @@ class PlatformWebSocketsHealthSerializer(serializers.Serializer):
 
     status = serializers.CharField(read_only=True)
     backend = serializers.CharField(read_only=True)
+    transport = serializers.CharField(read_only=True, default="redis")
     latency_ms = serializers.FloatField(read_only=True, allow_null=True)
     message = serializers.CharField(read_only=True)
+    failure_details = PlatformFailureDetailsSerializer(read_only=True, allow_null=True)
 
 
 class PlatformStorageHealthSerializer(serializers.Serializer):
@@ -199,8 +217,10 @@ class PlatformStorageHealthSerializer(serializers.Serializer):
 
     status = serializers.CharField(read_only=True)
     backend = serializers.CharField(read_only=True)
+    writable = serializers.BooleanField(read_only=True, default=True)
     latency_ms = serializers.FloatField(read_only=True, allow_null=True)
     message = serializers.CharField(read_only=True)
+    failure_details = PlatformFailureDetailsSerializer(read_only=True, allow_null=True)
 
 
 class PlatformServicesHealthSerializer(serializers.Serializer):
@@ -221,6 +241,15 @@ class PlatformSystemInfoSerializer(serializers.Serializer):
     server_time = serializers.DateTimeField(read_only=True)
 
 
+class PlatformHealthHistoryItemSerializer(serializers.Serializer):
+    """Historical health check snapshot entry."""
+
+    checked_at = serializers.DateTimeField(read_only=True)
+    status = serializers.CharField(read_only=True)
+    duration_ms = serializers.FloatField(read_only=True)
+    services = serializers.DictField(child=serializers.CharField(), read_only=True)
+
+
 class PlatformHealthResponseSerializer(serializers.Serializer):
     """Overall platform health response serializer."""
 
@@ -230,3 +259,4 @@ class PlatformHealthResponseSerializer(serializers.Serializer):
     environment = serializers.CharField(read_only=True)
     system = PlatformSystemInfoSerializer(read_only=True)
     services = PlatformServicesHealthSerializer(read_only=True)
+    history = PlatformHealthHistoryItemSerializer(many=True, read_only=True, default=list)
