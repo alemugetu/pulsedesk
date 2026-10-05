@@ -48,8 +48,25 @@ def sanitize_redis_url(redis_url: str) -> str:
         return "invalid_url"
 
 
+def sanitize_error_message(error_msg: str) -> str:
+    """
+    Remove passwords, tokens, and sensitive URL credentials from error descriptions.
+    Ensures safe diagnostic display for platform administrators.
+    """
+    if not error_msg:
+        return "Unknown error occurred"
+    import re
+    # Strip user:password@ in URIs
+    sanitized = re.sub(r"://([^:]+):([^@]+)@", r"://***:***@", error_msg)
+    # Strip token-like query strings
+    sanitized = re.sub(r"(token|key|secret|password)=([^&\s]+)", r"\1=***", sanitized, flags=re.IGNORECASE)
+    return sanitized[:300]
+
+
 class PlatformHealthService:
     """Diagnostic service executing operational probes across infrastructure dependencies."""
+
+    _in_memory_history: list[dict[str, Any]] = []
 
     @classmethod
     def probe_database(cls) -> dict[str, Any]:
@@ -68,7 +85,9 @@ class PlatformHealthService:
                 "status": "healthy",
                 "latency_ms": latency_ms,
                 "engine": vendor,
+                "connection_usable": True,
                 "message": "Database query verified.",
+                "failure_details": None,
             }
         except Exception as exc:
             logger.exception("Database health probe failed")
@@ -76,7 +95,16 @@ class PlatformHealthService:
                 "status": "unhealthy",
                 "latency_ms": None,
                 "engine": vendor,
+                "connection_usable": False,
                 "message": f"Database connection error: {type(exc).__name__}",
+                "failure_details": {
+                    "error_type": type(exc).__name__,
+                    "error_message": sanitize_error_message(str(exc)),
+                    "remediation_hint": (
+                        "Verify database credentials, check PostgreSQL service status, "
+                        "and ensure connection limits are not exceeded."
+                    ),
+                },
             }
 
     @classmethod
@@ -96,7 +124,9 @@ class PlatformHealthService:
                 "status": "healthy",
                 "latency_ms": 0.0,
                 "endpoint": "memory://in-process",
+                "connected_clients": 1,
                 "message": "In-memory broker active (testing/local).",
+                "failure_details": None,
             }
 
         safe_endpoint = sanitize_redis_url(broker_url)
@@ -109,11 +139,21 @@ class PlatformHealthService:
             )
             client.ping()
             latency_ms = round((time.perf_counter() - start) * 1000, 2)
+
+            connected_clients = None
+            try:
+                info = client.info("clients")
+                connected_clients = info.get("connected_clients")
+            except Exception:
+                pass
+
             return {
                 "status": "healthy",
                 "latency_ms": latency_ms,
                 "endpoint": safe_endpoint,
+                "connected_clients": connected_clients,
                 "message": "Redis ping successful.",
+                "failure_details": None,
             }
         except Exception as exc:
             logger.warning("Redis health probe failed: %s", exc)
@@ -121,7 +161,16 @@ class PlatformHealthService:
                 "status": "unhealthy",
                 "latency_ms": None,
                 "endpoint": safe_endpoint,
+                "connected_clients": None,
                 "message": f"Redis ping failed: {type(exc).__name__}",
+                "failure_details": {
+                    "error_type": type(exc).__name__,
+                    "error_message": sanitize_error_message(str(exc)),
+                    "remediation_hint": (
+                        "Verify Redis broker endpoint, TLS configuration (ssl_cert_reqs=CERT_NONE "
+                        "for rediss://), and firewall rules."
+                    ),
+                },
             }
 
     @classmethod
@@ -137,7 +186,9 @@ class PlatformHealthService:
                 "mode": "eager",
                 "workers_count": 1,
                 "workers": ["in-process-eager"],
+                "active_queues": ["celery"],
                 "message": "Celery running in eager mode (direct execution).",
+                "failure_details": None,
             }
 
         try:
@@ -158,7 +209,9 @@ class PlatformHealthService:
                     "mode": "distributed",
                     "workers_count": len(worker_names),
                     "workers": worker_names,
+                    "active_queues": ["celery"],
                     "message": f"{len(worker_names)} active worker(s) responsive.",
+                    "failure_details": None,
                 }
             else:
                 return {
@@ -166,7 +219,16 @@ class PlatformHealthService:
                     "mode": "distributed",
                     "workers_count": 0,
                     "workers": [],
+                    "active_queues": ["celery"],
                     "message": "Broker reachable; no active Celery worker nodes detected.",
+                    "failure_details": {
+                        "error_type": "NoActiveWorkers",
+                        "error_message": "Celery broker responded, but zero active worker processes replied within timeout constraint.",
+                        "remediation_hint": (
+                            "Start the worker daemon: DJANGO_SETTINGS_MODULE=config.settings.development "
+                            "celery -A config worker --loglevel=INFO"
+                        ),
+                    },
                 }
         except Exception as exc:
             logger.warning("Celery health probe failed: %s", exc)
@@ -175,7 +237,15 @@ class PlatformHealthService:
                 "mode": "distributed",
                 "workers_count": 0,
                 "workers": [],
+                "active_queues": [],
                 "message": f"Celery cluster inspection failed: {type(exc).__name__}",
+                "failure_details": {
+                    "error_type": type(exc).__name__,
+                    "error_message": sanitize_error_message(str(exc)),
+                    "remediation_hint": (
+                        "Verify Celery broker connectivity, broker URL credentials, and worker network connectivity."
+                    ),
+                },
             }
 
     @classmethod
@@ -189,13 +259,20 @@ class PlatformHealthService:
             return {
                 "status": "unhealthy",
                 "backend": "None",
+                "transport": "none",
                 "latency_ms": None,
                 "message": "No channel layer configured.",
+                "failure_details": {
+                    "error_type": "ChannelLayerMissing",
+                    "error_message": "Django Channels channel_layer is not configured in settings.",
+                    "remediation_hint": "Configure CHANNEL_LAYERS in Django settings.",
+                },
             }
 
         backend_name = (
             f"{channel_layer.__class__.__module__}.{channel_layer.__class__.__name__}"
         )
+        transport = "in_memory" if "InMemory" in backend_name else "redis"
         start = time.perf_counter()
 
         try:
@@ -209,16 +286,24 @@ class PlatformHealthService:
             return {
                 "status": "healthy",
                 "backend": backend_name,
+                "transport": transport,
                 "latency_ms": latency_ms,
                 "message": "Channel layer message transport verified.",
+                "failure_details": None,
             }
         except Exception as exc:
             logger.warning("Channels health probe failed: %s", exc)
             return {
                 "status": "unhealthy",
                 "backend": backend_name,
+                "transport": transport,
                 "latency_ms": None,
                 "message": f"Channel layer check failed: {type(exc).__name__}",
+                "failure_details": {
+                    "error_type": type(exc).__name__,
+                    "error_message": sanitize_error_message(str(exc)),
+                    "remediation_hint": "Check Redis channel layer connection and Daphne ASGI process.",
+                },
             }
 
     @classmethod
@@ -243,17 +328,50 @@ class PlatformHealthService:
             return {
                 "status": "healthy",
                 "backend": backend_name,
+                "writable": True,
                 "latency_ms": latency_ms,
                 "message": "Storage read/write/delete cycle verified.",
+                "failure_details": None,
             }
         except Exception as exc:
             logger.warning("Storage health probe failed: %s", exc)
             return {
                 "status": "unhealthy",
                 "backend": backend_name,
+                "writable": False,
                 "latency_ms": None,
                 "message": f"Storage probe failed: {type(exc).__name__}",
+                "failure_details": {
+                    "error_type": type(exc).__name__,
+                    "error_message": sanitize_error_message(str(exc)),
+                    "remediation_hint": (
+                        "Check filesystem permissions for MEDIA_ROOT or verify cloud S3 storage credentials."
+                    ),
+                },
             }
+
+    @classmethod
+    def record_snapshot(cls, snapshot: dict[str, Any]) -> list[dict[str, Any]]:
+        """Store a rolling history of recent health snapshots (max 20 entries)."""
+        from django.core.cache import cache
+
+        try:
+            history = cache.get("platform:health:history") or []
+            if not isinstance(history, list):
+                history = []
+        except Exception:
+            history = list(cls._in_memory_history)
+
+        history.insert(0, snapshot)
+        history = history[:20]
+
+        cls._in_memory_history = history
+        try:
+            cache.set("platform:health:history", history, timeout=86400)
+        except Exception:
+            pass
+
+        return history
 
     @classmethod
     def get_system_health(cls) -> dict[str, Any]:
@@ -295,10 +413,26 @@ class PlatformHealthService:
             env_name = "testing"
 
         total_duration_ms = round((time.perf_counter() - total_start) * 1000, 2)
+        checked_at = timezone.now().isoformat()
+
+        # Record snapshot in history
+        snapshot = {
+            "checked_at": checked_at,
+            "status": overall_status,
+            "duration_ms": total_duration_ms,
+            "services": {
+                "database": database["status"],
+                "redis": redis_status["status"],
+                "celery": celery_status["status"],
+                "websockets": websockets["status"],
+                "storage": storage["status"],
+            },
+        }
+        history = cls.record_snapshot(snapshot)
 
         return {
             "status": overall_status,
-            "checked_at": timezone.now().isoformat(),
+            "checked_at": checked_at,
             "duration_ms": total_duration_ms,
             "environment": env_name,
             "system": {
@@ -313,4 +447,5 @@ class PlatformHealthService:
                 "websockets": websockets,
                 "storage": storage,
             },
+            "history": history,
         }

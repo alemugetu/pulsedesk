@@ -5,7 +5,7 @@
  */
 
 import React from 'react';
-import { Clock, Info } from 'lucide-react';
+import { ChevronRight, Clock, Info } from 'lucide-react';
 import { Card, CardContent } from '../../../components/ui/Card';
 import { HealthStatusBadge } from './HealthStatusBadge';
 import type { HealthStatus } from '../types/platformHealth';
@@ -27,6 +27,7 @@ interface ServiceHealthCardProps {
   details?: ServiceDetailItem[];
   badgeLabel?: string;
   className?: string;
+  onInspect?: () => void;
 }
 
 export function ServiceHealthCard({
@@ -40,6 +41,7 @@ export function ServiceHealthCard({
   details = [],
   badgeLabel,
   className,
+  onInspect,
 }: ServiceHealthCardProps) {
   // Determine latency quality coloration
   const getLatencyBadge = (latency: number | null | undefined) => {
@@ -124,12 +126,25 @@ export function ServiceHealthCard({
           </div>
         )}
 
-        {/* Diagnostic Footer Note */}
-        <div className="flex items-start gap-2 pt-2 border-t border-border/50 text-xs text-muted-foreground">
-          <Info className="w-3.5 h-3.5 shrink-0 mt-0.5 text-muted-foreground/70" />
-          <p className="leading-relaxed line-clamp-2" title={message}>
-            {message}
-          </p>
+        {/* Diagnostic Footer Note & Inspect Action */}
+        <div className="flex items-center justify-between gap-2 pt-2 border-t border-border/50 text-xs text-muted-foreground">
+          <div className="flex items-center gap-1.5 truncate">
+            <Info className="w-3.5 h-3.5 shrink-0 text-muted-foreground/70" />
+            <p className="leading-relaxed truncate" title={message}>
+              {message}
+            </p>
+          </div>
+          {onInspect && (
+            <button
+              type="button"
+              onClick={onInspect}
+              className="text-[11px] font-semibold text-primary hover:text-primary/80 shrink-0 flex items-center gap-0.5 transition-colors cursor-pointer"
+              aria-label={`Inspect ${title} diagnostics`}
+            >
+              <span>Inspect</span>
+              <ChevronRight className="w-3 h-3" />
+            </button>
+          )}
         </div>
       </CardContent>
     </Card>

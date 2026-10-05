@@ -45,11 +45,24 @@ class TestPlatformHealthService(TestCase):
 
     @patch("platform_admin.health_services.connection.cursor")
     def test_probe_database_failure(self, mock_cursor):
-        mock_cursor.side_effect = RuntimeError("DB connection timeout")
+        mock_cursor.side_effect = RuntimeError("DB connection timeout at postgres://user:secretpass@host:5432/db")
         result = PlatformHealthService.probe_database()
         self.assertEqual(result["status"], "unhealthy")
         self.assertIsNone(result["latency_ms"])
         self.assertIn("RuntimeError", result["message"])
+        self.assertIsNotNone(result["failure_details"])
+        self.assertEqual(result["failure_details"]["error_type"], "RuntimeError")
+        self.assertNotIn("secretpass", result["failure_details"]["error_message"])
+        self.assertIn("remediation_hint", result["failure_details"])
+
+    def test_sanitize_error_message(self):
+        from platform_admin.health_services import sanitize_error_message
+
+        raw = "Failed connection to redis://admin:verysecret@10.0.0.1:6379/0?token=xyz123"
+        sanitized = sanitize_error_message(raw)
+        self.assertNotIn("verysecret", sanitized)
+        self.assertNotIn("xyz123", sanitized)
+        self.assertIn("://***:***@", sanitized)
 
     def test_probe_redis_testing_environment(self):
         # In testing settings, CELERY_BROKER_URL is "memory://"
@@ -106,6 +119,9 @@ class TestPlatformHealthService(TestCase):
             self.assertEqual(result["status"], "degraded")
             self.assertEqual(result["mode"], "distributed")
             self.assertEqual(result["workers_count"], 0)
+            self.assertIsNotNone(result["failure_details"])
+            self.assertEqual(result["failure_details"]["error_type"], "NoActiveWorkers")
+            self.assertIn("remediation_hint", result["failure_details"])
 
     def test_probe_websockets_in_memory_layer(self):
         result = PlatformHealthService.probe_websockets()
@@ -142,6 +158,10 @@ class TestPlatformHealthService(TestCase):
         self.assertIn("environment", health)
         self.assertIn("system", health)
         self.assertIn("services", health)
+        self.assertIn("history", health)
+        self.assertIsInstance(health["history"], list)
+        self.assertGreater(len(health["history"]), 0)
+        self.assertEqual(health["history"][0]["status"], health["status"])
 
         # Validate services dictionary
         services = health["services"]

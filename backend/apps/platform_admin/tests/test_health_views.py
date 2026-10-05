@@ -78,6 +78,10 @@ class PlatformHealthViewsTest(APITestCase):
             self.assertIn(svc, services)
             self.assertIn("status", services[svc])
 
+        # Validate history
+        self.assertIn("history", data)
+        self.assertIsInstance(data["history"], list)
+
     def test_platform_superuser_can_access_health_diagnostics(self):
         """Platform superuser can successfully retrieve infrastructure health diagnostics."""
         self._authenticate(self.superuser)

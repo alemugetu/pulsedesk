@@ -243,5 +243,75 @@ describe('Phase 02B - Platform Health Frontend', () => {
         expect(screen.getByText('All Systems Fully Operational')).toBeInTheDocument();
       });
     });
+
+    it('opens diagnostic inspector modal when Inspect button is clicked', async () => {
+      const degradedWithFailure: PlatformHealthResponse = {
+        ...mockHealthData,
+        status: 'degraded',
+        services: {
+          ...mockHealthData.services,
+          celery: {
+            status: 'degraded',
+            mode: 'distributed',
+            workers_count: 0,
+            workers: [],
+            message: 'No active Celery workers detected.',
+            failure_details: {
+              error_type: 'NoActiveWorkers',
+              error_message: 'Celery broker responded, but 0 workers replied.',
+              remediation_hint: 'Start the worker daemon: celery -A config worker --loglevel=INFO',
+            },
+          },
+        },
+        history: [
+          {
+            checked_at: '2026-10-03T07:15:00.000Z',
+            status: 'degraded',
+            duration_ms: 25.1,
+            services: {
+              database: 'healthy',
+              redis: 'healthy',
+              celery: 'degraded',
+              websockets: 'healthy',
+              storage: 'healthy',
+            },
+          },
+        ],
+      };
+
+      vi.mocked(platformHealthService.getPlatformHealth).mockResolvedValue(
+        degradedWithFailure
+      );
+
+      render(
+        <MemoryRouter>
+          <PlatformHealthDashboard />
+        </MemoryRouter>
+      );
+
+      await waitFor(() => {
+        expect(
+          screen.getByText('Operational With Degraded Dependencies')
+        ).toBeInTheDocument();
+      });
+
+      // Timeline is rendered
+      expect(screen.getByText('Operational Monitoring & Diagnostic Timeline')).toBeInTheDocument();
+      expect(screen.getByText('1 Snapshot(s)')).toBeInTheDocument();
+
+      // Click Inspect on Celery card
+      const inspectButtons = screen.getAllByRole('button', { name: /Inspect Celery/i });
+      fireEvent.click(inspectButtons[0]);
+
+      // Diagnostic modal is open
+      expect(screen.getByText('Celery Worker Cluster Diagnostics')).toBeInTheDocument();
+      expect(screen.getByText('NoActiveWorkers Detected')).toBeInTheDocument();
+      expect(screen.getByText(/Start the worker daemon/i)).toBeInTheDocument();
+
+      // Close modal
+      const doneButton = screen.getByRole('button', { name: 'Done' });
+      fireEvent.click(doneButton);
+      expect(screen.queryByText('Celery Worker Cluster Diagnostics')).not.toBeInTheDocument();
+    });
   });
 });

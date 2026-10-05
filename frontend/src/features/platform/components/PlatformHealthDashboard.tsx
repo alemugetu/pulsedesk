@@ -4,6 +4,7 @@
  * Startup Capability 02 — Platform Health (Phase 02B).
  */
 
+import { useState } from 'react';
 import {
   Activity,
   AlertCircle,
@@ -11,6 +12,7 @@ import {
   Cpu,
   Database,
   HardDrive,
+  History,
   Radio,
   RefreshCw,
   Server,
@@ -20,12 +22,18 @@ import {
 import { usePlatformHealth } from '../hooks/usePlatformHealth';
 import { ServiceHealthCard } from './ServiceHealthCard';
 import { HealthStatusBadge } from './HealthStatusBadge';
+import {
+  SubsystemDiagnosticModal,
+  type SubsystemDiagnosticTarget,
+} from './SubsystemDiagnosticModal';
 import { Button } from '../../../components/ui/Button';
 import { Badge } from '../../../components/ui/Badge';
 import { Loading } from '../../../components/ui/Loading';
 import { cn } from '../../../utils/cn';
 
 export function PlatformHealthDashboard() {
+  const [selectedDiagnostic, setSelectedDiagnostic] =
+    useState<SubsystemDiagnosticTarget | null>(null);
   const {
     data,
     loading,
@@ -224,6 +232,16 @@ export function PlatformHealthDashboard() {
             status={services.database.status}
             latencyMs={services.database.latency_ms}
             message={services.database.message}
+            onInspect={() =>
+              setSelectedDiagnostic({
+                key: 'database',
+                title: 'Relational Database',
+                subtitle: 'PostgreSQL Primary Storage',
+                icon: Database,
+                iconGradient: 'from-cyan-500 to-blue-600',
+                data: services.database,
+              })
+            }
             details={[
               { label: 'Engine', value: services.database.engine.toUpperCase() },
               { label: 'Connectivity', value: services.database.status === 'healthy' ? 'Active Pool' : 'Failed' },
@@ -239,6 +257,16 @@ export function PlatformHealthDashboard() {
             status={services.redis.status}
             latencyMs={services.redis.latency_ms}
             message={services.redis.message}
+            onInspect={() =>
+              setSelectedDiagnostic({
+                key: 'redis',
+                title: 'Redis Broker & Cache',
+                subtitle: 'Message Queue & Ephemeral Store',
+                icon: Zap,
+                iconGradient: 'from-rose-500 to-orange-500',
+                data: services.redis,
+              })
+            }
             details={[
               {
                 label: 'Endpoint',
@@ -265,6 +293,16 @@ export function PlatformHealthDashboard() {
                 : services.celery.status
             }
             message={services.celery.message}
+            onInspect={() =>
+              setSelectedDiagnostic({
+                key: 'celery',
+                title: 'Celery Worker Cluster',
+                subtitle: 'Asynchronous Task Execution',
+                icon: Cpu,
+                iconGradient: 'from-purple-500 to-indigo-600',
+                data: services.celery,
+              })
+            }
             details={[
               {
                 label: 'Execution Mode',
@@ -294,6 +332,16 @@ export function PlatformHealthDashboard() {
             status={services.websockets.status}
             latencyMs={services.websockets.latency_ms}
             message={services.websockets.message}
+            onInspect={() =>
+              setSelectedDiagnostic({
+                key: 'websockets',
+                title: 'WebSocket & Channels',
+                subtitle: 'Real-time Event Transport Layer',
+                icon: Radio,
+                iconGradient: 'from-sky-500 to-indigo-500',
+                data: services.websockets,
+              })
+            }
             details={[
               {
                 label: 'Channel Layer',
@@ -316,6 +364,16 @@ export function PlatformHealthDashboard() {
             status={services.storage.status}
             latencyMs={services.storage.latency_ms}
             message={services.storage.message}
+            onInspect={() =>
+              setSelectedDiagnostic({
+                key: 'storage',
+                title: 'File & Media Storage',
+                subtitle: 'Persistent Attachment Storage',
+                icon: HardDrive,
+                iconGradient: 'from-emerald-500 to-teal-600',
+                data: services.storage,
+              })
+            }
             details={[
               {
                 label: 'Storage Backend',
@@ -372,6 +430,96 @@ export function PlatformHealthDashboard() {
           </div>
         </div>
       </section>
+
+      {/* ── Operational Health History & Diagnostic Timeline ─────────────── */}
+      <section aria-label="Operational Health History">
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
+              <History className="w-4 h-4" />
+            </div>
+            <div>
+              <h3 className="text-base font-bold text-foreground">
+                Operational Monitoring & Diagnostic Timeline
+              </h3>
+              <p className="text-xs text-muted-foreground">
+                Chronological record of recent infrastructure probe results and degradation trends.
+              </p>
+            </div>
+          </div>
+          {data.history && data.history.length > 0 && (
+            <Badge variant="secondary" className="text-xs">
+              {data.history.length} Snapshot(s)
+            </Badge>
+          )}
+        </div>
+
+        <div className="rounded-xl border border-border/80 bg-card overflow-hidden shadow-xs">
+          {data.history && data.history.length > 0 ? (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-muted/40 border-b border-border text-muted-foreground font-semibold">
+                  <tr>
+                    <th className="py-3 px-4">Snapshot Time (UTC)</th>
+                    <th className="py-3 px-4">System Status</th>
+                    <th className="py-3 px-4">Probe Duration</th>
+                    <th className="py-3 px-4">Database</th>
+                    <th className="py-3 px-4">Redis</th>
+                    <th className="py-3 px-4">Celery</th>
+                    <th className="py-3 px-4">Channels</th>
+                    <th className="py-3 px-4">Storage</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border/60">
+                  {data.history.map((item, idx) => (
+                    <tr key={idx} className="hover:bg-muted/20 transition-colors">
+                      <td className="py-2.5 px-4 font-mono text-muted-foreground truncate">
+                        {new Date(item.checked_at).toLocaleTimeString([], {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                          second: '2-digit',
+                        })}
+                      </td>
+                      <td className="py-2.5 px-4">
+                        <HealthStatusBadge status={item.status} size="sm" />
+                      </td>
+                      <td className="py-2.5 px-4 font-mono text-foreground">
+                        {item.duration_ms.toFixed(1)} ms
+                      </td>
+                      <td className="py-2.5 px-4">
+                        <HealthStatusBadge status={item.services.database} size="sm" />
+                      </td>
+                      <td className="py-2.5 px-4">
+                        <HealthStatusBadge status={item.services.redis} size="sm" />
+                      </td>
+                      <td className="py-2.5 px-4">
+                        <HealthStatusBadge status={item.services.celery} size="sm" />
+                      </td>
+                      <td className="py-2.5 px-4">
+                        <HealthStatusBadge status={item.services.websockets} size="sm" />
+                      </td>
+                      <td className="py-2.5 px-4">
+                        <HealthStatusBadge status={item.services.storage} size="sm" />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="p-8 text-center text-xs text-muted-foreground">
+              Initial health check recorded. Diagnostic snapshots accumulate continuously across polling intervals.
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* ── Subsystem Diagnostic Modal ───────────────────────────────────── */}
+      <SubsystemDiagnosticModal
+        isOpen={Boolean(selectedDiagnostic)}
+        onClose={() => setSelectedDiagnostic(null)}
+        subsystem={selectedDiagnostic}
+      />
     </div>
   );
 }
