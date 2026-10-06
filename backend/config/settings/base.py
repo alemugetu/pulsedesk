@@ -56,6 +56,7 @@ INSTALLED_APPS = [
     "reports.apps.ReportsConfig",
     "settings.apps.SettingsConfig",
     "platform_admin.apps.PlatformAdminConfig",
+    "subscriptions.apps.SubscriptionsConfig",
 ]
 
 MIDDLEWARE = [

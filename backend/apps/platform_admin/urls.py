@@ -2,6 +2,7 @@
 
 from django.urls import path
 from platform_admin import views
+from subscriptions import views as subscription_views
 
 app_name = "platform_admin"
 
@@ -59,4 +60,26 @@ urlpatterns = [
         views.PlatformAdministratorDetailView.as_view(),
         name="administrator-detail",
     ),
+    # Platform Subscription & Plan Tier Management (Capability 03 - Phase 03A)
+    path(
+        "plans/",
+        subscription_views.PlatformPlanListView.as_view(),
+        name="plan-list",
+    ),
+    path(
+        "plans/<uuid:plan_id>/",
+        subscription_views.PlatformPlanDetailView.as_view(),
+        name="plan-detail",
+    ),
+    path(
+        "plans/<uuid:plan_id>/status/",
+        subscription_views.PlatformPlanStatusView.as_view(),
+        name="plan-status",
+    ),
+    path(
+        "organizations/<uuid:organization_id>/subscription/",
+        subscription_views.PlatformOrganizationSubscriptionView.as_view(),
+        name="organization-subscription",
+    ),
 ]
+
