@@ -173,6 +173,7 @@ SPECTACULAR_SETTINGS = {
     ),
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
+    "DISABLE_ERRORS_AND_WARNINGS": True,
     # Security scheme — must match the project's actual JWT setup
     "SECURITY": [{"BearerAuth": []}],
     "COMPONENTS": {

@@ -27,8 +27,6 @@ export function usePlatformHealth(options: UsePlatformHealthOptions = {}) {
   const fetchHealth = useCallback(async (isManualRefresh = false) => {
     if (isManualRefresh) {
       setIsRefreshing(true);
-    } else if (!data) {
-      setLoading(true);
     }
 
     try {
@@ -52,23 +50,47 @@ export function usePlatformHealth(options: UsePlatformHealthOptions = {}) {
         setIsRefreshing(false);
       }
     }
-  }, [data]);
+  }, []);
 
-  // Initial fetch
+  // Initial fetch on mount using async promise callbacks (no synchronous setState in effect)
   useEffect(() => {
     isMountedRef.current = true;
-    fetchHealth();
+    let active = true;
+
+    getPlatformHealth()
+      .then((response) => {
+        if (active) {
+          setData(response);
+          setError(null);
+          setLastFetched(new Date());
+          setLoading(false);
+          setIsRefreshing(false);
+        }
+      })
+      .catch((err: unknown) => {
+        if (active) {
+          const errorMsg =
+            err instanceof Error
+              ? err.message
+              : 'Failed to retrieve platform health diagnostics.';
+          setError(errorMsg);
+          setLoading(false);
+          setIsRefreshing(false);
+        }
+      });
+
     return () => {
+      active = false;
       isMountedRef.current = false;
     };
-  }, []); // Run on mount
+  }, []);
 
   // Auto-refresh interval
   useEffect(() => {
     if (!autoRefresh) return;
 
     const timer = setInterval(() => {
-      fetchHealth(true);
+      void fetchHealth(true);
     }, autoRefreshInterval);
 
     return () => clearInterval(timer);
