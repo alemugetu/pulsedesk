@@ -75,6 +75,11 @@ class SLAPolicyService:
                 code="permission_denied",
             )
 
+        # Enforce custom SLA entitlement flag under the organization's subscription plan (Phase 03C)
+        from subscriptions.entitlements import EntitlementService
+
+        EntitlementService.assert_feature_enabled(organization, "custom_sla")
+
         clean_name = name.strip() if name else ""
         if not clean_name:
             raise SLAValidationError(
@@ -363,7 +368,7 @@ class SLACalculationService:
                     organization=incident.organization,
                     is_active=True,
                 )
-            except Exception:
+            except (SLAPolicy.DoesNotExist, ValueError, TypeError):
                 policy = None
 
         if policy is None:
@@ -415,10 +420,7 @@ class SLACalculationService:
                 or sla.response_breached
             )
         else:
-            response_breached = (
-                now > sla.response_deadline
-                or sla.response_breached
-            )
+            response_breached = now > sla.response_deadline or sla.response_breached
 
         if sla.resolution_completed_at is not None:
             resolution_breached = (
@@ -427,8 +429,7 @@ class SLACalculationService:
             )
         else:
             resolution_breached = (
-                now > sla.resolution_deadline
-                or sla.resolution_breached
+                now > sla.resolution_deadline or sla.resolution_breached
             )
 
         changed = (
@@ -451,7 +452,10 @@ class SLACalculationService:
             now = timezone.now()
 
         if sla.response_completed_at is not None:
-            if sla.response_completed_at > sla.response_deadline or sla.response_breached:
+            if (
+                sla.response_completed_at > sla.response_deadline
+                or sla.response_breached
+            ):
                 return SLAStatus.BREACHED
             return SLAStatus.COMPLETED
         if now > sla.response_deadline or sla.response_breached:
@@ -465,7 +469,10 @@ class SLACalculationService:
             now = timezone.now()
 
         if sla.resolution_completed_at is not None:
-            if sla.resolution_completed_at > sla.resolution_deadline or sla.resolution_breached:
+            if (
+                sla.resolution_completed_at > sla.resolution_deadline
+                or sla.resolution_breached
+            ):
                 return SLAStatus.BREACHED
             return SLAStatus.COMPLETED
         if now > sla.resolution_deadline or sla.resolution_breached:

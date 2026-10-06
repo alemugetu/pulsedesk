@@ -464,6 +464,11 @@ class OrganizationService:
             user=user, organization=organization
         ).first()
 
+        # Enforce agent seat limit under the organization's subscription plan (Phase 03C)
+        from subscriptions.entitlements import EntitlementService
+
+        EntitlementService.assert_seat_available(organization)
+
         if existing:
             if existing.status == MembershipStatus.ACTIVE:
                 raise OrganizationAccessValidationError(
@@ -487,8 +492,10 @@ class OrganizationService:
 
         # Send verification email if user is not verified
         if not user.is_verified:
-            from accounts.email_services import EmailService
-            from accounts.email_services import email_verification_token_generator
+            from accounts.email_services import (
+                EmailService,
+                email_verification_token_generator,
+            )
 
             verification_token = email_verification_token_generator.make_token(user)
             EmailService.send_verification_email(user, verification_token)
@@ -532,7 +539,9 @@ class OrganizationService:
             actor_membership.user, organization, "member.suspend"
         ):
             raise OrganizationAccessValidationError(
-                {"detail": "You do not have permission to suspend or activate members."},
+                {
+                    "detail": "You do not have permission to suspend or activate members."
+                },
                 code="permission_denied",
             )
 
@@ -559,6 +568,11 @@ class OrganizationService:
                 )
 
         old_status = membership.status
+        if old_status != MembershipStatus.ACTIVE and status == MembershipStatus.ACTIVE:
+            from subscriptions.entitlements import EntitlementService
+
+            EntitlementService.assert_seat_available(organization)
+
         membership.status = status
         membership.save(update_fields=["status", "updated_at"])
 
@@ -611,10 +625,7 @@ class OrganizationService:
             )
 
         # Protect sole owner from removal
-        if (
-            membership.role is not None
-            and membership.role.slug == "organization-owner"
-        ):
+        if membership.role is not None and membership.role.slug == "organization-owner":
             owner_count = Membership.objects.filter(
                 organization=organization,
                 status=MembershipStatus.ACTIVE,
@@ -653,7 +664,6 @@ class OrganizationService:
                 "user_email": user_email,
             },
         )
-
 
 
 # ---------------------------------------------------------------------------

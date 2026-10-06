@@ -8,7 +8,6 @@ from drf_spectacular.utils import (
 )
 from organizations.permissions import (
     IsOrganizationMember,
-    make_permission_class,
 )
 from organizations.selectors import (
     get_membership_by_id,
@@ -29,7 +28,7 @@ from organizations.serializers import (
     RoleUpdateSerializer,
 )
 from rest_framework import status
-from rest_framework.generics import ListAPIView, RetrieveAPIView
+from rest_framework.generics import RetrieveAPIView
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -365,6 +364,10 @@ class OrganizationMemberListView(APIView):
                 membership = serializer.save()
             except Exception as exc:
                 from rest_framework.exceptions import ValidationError
+                from subscriptions.exceptions import EntitlementLimitExceeded
+
+                if isinstance(exc, EntitlementLimitExceeded):
+                    return Response(exc.detail, status=exc.status_code)
 
                 if isinstance(exc, ValidationError):
                     code = getattr(exc, "code", None)
@@ -431,6 +434,10 @@ class MembershipDetailView(APIView):
                 updated = serializer.save()
             except Exception as exc:
                 from rest_framework.exceptions import ValidationError
+                from subscriptions.exceptions import EntitlementLimitExceeded
+
+                if isinstance(exc, EntitlementLimitExceeded):
+                    return Response(exc.detail, status=exc.status_code)
 
                 if isinstance(exc, ValidationError):
                     code = getattr(exc, "code", None)

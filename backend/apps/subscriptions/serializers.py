@@ -97,7 +97,9 @@ class PlanCreateSerializer(serializers.Serializer):
         if not clean_code:
             raise serializers.ValidationError("Plan code cannot be empty.")
         if Plan.objects.filter(code=clean_code).exists():
-            raise serializers.ValidationError(f"Plan code '{clean_code}' already exists.")
+            raise serializers.ValidationError(
+                f"Plan code '{clean_code}' already exists."
+            )
         return clean_code
 
     def validate_currency(self, value: str) -> str:
@@ -128,9 +130,7 @@ class PlanUpdateSerializer(serializers.Serializer):
     max_agents = serializers.IntegerField(required=False, min_value=0)
     max_teams = serializers.IntegerField(required=False, min_value=0)
     feature_flags = serializers.DictField(required=False)
-    features_list = serializers.ListField(
-        child=serializers.CharField(), required=False
-    )
+    features_list = serializers.ListField(child=serializers.CharField(), required=False)
 
     def validate_currency(self, value: str) -> str:
         return value.strip().upper()
@@ -146,8 +146,12 @@ class SubscriptionSerializer(serializers.ModelSerializer):
     """Detailed representation of an organization's subscription."""
 
     organization_id = serializers.UUIDField(source="organization.id", read_only=True)
-    organization_name = serializers.CharField(source="organization.name", read_only=True)
-    organization_slug = serializers.CharField(source="organization.slug", read_only=True)
+    organization_name = serializers.CharField(
+        source="organization.name", read_only=True
+    )
+    organization_slug = serializers.CharField(
+        source="organization.slug", read_only=True
+    )
     plan = PlanSerializer(read_only=True)
     is_trial_active = serializers.BooleanField(read_only=True)
     days_remaining_in_trial = serializers.IntegerField(read_only=True)
@@ -204,9 +208,7 @@ class AssignPlanSerializer(serializers.Serializer):
     billing_cycle = serializers.ChoiceField(
         choices=BillingCycle.choices, default=BillingCycle.MONTHLY
     )
-    trial_days = serializers.IntegerField(
-        required=False, allow_null=True, min_value=0
-    )
+    trial_days = serializers.IntegerField(required=False, allow_null=True, min_value=0)
     reason = serializers.CharField(
         required=False,
         allow_blank=True,
@@ -223,3 +225,17 @@ class AssignPlanSerializer(serializers.Serializer):
                 "Either plan_id or plan_code must be provided."
             )
         return attrs
+
+
+class TenantEntitlementSerializer(serializers.Serializer):
+    """Output serializer representing an organization's active entitlements and limits."""
+
+    organization_id = serializers.CharField()
+    organization_name = serializers.CharField()
+    is_active = serializers.BooleanField()
+    subscription = serializers.DictField(allow_null=True)
+    plan = serializers.DictField(allow_null=True)
+    seats = serializers.DictField()
+    teams = serializers.DictField()
+    features = serializers.DictField()
+    evaluated_at = serializers.CharField()

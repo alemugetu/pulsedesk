@@ -11,7 +11,10 @@
 
 import { useOrganizationContext } from '../../features/organizations/context/organizationContextDef';
 import { useOrganizationSettings } from '../../features/organization-settings';
-import { OrganizationSettingsForm } from '../../features/organization-settings';
+import {
+  OrganizationSettingsForm,
+  SubscriptionEntitlementsCard,
+} from '../../features/organization-settings';
 import { OrganizationBrandingSection } from '../../features/organization-settings/components/OrganizationBrandingSection';
 import { OrganizationBrand } from '../../features/organizations/components/OrganizationBrand';
 import { Loading } from '../../components/ui/Loading';
@@ -129,6 +132,11 @@ export function OrganizationSettingsPage() {
         organizationId={currentOrganization.id}
         organizationName={currentOrganization.name}
         canManage={canManage}
+      />
+
+      {/* Subscription & Entitlements Section */}
+      <SubscriptionEntitlementsCard
+        organizationId={currentOrganization.id}
       />
 
       {/* Settings Form */}

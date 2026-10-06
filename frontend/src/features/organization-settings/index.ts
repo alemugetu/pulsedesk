@@ -36,6 +36,7 @@ export { OrganizationSettingsForm } from './components/OrganizationSettingsForm'
 export { SettingsSection } from './components/SettingsSection';
 export { SettingsField } from './components/SettingsField';
 export { SettingsSaveBar } from './components/SettingsSaveBar';
+export { SubscriptionEntitlementsCard } from './components/SubscriptionEntitlementsCard';
 
 // Utils
 export {

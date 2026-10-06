@@ -1,0 +1,9 @@
+[lint]
+exclude = [
+    ".venv",
+    "venv",
+    "*/migrations/*",
+]
+
+[lint.per-file-ignores]
+"*/migrations/*" = ["RUF012"]

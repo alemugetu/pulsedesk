@@ -162,25 +162,44 @@ export function CreateMemberModal({
           handleClose();
           onSuccess?.();
         }, 1200);
-      } catch (err) {
+      } catch (err: unknown) {
         // Extract detailed error message
         let errorMessage = 'Failed to invite member.';
-        
-        if (err instanceof Error) {
-          errorMessage = err.message;
-          
-          // Check for specific password validation errors
-          if (errorMessage.includes('password')) {
-            if (errorMessage.includes('too common')) {
-              errorMessage = 'This password is too common. Please choose a more secure password.';
-            } else if (errorMessage.includes('similar')) {
-              errorMessage = 'The password is too similar to your personal information. Please choose a different password.';
-            } else if (errorMessage.includes('numeric')) {
-              errorMessage = 'Password cannot be entirely numeric. Please include letters.';
+
+        if (err && typeof err === 'object') {
+          const apiErr = err as {
+            message?: string;
+            fieldErrors?: Record<string, string[]>;
+            details?: Record<string, unknown>;
+            response?: { data?: { detail?: string; code?: string } };
+          };
+          if (apiErr.response?.data?.detail) {
+            errorMessage = apiErr.response.data.detail;
+          } else if (apiErr.details && typeof apiErr.details.detail === 'string') {
+            errorMessage = apiErr.details.detail;
+          } else if (apiErr.fieldErrors) {
+            const firstField = Object.values(apiErr.fieldErrors)[0];
+            if (firstField && firstField.length > 0) {
+              errorMessage = firstField[0];
             }
+          } else if (apiErr.message) {
+            errorMessage = apiErr.message;
+          }
+        } else if (err instanceof Error) {
+          errorMessage = err.message;
+        }
+
+        // Check for specific password validation errors
+        if (errorMessage.includes('password')) {
+          if (errorMessage.includes('too common')) {
+            errorMessage = 'This password is too common. Please choose a more secure password.';
+          } else if (errorMessage.includes('similar')) {
+            errorMessage = 'The password is too similar to your personal information. Please choose a different password.';
+          } else if (errorMessage.includes('numeric')) {
+            errorMessage = 'Password cannot be entirely numeric. Please include letters.';
           }
         }
-        
+
         setFormError(errorMessage);
       }
     } else {
@@ -203,14 +222,17 @@ export function CreateMemberModal({
             message?: string;
             fieldErrors?: Record<string, string[]>;
             details?: Record<string, unknown>;
+            response?: { data?: { detail?: string; code?: string } };
           };
-          if (apiErr.fieldErrors) {
+          if (apiErr.response?.data?.detail) {
+            errorMessage = apiErr.response.data.detail;
+          } else if (apiErr.details && typeof apiErr.details.detail === 'string') {
+            errorMessage = apiErr.details.detail;
+          } else if (apiErr.fieldErrors) {
             const firstField = Object.values(apiErr.fieldErrors)[0];
             if (firstField && firstField.length > 0) {
               errorMessage = firstField[0];
             }
-          } else if (apiErr.details && typeof apiErr.details.detail === 'string') {
-            errorMessage = apiErr.details.detail;
           } else if (apiErr.message) {
             errorMessage = apiErr.message;
           }

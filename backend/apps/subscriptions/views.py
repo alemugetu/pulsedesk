@@ -6,19 +6,20 @@ Startup Capability 03 — Platform Subscription & Plan Tier Management (Phase 03
 from __future__ import annotations
 
 import logging
-from typing import Any
 import uuid
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
 from organizations.models import MembershipStatus, Organization
+from organizations.permissions import IsOrganizationMember
 from platform_admin.permissions import IsPlatformStaff
 from rest_framework import status
 from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from subscriptions.models import Plan, PlanStatus, Subscription
+from subscriptions.entitlements import EntitlementService
+from subscriptions.models import Plan
 from subscriptions.serializers import (
     AssignPlanSerializer,
     PlanCreateSerializer,
@@ -26,6 +27,7 @@ from subscriptions.serializers import (
     PlanStatusActionSerializer,
     PlanUpdateSerializer,
     SubscriptionSerializer,
+    TenantEntitlementSerializer,
 )
 from subscriptions.services import PlanService, SubscriptionService
 
@@ -67,7 +69,9 @@ class PlatformPlanListView(APIView):
             ),
         ],
         responses={
-            200: OpenApiResponse(response=PlanSerializer(many=True), description="Plan list."),
+            200: OpenApiResponse(
+                response=PlanSerializer(many=True), description="Plan list."
+            ),
             401: OpenApiResponse(description="Unauthenticated request."),
             403: OpenApiResponse(description="Platform staff authority required."),
         },
@@ -94,7 +98,9 @@ class PlatformPlanListView(APIView):
         description="Provision a new subscription tier with seat limits, pricing, and feature flags.",
         request=PlanCreateSerializer,
         responses={
-            201: OpenApiResponse(response=PlanSerializer, description="Plan created successfully."),
+            201: OpenApiResponse(
+                response=PlanSerializer, description="Plan created successfully."
+            ),
             400: OpenApiResponse(description="Validation error in payload."),
             401: OpenApiResponse(description="Unauthenticated request."),
             403: OpenApiResponse(description="Platform staff authority required."),
@@ -109,7 +115,9 @@ class PlatformPlanListView(APIView):
                 serializer.validated_data, operator=request.user
             )
         except DjangoValidationError as exc:
-            raise ValidationError(detail=exc.message if hasattr(exc, "message") else str(exc))
+            raise ValidationError(
+                detail=exc.message if hasattr(exc, "message") else str(exc)
+            )
 
         output_serializer = PlanSerializer(plan)
         return Response(output_serializer.data, status=status.HTTP_201_CREATED)
@@ -151,7 +159,9 @@ class PlatformPlanDetailView(APIView):
         summary="Update plan details",
         request=PlanUpdateSerializer,
         responses={
-            200: OpenApiResponse(response=PlanSerializer, description="Plan updated successfully."),
+            200: OpenApiResponse(
+                response=PlanSerializer, description="Plan updated successfully."
+            ),
             400: OpenApiResponse(description="Validation error in payload."),
             401: OpenApiResponse(description="Unauthenticated request."),
             403: OpenApiResponse(description="Platform staff authority required."),
@@ -170,7 +180,9 @@ class PlatformPlanDetailView(APIView):
                 str(plan_id), serializer.validated_data, operator=request.user
             )
         except DjangoValidationError as exc:
-            raise ValidationError(detail=exc.message if hasattr(exc, "message") else str(exc))
+            raise ValidationError(
+                detail=exc.message if hasattr(exc, "message") else str(exc)
+            )
 
         output_serializer = PlanSerializer(updated_plan)
         return Response(output_serializer.data, status=status.HTTP_200_OK)
@@ -191,7 +203,9 @@ class PlatformPlanStatusView(APIView):
         summary="Transition plan status",
         request=PlanStatusActionSerializer,
         responses={
-            200: OpenApiResponse(response=PlanSerializer, description="Plan status transitioned."),
+            200: OpenApiResponse(
+                response=PlanSerializer, description="Plan status transitioned."
+            ),
             400: OpenApiResponse(description="Invalid status transition."),
             401: OpenApiResponse(description="Unauthenticated request."),
             403: OpenApiResponse(description="Platform staff authority required."),
@@ -238,7 +252,9 @@ class PlatformOrganizationSubscriptionView(APIView):
         operation_id="platform_organization_subscription_get",
         summary="Get organization subscription",
         responses={
-            200: OpenApiResponse(response=SubscriptionSerializer, description="Subscription details."),
+            200: OpenApiResponse(
+                response=SubscriptionSerializer, description="Subscription details."
+            ),
             401: OpenApiResponse(description="Unauthenticated request."),
             403: OpenApiResponse(description="Platform staff authority required."),
             404: OpenApiResponse(description="Organization not found."),
@@ -246,10 +262,14 @@ class PlatformOrganizationSubscriptionView(APIView):
     )
     def get(self, request, organization_id: uuid.UUID):
         org = self._get_organization(organization_id)
-        subscription = SubscriptionService.get_subscription_for_organization(str(org.id))
+        subscription = SubscriptionService.get_subscription_for_organization(
+            str(org.id)
+        )
 
         if not subscription:
-            active_count = org.memberships.filter(status=MembershipStatus.ACTIVE).count()
+            active_count = org.memberships.filter(
+                status=MembershipStatus.ACTIVE
+            ).count()
             return Response(
                 {
                     "id": None,
@@ -287,7 +307,9 @@ class PlatformOrganizationSubscriptionView(APIView):
         summary="Assign or change organization plan",
         request=AssignPlanSerializer,
         responses={
-            200: OpenApiResponse(response=SubscriptionSerializer, description="Subscription assigned."),
+            200: OpenApiResponse(
+                response=SubscriptionSerializer, description="Subscription assigned."
+            ),
             400: OpenApiResponse(description="Capacity violation or invalid plan."),
             401: OpenApiResponse(description="Unauthenticated request."),
             403: OpenApiResponse(description="Platform staff authority required."),
@@ -329,3 +351,36 @@ class PlatformOrganizationSubscriptionView(APIView):
 
         output_serializer = SubscriptionSerializer(subscription)
         return Response(output_serializer.data, status=status.HTTP_200_OK)
+
+
+@extend_schema(
+    tags=["Organization Subscriptions"],
+    summary="Get organization subscription and entitlements",
+    description="Returns current active subscription details, commercial plan tier, seat quota utilization, and feature flags.",
+)
+class OrganizationSubscriptionDetailView(APIView):
+    """
+    Tenant-facing endpoint providing subscription state and real-time entitlement limits.
+    GET /api/v1/organizations/<organization_id>/subscription/
+    """
+
+    permission_classes = (IsAuthenticated, IsOrganizationMember)
+
+    @extend_schema(
+        operation_id="organization_subscription_detail",
+        summary="Get organization subscription & entitlements",
+        responses={
+            200: OpenApiResponse(
+                response=TenantEntitlementSerializer,
+                description="Subscription and real-time entitlement quotas.",
+            ),
+            401: OpenApiResponse(description="Unauthenticated request."),
+            403: OpenApiResponse(description="Access restricted."),
+            404: OpenApiResponse(description="Organization not found."),
+        },
+    )
+    def get(self, request, organization_id: uuid.UUID):
+        organization = request.organization
+        entitlements = EntitlementService.get_entitlements(organization)
+        serializer = TenantEntitlementSerializer(entitlements)
+        return Response(serializer.data, status=status.HTTP_200_OK)

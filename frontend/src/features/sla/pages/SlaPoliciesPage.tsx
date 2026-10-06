@@ -13,8 +13,9 @@
  */
 
 import { useState } from 'react';
-import { Plus, Shield, Pencil, Loader2, AlertCircle } from 'lucide-react';
+import { Plus, Shield, Pencil, Loader2, AlertCircle, Lock } from 'lucide-react';
 import { useCurrentOrganization } from '../../organizations/context/organizationContextDef';
+import { useTenantSubscription } from '../../subscriptions';
 import { useSlaPolicies } from '../hooks/useSlaPolicies';
 import {
   createSlaPolicy,
@@ -41,6 +42,8 @@ const PRIORITY_OPTIONS = [
 export function SlaPoliciesPage() {
   const organization = useCurrentOrganization();
   const { data: policies, isLoading, error, refetch } = useSlaPolicies();
+  const { hasFeature, planName } = useTenantSubscription(organization?.id);
+  const canCustomSla = hasFeature('custom_sla');
   const queryClient = useQueryClient();
   const [showCreate, setShowCreate] = useState(false);
   const [editingPolicy, setEditingPolicy] = useState<SLAPolicy | null>(null);
@@ -71,7 +74,27 @@ export function SlaPoliciesPage() {
       <PageHeader
         onCreate={() => setShowCreate(true)}
         canManage={hasManage}
+        isGated={!canCustomSla}
       />
+
+      {!canCustomSla && (
+        <div
+          className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-900 dark:text-amber-300"
+          role="status"
+        >
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded-lg bg-amber-500/20 text-amber-600 dark:text-amber-400 shrink-0">
+              <Lock className="w-5 h-5" />
+            </div>
+            <div>
+              <h4 className="text-sm font-semibold text-foreground">Custom SLA Policies Gated</h4>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                Your organization is currently on the <span className="font-semibold text-foreground">{planName}</span> tier with standard built-in SLAs. Upgrade your plan to define and manage custom SLA policies.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
 
       {(showCreate || editingPolicy) && (
         <PolicyForm
@@ -153,9 +176,11 @@ export function SlaPoliciesPage() {
 function PageHeader({
   onCreate,
   canManage,
+  isGated = false,
 }: {
   onCreate?: () => void;
   canManage?: boolean;
+  isGated?: boolean;
 }) {
   return (
     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -166,8 +191,14 @@ function PageHeader({
         </p>
       </div>
       {canManage && onCreate && (
-        <Button onClick={onCreate}>
-          <Plus className="w-4 h-4 mr-2" /> New Policy
+        <Button
+          onClick={onCreate}
+          disabled={isGated}
+          title={isGated ? 'Custom SLA policies require a plan upgrade' : undefined}
+          variant={isGated ? 'secondary' : 'primary'}
+        >
+          {isGated ? <Lock className="w-4 h-4 mr-2" /> : <Plus className="w-4 h-4 mr-2" />}
+          New Policy
         </Button>
       )}
     </div>

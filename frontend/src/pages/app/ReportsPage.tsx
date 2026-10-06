@@ -21,6 +21,7 @@ import { EscalationMetricsCard } from '../../features/reports/components/Escalat
 import { useCanViewReports } from '../../features/reports/hooks/useReports';
 import { useOptionalOrganizationContext } from '../../features/organizations/context/organizationContextDef';
 import { ReportExportControls } from '../../features/reports/components/ReportExportControls';
+import { useTenantSubscription } from '../../features/subscriptions';
 import type { ReportExportDataset } from '../../features/reports/utils/csvGenerator';
 import {
   useIncidentSummary,
@@ -39,6 +40,8 @@ export function ReportsPage() {
   const canViewReports = useCanViewReports();
   const orgContext = useOptionalOrganizationContext();
   const currentOrganization = orgContext?.currentOrganization;
+  const { hasFeature } = useTenantSubscription(currentOrganization?.id);
+  const canExportReports = hasFeature('export_reports');
   const [dateRange, setDateRange] = useState<ReportsDateRange>(getDefaultDateRange);
   const [granularity, setGranularity] = useState<TrendGranularity>('daily');
 
@@ -193,7 +196,7 @@ export function ReportsPage() {
           <ReportExportControls
             dataset={exportDataset}
             isDisabled={allLoading || !hasAnyData}
-            canExport={canViewReports}
+            canExport={canViewReports && canExportReports}
           />
         </div>
       </div>
