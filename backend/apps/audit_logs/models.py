@@ -78,6 +78,12 @@ class AuditAction(models.TextChoices):
     # ── Settings (Phase 13.6) ──────────────────────────────────────────
     SETTINGS_UPDATED = "settings.updated", "Organization Settings Updated"
 
+    # ── Subscriptions & Plans (Capability 03) ──────────────────────────
+    PLAN_ASSIGNED = "subscription.plan_assigned", "Plan Assigned"
+    PLAN_CHANGED = "subscription.plan_changed", "Plan Changed"
+    SUBSCRIPTION_CANCELED = "subscription.canceled", "Subscription Canceled"
+    SUBSCRIPTION_REACTIVATED = "subscription.reactivated", "Subscription Reactivated"
+
 
 class AuditLog(BaseModel):
     """
