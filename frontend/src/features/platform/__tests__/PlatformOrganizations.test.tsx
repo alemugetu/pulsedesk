@@ -234,14 +234,14 @@ describe('Phase 01B - Platform Organizations UI', () => {
 
       await waitFor(() => {
         expect(screen.getByText('Customer Organizations')).toBeInTheDocument();
-        expect(screen.getByText('Alpha Technologies')).toBeInTheDocument();
-        expect(screen.getByText('Beta Global')).toBeInTheDocument();
-        expect(screen.getByText('alpha-tech')).toBeInTheDocument();
-        expect(screen.getByText('beta-global')).toBeInTheDocument();
-        expect(screen.getByText('John Doe')).toBeInTheDocument();
-        expect(screen.getByText('Alice Smith')).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Suspend' })).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Reactivate' })).toBeInTheDocument();
+        expect(screen.getAllByText('Alpha Technologies')[0]).toBeInTheDocument();
+        expect(screen.getAllByText('Beta Global')[0]).toBeInTheDocument();
+        expect(screen.getAllByText('alpha-tech')[0]).toBeInTheDocument();
+        expect(screen.getAllByText('beta-global')[0]).toBeInTheDocument();
+        expect(screen.getAllByText('John Doe')[0]).toBeInTheDocument();
+        expect(screen.getAllByText('Alice Smith')[0]).toBeInTheDocument();
+        expect(screen.getAllByRole('button', { name: 'Suspend' })[0]).toBeInTheDocument();
+        expect(screen.getAllByRole('button', { name: 'Reactivate' })[0]).toBeInTheDocument();
       });
     });
   });

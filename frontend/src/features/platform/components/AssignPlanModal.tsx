@@ -88,11 +88,11 @@ export function AssignPlanModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200"
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-lg bg-card border border-border rounded-xl shadow-2xl p-6 text-foreground space-y-5"
+        className="relative w-full max-w-lg bg-card border border-border rounded-xl shadow-2xl p-4 sm:p-6 text-foreground space-y-4 sm:space-y-5"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

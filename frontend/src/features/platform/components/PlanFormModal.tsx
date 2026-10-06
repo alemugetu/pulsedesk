@@ -142,30 +142,30 @@ function PlanFormContent({
   return (
     <>
       {/* Modal Header */}
-      <div className="flex items-center justify-between px-6 py-4 border-b border-border bg-muted/30">
+      <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 sm:py-4 border-b border-border bg-muted/30">
         <div className="flex items-center space-x-3">
-          <div className="p-2 rounded-lg bg-primary/10 text-primary">
+          <div className="p-2 rounded-lg bg-primary/10 text-primary shrink-0">
             <Layers className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-lg font-bold text-foreground">
+            <h2 className="text-base sm:text-lg font-bold text-foreground">
               {isEditMode ? `Edit Plan — ${plan?.name}` : 'Provision New Subscription Plan'}
             </h2>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs text-muted-foreground line-clamp-1 sm:line-clamp-none">
               Configure commercial tier service limits, pricing, and entitlement capabilities.
             </p>
           </div>
         </div>
         <button
           onClick={onClose}
-          className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+          className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors shrink-0 ml-2"
         >
           <X className="w-5 h-5" />
         </button>
       </div>
 
       {/* Scrollable Form Body */}
-      <form onSubmit={handleSubmit} className="overflow-y-auto px-6 py-5 space-y-6 flex-1 text-xs">
+      <form onSubmit={handleSubmit} className="overflow-y-auto px-4 sm:px-6 py-4 sm:py-5 space-y-5 sm:space-y-6 flex-1 text-xs">
         {error && (
           <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive flex items-center space-x-2">
             <Info className="w-4 h-4 shrink-0" />
@@ -230,7 +230,7 @@ function PlanFormContent({
           {/* Section 2: Pricing & Billing */}
           <div className="space-y-3 border-t border-border pt-4">
             <h3 className="font-semibold text-sm text-foreground">Commercial Pricing</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div className="sm:col-span-1">
                 <label className="block text-muted-foreground font-medium mb-1">Currency</label>
                 <Input
@@ -455,7 +455,7 @@ function PlanFormContent({
           </div>
 
           {/* Modal Footer */}
-          <div className="sticky bottom-0 bg-card border-t border-border pt-4 -mx-6 -mb-5 px-6 pb-4 flex items-center justify-end space-x-2">
+          <div className="sticky bottom-0 bg-card border-t border-border pt-4 -mx-4 sm:-mx-6 -mb-4 sm:-mb-5 px-4 sm:px-6 pb-4 flex items-center justify-end space-x-2">
             <Button type="button" variant="outline" onClick={onClose} disabled={isLoading}>
               Cancel
             </Button>
@@ -479,7 +479,7 @@ export function PlanFormModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200"
       onClick={onClose}
     >
       <div

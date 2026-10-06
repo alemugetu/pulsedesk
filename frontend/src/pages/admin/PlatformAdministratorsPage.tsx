@@ -114,74 +114,74 @@ export function PlatformAdministratorsPage() {
         </div>
 
         {/* Metrics Cards Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-          <Card className="bg-card border-border shadow-sm">
-            <CardContent className="p-5 flex items-center justify-between">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6 sm:mb-8">
+          <Card className="bg-card border-border shadow-xs">
+            <CardContent className="p-3.5 sm:p-5 flex items-center justify-between">
               <div>
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                <p className="text-[11px] sm:text-xs font-medium text-muted-foreground uppercase tracking-wider">
                   Total Admins
                 </p>
-                <h3 className="text-2xl font-bold text-foreground mt-1">
+                <h3 className="text-lg sm:text-2xl font-bold text-foreground mt-0.5 sm:mt-1">
                   {isMetricsLoading ? '...' : metrics?.total_admins ?? 0}
                 </h3>
               </div>
-              <div className="p-3 bg-primary/10 rounded-xl border border-primary/20 text-primary">
-                <Users className="w-6 h-6" />
+              <div className="p-2 sm:p-3 bg-primary/10 rounded-xl border border-primary/20 text-primary shrink-0">
+                <Users className="w-4 h-4 sm:w-6 sm:h-6" />
               </div>
             </CardContent>
           </Card>
 
-          <Card className="bg-card border-border shadow-sm">
-            <CardContent className="p-5 flex items-center justify-between">
+          <Card className="bg-card border-border shadow-xs">
+            <CardContent className="p-3.5 sm:p-5 flex items-center justify-between">
               <div>
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                <p className="text-[11px] sm:text-xs font-medium text-muted-foreground uppercase tracking-wider">
                   Superusers
                 </p>
-                <h3 className="text-2xl font-bold text-purple-600 dark:text-purple-400 mt-1">
+                <h3 className="text-lg sm:text-2xl font-bold text-purple-600 dark:text-purple-400 mt-0.5 sm:mt-1">
                   {isMetricsLoading ? '...' : metrics?.superusers ?? 0}
                 </h3>
               </div>
-              <div className="p-3 bg-purple-500/10 rounded-xl border border-purple-500/20 text-purple-600 dark:text-purple-400">
-                <ShieldAlert className="w-6 h-6" />
+              <div className="p-2 sm:p-3 bg-purple-500/10 rounded-xl border border-purple-500/20 text-purple-600 dark:text-purple-400 shrink-0">
+                <ShieldAlert className="w-4 h-4 sm:w-6 sm:h-6" />
               </div>
             </CardContent>
           </Card>
 
-          <Card className="bg-card border-border shadow-sm">
-            <CardContent className="p-5 flex items-center justify-between">
+          <Card className="bg-card border-border shadow-xs">
+            <CardContent className="p-3.5 sm:p-5 flex items-center justify-between">
               <div>
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                <p className="text-[11px] sm:text-xs font-medium text-muted-foreground uppercase tracking-wider">
                   Platform Staff
                 </p>
-                <h3 className="text-2xl font-bold text-blue-600 dark:text-blue-400 mt-1">
+                <h3 className="text-lg sm:text-2xl font-bold text-blue-600 dark:text-blue-400 mt-0.5 sm:mt-1">
                   {isMetricsLoading ? '...' : metrics?.staff ?? 0}
                 </h3>
               </div>
-              <div className="p-3 bg-blue-500/10 rounded-xl border border-blue-500/20 text-blue-600 dark:text-blue-400">
-                <Shield className="w-6 h-6" />
+              <div className="p-2 sm:p-3 bg-blue-500/10 rounded-xl border border-blue-500/20 text-blue-600 dark:text-blue-400 shrink-0">
+                <Shield className="w-4 h-4 sm:w-6 sm:h-6" />
               </div>
             </CardContent>
           </Card>
 
-          <Card className="bg-card border-border shadow-sm">
-            <CardContent className="p-5 flex items-center justify-between">
+          <Card className="bg-card border-border shadow-xs">
+            <CardContent className="p-3.5 sm:p-5 flex items-center justify-between">
               <div>
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                <p className="text-[11px] sm:text-xs font-medium text-muted-foreground uppercase tracking-wider">
                   Active
                 </p>
-                <h3 className="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">
+                <h3 className="text-lg sm:text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-0.5 sm:mt-1">
                   {isMetricsLoading ? '...' : metrics?.active ?? 0}
                 </h3>
               </div>
-              <div className="p-3 bg-emerald-500/10 rounded-xl border border-emerald-500/20 text-emerald-600 dark:text-emerald-400">
-                <UserCheck className="w-6 h-6" />
+              <div className="p-2 sm:p-3 bg-emerald-500/10 rounded-xl border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 shrink-0">
+                <UserCheck className="w-4 h-4 sm:w-6 sm:h-6" />
               </div>
             </CardContent>
           </Card>
         </div>
 
         {/* Filters and Search Bar */}
-        <div className="bg-card border border-border rounded-xl p-4 mb-6 shadow-sm flex flex-col md:flex-row gap-4 justify-between items-center">
+        <div className="bg-card border border-border rounded-xl p-3 sm:p-4 mb-6 shadow-xs flex flex-col md:flex-row gap-3 sm:gap-4 justify-between items-stretch md:items-center">
           <div className="relative w-full md:w-80">
             <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
             <Input
@@ -191,20 +191,20 @@ export function PlatformAdministratorsPage() {
                 setCurrentPage(1);
               }}
               placeholder="Search by email, name..."
-              className="pl-9 bg-background border-input text-foreground placeholder:text-muted-foreground focus:border-primary w-full"
+              className="pl-9 bg-background border-input text-foreground placeholder:text-muted-foreground focus:border-primary w-full text-xs"
             />
           </div>
 
-          <div className="flex items-center gap-3 w-full md:w-auto">
-            <div className="flex items-center gap-2">
-              <Filter className="w-4 h-4 text-muted-foreground" />
+          <div className="flex flex-col xs:flex-row items-stretch xs:items-center gap-2 sm:gap-3 w-full md:w-auto">
+            <div className="flex items-center gap-2 flex-1 xs:flex-none">
+              <Filter className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
               <select
                 value={roleFilter}
                 onChange={(e) => {
                   setRoleFilter(e.target.value);
                   setCurrentPage(1);
                 }}
-                className="bg-background border border-input text-foreground text-sm rounded-lg px-3 py-2 focus:border-primary focus:outline-none"
+                className="bg-background border border-input text-foreground text-xs rounded-lg px-2.5 sm:px-3 py-2 focus:border-primary focus:outline-hidden w-full xs:w-auto"
               >
                 <option value="">All Roles</option>
                 <option value="superuser">Superusers Only</option>
@@ -218,7 +218,7 @@ export function PlatformAdministratorsPage() {
                 setActiveFilter(e.target.value);
                 setCurrentPage(1);
               }}
-              className="bg-background border border-input text-foreground text-sm rounded-lg px-3 py-2 focus:border-primary focus:outline-none"
+              className="bg-background border border-input text-foreground text-xs rounded-lg px-2.5 sm:px-3 py-2 focus:border-primary focus:outline-hidden flex-1 xs:flex-none"
             >
               <option value="">All Statuses</option>
               <option value="true">Active Only</option>
@@ -247,8 +247,8 @@ export function PlatformAdministratorsPage() {
           </div>
         )}
 
-        {/* Administrators Table */}
-        <div className="bg-card border border-border rounded-xl overflow-hidden shadow-sm">
+        {/* Administrators Container (Desktop Table + Mobile Cards) */}
+        <div className="bg-card border border-border rounded-xl overflow-hidden shadow-xs">
           {isAdminsLoading ? (
             <div className="py-20 flex justify-center items-center">
               <Loading size="lg" />
@@ -262,128 +262,218 @@ export function PlatformAdministratorsPage() {
               </p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm text-foreground">
-                <thead className="bg-muted/50 border-b border-border text-xs uppercase tracking-wider text-muted-foreground">
-                  <tr>
-                    <th scope="col" className="px-6 py-3.5 font-semibold">
-                      Administrator
-                    </th>
-                    <th scope="col" className="px-6 py-3.5 font-semibold">
-                      Role
-                    </th>
-                    <th scope="col" className="px-6 py-3.5 font-semibold">
-                      Status
-                    </th>
-                    <th scope="col" className="px-6 py-3.5 font-semibold">
-                      Last Login
-                    </th>
-                    <th scope="col" className="px-6 py-3.5 font-semibold">
-                      Created
-                    </th>
-                    <th scope="col" className="px-6 py-3.5 font-semibold text-right">
-                      Actions
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {adminsData.results.map((admin) => {
-                    const isSelf = Boolean(currentUserId && admin.id === currentUserId);
-                    const displayName =
-                      admin.first_name || admin.last_name
-                        ? `${admin.first_name} ${admin.last_name}`.trim()
-                        : admin.email;
-                    const initials =
-                      admin.first_name && admin.last_name
-                        ? `${admin.first_name[0]}${admin.last_name[0]}`.toUpperCase()
-                        : admin.email.substring(0, 2).toUpperCase();
+            <>
+              {/* Mobile View: Touch-Friendly Cards (< md) */}
+              <div className="md:hidden divide-y divide-border">
+                {adminsData.results.map((admin) => {
+                  const isSelf = Boolean(currentUserId && admin.id === currentUserId);
+                  const displayName =
+                    admin.first_name || admin.last_name
+                      ? `${admin.first_name} ${admin.last_name}`.trim()
+                      : admin.email;
+                  const initials =
+                    admin.first_name && admin.last_name
+                      ? `${admin.first_name[0]}${admin.last_name[0]}`.toUpperCase()
+                      : admin.email.substring(0, 2).toUpperCase();
 
-                    return (
-                      <tr
-                        key={admin.id}
-                        className="hover:bg-muted/40 transition-colors"
-                      >
-                        <td className="px-6 py-4">
-                          <div className="flex items-center space-x-3">
-                            <div className="w-9 h-9 rounded-full bg-muted border border-border flex items-center justify-center font-bold text-xs text-primary">
-                              {initials}
-                            </div>
-                            <div>
-                              <div className="flex items-center space-x-2">
-                                <span className="font-medium text-foreground">{displayName}</span>
-                                {isSelf && (
-                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-primary/10 text-primary border border-primary/20">
-                                    You
-                                  </span>
-                                )}
-                              </div>
-                              <span className="text-xs text-muted-foreground block">{admin.email}</span>
-                            </div>
+                  return (
+                    <div key={admin.id} className="p-4 space-y-3 hover:bg-muted/20 transition-colors">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center space-x-3 min-w-0">
+                          <div className="w-9 h-9 rounded-full bg-muted border border-border flex items-center justify-center font-bold text-xs text-primary shrink-0">
+                            {initials}
                           </div>
-                        </td>
+                          <div className="min-w-0">
+                            <div className="flex items-center space-x-1.5">
+                              <span className="font-medium text-foreground truncate text-sm">{displayName}</span>
+                              {isSelf && (
+                                <span className="px-1.5 py-0.5 rounded-full text-[9px] font-semibold bg-primary/10 text-primary border border-primary/20 shrink-0">
+                                  You
+                                </span>
+                              )}
+                            </div>
+                            <span className="text-xs text-muted-foreground block truncate">{admin.email}</span>
+                          </div>
+                        </div>
 
-                        <td className="px-6 py-4">
-                          {admin.is_superuser ? (
-                            <Badge
-                              variant="secondary"
-                              className="bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300 border border-purple-300 dark:border-purple-700/60 flex items-center gap-1.5 w-fit"
-                            >
-                              <ShieldAlert className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
-                              Superuser
-                            </Badge>
-                          ) : admin.is_staff ? (
-                            <Badge
-                              variant="secondary"
-                              className="bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300 border border-blue-300 dark:border-blue-700/60 flex items-center gap-1.5 w-fit"
-                            >
-                              <Shield className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
-                              Platform Staff
-                            </Badge>
-                          ) : (
-                            <Badge variant="secondary">
-                              Standard User
-                            </Badge>
-                          )}
-                        </td>
-
-                        <td className="px-6 py-4">
+                        <div className="shrink-0">
                           {admin.is_active ? (
                             <Badge variant="success">Active</Badge>
                           ) : (
                             <Badge variant="error">Inactive</Badge>
                           )}
-                        </td>
+                        </div>
+                      </div>
 
-                        <td className="px-6 py-4 text-xs text-muted-foreground">
-                          {formatDate(admin.last_login)}
-                        </td>
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs py-2 px-3 rounded-lg bg-muted/30 border border-border">
+                        <div className="flex items-center space-x-2">
+                          <span className="text-muted-foreground text-[10px] uppercase font-semibold">Role:</span>
+                          {admin.is_superuser ? (
+                            <Badge
+                              variant="secondary"
+                              className="bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300 text-[10px] py-0"
+                            >
+                              Superuser
+                            </Badge>
+                          ) : admin.is_staff ? (
+                            <Badge
+                              variant="secondary"
+                              className="bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300 text-[10px] py-0"
+                            >
+                              Platform Staff
+                            </Badge>
+                          ) : (
+                            <Badge variant="secondary" className="text-[10px] py-0">Standard</Badge>
+                          )}
+                        </div>
 
-                        <td className="px-6 py-4 text-xs text-muted-foreground">
-                          {formatDate(admin.created_at)}
-                        </td>
+                        <span className="text-muted-foreground text-[11px]">
+                          Last login: {formatDate(admin.last_login)}
+                        </span>
+                      </div>
 
-                        <td className="px-6 py-4 text-right">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => handleOpenUpdate(admin)}
-                            className="border-border text-foreground hover:bg-muted text-xs"
-                          >
-                            Manage
-                          </Button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                      <div className="flex items-center justify-between text-xs pt-0.5">
+                        <span className="text-muted-foreground text-[11px]">
+                          Joined {formatDate(admin.created_at)}
+                        </span>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleOpenUpdate(admin)}
+                          className="border-border text-foreground hover:bg-muted text-xs h-7 px-3"
+                        >
+                          Manage
+                        </Button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Desktop View: Full Table (>= md) */}
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full text-left text-sm text-foreground">
+                  <thead className="bg-muted/50 border-b border-border text-xs uppercase tracking-wider text-muted-foreground">
+                    <tr>
+                      <th scope="col" className="px-6 py-3.5 font-semibold">
+                        Administrator
+                      </th>
+                      <th scope="col" className="px-6 py-3.5 font-semibold">
+                        Role
+                      </th>
+                      <th scope="col" className="px-6 py-3.5 font-semibold">
+                        Status
+                      </th>
+                      <th scope="col" className="px-6 py-3.5 font-semibold">
+                        Last Login
+                      </th>
+                      <th scope="col" className="px-6 py-3.5 font-semibold">
+                        Created
+                      </th>
+                      <th scope="col" className="px-6 py-3.5 font-semibold text-right">
+                        Actions
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {adminsData.results.map((admin) => {
+                      const isSelf = Boolean(currentUserId && admin.id === currentUserId);
+                      const displayName =
+                        admin.first_name || admin.last_name
+                          ? `${admin.first_name} ${admin.last_name}`.trim()
+                          : admin.email;
+                      const initials =
+                        admin.first_name && admin.last_name
+                          ? `${admin.first_name[0]}${admin.last_name[0]}`.toUpperCase()
+                          : admin.email.substring(0, 2).toUpperCase();
+
+                      return (
+                        <tr
+                          key={admin.id}
+                          className="hover:bg-muted/40 transition-colors"
+                        >
+                          <td className="px-6 py-4">
+                            <div className="flex items-center space-x-3">
+                              <div className="w-9 h-9 rounded-full bg-muted border border-border flex items-center justify-center font-bold text-xs text-primary">
+                                {initials}
+                              </div>
+                              <div>
+                                <div className="flex items-center space-x-2">
+                                  <span className="font-medium text-foreground">{displayName}</span>
+                                  {isSelf && (
+                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-primary/10 text-primary border border-primary/20">
+                                      You
+                                    </span>
+                                  )}
+                                </div>
+                                <span className="text-xs text-muted-foreground block">{admin.email}</span>
+                              </div>
+                            </div>
+                          </td>
+
+                          <td className="px-6 py-4">
+                            {admin.is_superuser ? (
+                              <Badge
+                                variant="secondary"
+                                className="bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300 border border-purple-300 dark:border-purple-700/60 flex items-center gap-1.5 w-fit"
+                              >
+                                <ShieldAlert className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
+                                Superuser
+                              </Badge>
+                            ) : admin.is_staff ? (
+                              <Badge
+                                variant="secondary"
+                                className="bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300 border border-blue-300 dark:border-blue-700/60 flex items-center gap-1.5 w-fit"
+                              >
+                                <Shield className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+                                Platform Staff
+                              </Badge>
+                            ) : (
+                              <Badge variant="secondary">
+                                Standard User
+                              </Badge>
+                            )}
+                          </td>
+
+                          <td className="px-6 py-4">
+                            {admin.is_active ? (
+                              <Badge variant="success">Active</Badge>
+                            ) : (
+                              <Badge variant="error">Inactive</Badge>
+                            )}
+                          </td>
+
+                          <td className="px-6 py-4 text-xs text-muted-foreground">
+                            {formatDate(admin.last_login)}
+                          </td>
+
+                          <td className="px-6 py-4 text-xs text-muted-foreground">
+                            {formatDate(admin.created_at)}
+                          </td>
+
+                          <td className="px-6 py-4 text-right">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleOpenUpdate(admin)}
+                              className="border-border text-foreground hover:bg-muted text-xs"
+                            >
+                              Manage
+                            </Button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
 
           {/* Pagination Controls */}
           {adminsData && adminsData.count > 15 && (
-            <div className="px-6 py-4 bg-muted/30 border-t border-border flex items-center justify-between">
-              <span className="text-xs text-muted-foreground">
+            <div className="px-4 sm:px-6 py-3.5 sm:py-4 bg-muted/30 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-3">
+              <span className="text-xs text-muted-foreground text-center sm:text-left">
                 Showing {adminsData.results.length} of {adminsData.count} administrators
               </span>
               <div className="flex items-center space-x-2">
@@ -392,9 +482,9 @@ export function PlatformAdministratorsPage() {
                   size="sm"
                   onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                   disabled={currentPage <= 1 || isAdminsLoading}
-                  className="border-border text-foreground hover:bg-muted"
+                  className="border-border text-foreground hover:bg-muted text-xs"
                 >
-                  <ChevronLeft className="w-4 h-4 mr-1" />
+                  <ChevronLeft className="w-3.5 h-3.5 mr-1" />
                   Previous
                 </Button>
                 <span className="text-xs text-muted-foreground px-2">
@@ -405,10 +495,10 @@ export function PlatformAdministratorsPage() {
                   size="sm"
                   onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                   disabled={currentPage >= totalPages || isAdminsLoading}
-                  className="border-border text-foreground hover:bg-muted"
+                  className="border-border text-foreground hover:bg-muted text-xs"
                 >
                   Next
-                  <ChevronRight className="w-4 h-4 ml-1" />
+                  <ChevronRight className="w-3.5 h-3.5 ml-1" />
                 </Button>
               </div>
             </div>

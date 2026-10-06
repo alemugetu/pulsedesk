@@ -136,59 +136,59 @@ export function PlatformPlansPage() {
         </div>
 
         {/* Aggregate Metrics Cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
           <Card className="bg-card border-border shadow-xs">
-            <CardContent className="p-4 flex items-center space-x-3">
-              <div className="p-2.5 rounded-xl bg-primary/10 text-primary">
-                <Layers className="w-5 h-5" />
-              </div>
-              <div>
-                <div className="text-xs text-muted-foreground font-medium uppercase tracking-wider">
-                  Total Tiers
-                </div>
-                <div className="text-xl font-bold text-foreground mt-0.5">{totalPlans}</div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="bg-card border-border shadow-xs">
-            <CardContent className="p-4 flex items-center space-x-3">
-              <div className="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-500">
-                <CheckCircle2 className="w-5 h-5" />
-              </div>
-              <div>
-                <div className="text-xs text-muted-foreground font-medium uppercase tracking-wider">
-                  Active Plans
-                </div>
-                <div className="text-xl font-bold text-foreground mt-0.5">{activePlans}</div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="bg-card border-border shadow-xs">
-            <CardContent className="p-4 flex items-center space-x-3">
-              <div className="p-2.5 rounded-xl bg-amber-500/10 text-amber-500">
-                <PauseCircle className="w-5 h-5" />
-              </div>
-              <div>
-                <div className="text-xs text-muted-foreground font-medium uppercase tracking-wider">
-                  Inactive / Hidden
-                </div>
-                <div className="text-xl font-bold text-foreground mt-0.5">{inactivePlans}</div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="bg-card border-border shadow-xs">
-            <CardContent className="p-4 flex items-center space-x-3">
-              <div className="p-2.5 rounded-xl bg-purple-500/10 text-purple-500">
-                <Sparkles className="w-5 h-5" />
+            <CardContent className="p-3.5 sm:p-4 flex items-center space-x-3">
+              <div className="p-2 sm:p-2.5 rounded-xl bg-primary/10 text-primary shrink-0">
+                <Layers className="w-4 h-4 sm:w-5 sm:h-5" />
               </div>
               <div className="min-w-0">
-                <div className="text-xs text-muted-foreground font-medium uppercase tracking-wider">
+                <div className="text-[11px] sm:text-xs text-muted-foreground font-medium uppercase tracking-wider truncate">
+                  Total Tiers
+                </div>
+                <div className="text-lg sm:text-xl font-bold text-foreground mt-0.5">{totalPlans}</div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-card border-border shadow-xs">
+            <CardContent className="p-3.5 sm:p-4 flex items-center space-x-3">
+              <div className="p-2 sm:p-2.5 rounded-xl bg-emerald-500/10 text-emerald-500 shrink-0">
+                <CheckCircle2 className="w-4 h-4 sm:w-5 sm:h-5" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-[11px] sm:text-xs text-muted-foreground font-medium uppercase tracking-wider truncate">
+                  Active Plans
+                </div>
+                <div className="text-lg sm:text-xl font-bold text-foreground mt-0.5">{activePlans}</div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-card border-border shadow-xs">
+            <CardContent className="p-3.5 sm:p-4 flex items-center space-x-3">
+              <div className="p-2 sm:p-2.5 rounded-xl bg-amber-500/10 text-amber-500 shrink-0">
+                <PauseCircle className="w-4 h-4 sm:w-5 sm:h-5" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-[11px] sm:text-xs text-muted-foreground font-medium uppercase tracking-wider truncate">
+                  Inactive / Hidden
+                </div>
+                <div className="text-lg sm:text-xl font-bold text-foreground mt-0.5">{inactivePlans}</div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-card border-border shadow-xs">
+            <CardContent className="p-3.5 sm:p-4 flex items-center space-x-3">
+              <div className="p-2 sm:p-2.5 rounded-xl bg-purple-500/10 text-purple-500 shrink-0">
+                <Sparkles className="w-4 h-4 sm:w-5 sm:h-5" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-[11px] sm:text-xs text-muted-foreground font-medium uppercase tracking-wider truncate">
                   Default Signup
                 </div>
-                <div className="text-sm font-bold text-foreground truncate mt-0.5">
+                <div className="text-xs sm:text-sm font-bold text-foreground truncate mt-0.5">
                   {defaultPlan ? defaultPlan.name : 'None Assigned'}
                 </div>
               </div>
@@ -416,7 +416,7 @@ export function PlatformPlansPage() {
                   </div>
 
                   {/* Card Actions Footer */}
-                  <div className="p-4 bg-muted/20 border-t border-border flex items-center justify-between gap-2">
+                  <div className="p-3.5 sm:p-4 bg-muted/20 border-t border-border flex flex-wrap items-center justify-between gap-2">
                     <Link
                       to={`/app/platform/plans/${plan.id}`}
                       className="text-xs font-semibold text-primary hover:underline flex items-center space-x-1"
@@ -425,7 +425,7 @@ export function PlatformPlansPage() {
                       <ExternalLink className="w-3.5 h-3.5" />
                     </Link>
 
-                    <div className="flex items-center space-x-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
                       {!isArchived && (
                         <Button
                           variant="ghost"
