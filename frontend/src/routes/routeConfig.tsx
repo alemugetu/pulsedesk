@@ -54,6 +54,8 @@ import { PlatformOrganizationsPage } from '../pages/admin/PlatformOrganizationsP
 import { PlatformAdministratorsPage } from '../pages/admin/PlatformAdministratorsPage';
 import { PlatformHealthPage } from '../pages/admin/PlatformHealthPage';
 import { PlatformStatusPage } from '../pages/admin/PlatformStatusPage';
+import { PlatformPlansPage } from '../pages/admin/PlatformPlansPage';
+import { PlatformPlanDetailPage } from '../pages/admin/PlatformPlanDetailPage';
 
 
 /**
@@ -309,6 +311,22 @@ const protectedRoutes: RouteObject[] = [
         element: (
           <PlatformAdminGuard>
             <PlatformOrganizationDetailPage />
+          </PlatformAdminGuard>
+        ),
+      },
+      {
+        path: 'platform/plans',
+        element: (
+          <PlatformAdminGuard>
+            <PlatformPlansPage />
+          </PlatformAdminGuard>
+        ),
+      },
+      {
+        path: 'platform/plans/:planId',
+        element: (
+          <PlatformAdminGuard>
+            <PlatformPlanDetailPage />
           </PlatformAdminGuard>
         ),
       },

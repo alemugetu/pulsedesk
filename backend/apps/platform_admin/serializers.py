@@ -1,5 +1,6 @@
 """Serializers for platform administration foundation."""
 
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 
@@ -36,6 +37,7 @@ class PlatformOrganizationListSerializer(serializers.Serializer):
     created_at = serializers.DateTimeField(read_only=True)
     updated_at = serializers.DateTimeField(read_only=True)
 
+    @extend_schema_field(PlatformOrganizationOwnerSerializer(allow_null=True))
     def get_owner(self, obj):
         from platform_admin.selectors import get_platform_organization_owner
 

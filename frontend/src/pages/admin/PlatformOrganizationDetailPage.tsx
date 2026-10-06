@@ -19,12 +19,16 @@ import {
   PlayCircle,
   User,
   Users,
+  CreditCard,
+  Layers,
+  ExternalLink,
 } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 import { Loading } from '../../components/ui/Loading';
+import { AssignPlanModal } from '../../features/platform/components/AssignPlanModal';
 import { PlatformHeader } from '../../features/platform/components/PlatformHeader';
 import { StatusTransitionModal } from '../../features/platform/components/StatusTransitionModal';
 import {
@@ -33,7 +37,12 @@ import {
   useReactivateOrganization,
   useSuspendOrganization,
 } from '../../features/platform/hooks/usePlatformOrganizations';
+import {
+  useAssignOrganizationPlan,
+  usePlatformOrganizationSubscription,
+} from '../../features/platform/hooks/usePlatformPlans';
 import type { OrganizationStatus } from '../../features/platform/types/platform';
+import type { AssignPlanPayload } from '../../features/platform/types/subscriptions';
 
 export function PlatformOrganizationDetailPage() {
   const { organizationId } = useParams<{ organizationId: string }>();
@@ -42,12 +51,28 @@ export function PlatformOrganizationDetailPage() {
     organizationId || ''
   );
 
+  const {
+    data: subscription,
+    isLoading: isSubLoading,
+  } = usePlatformOrganizationSubscription(organizationId || '');
+
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [actionType, setActionType] = useState<'suspend' | 'reactivate' | 'archive'>('suspend');
+
+  const [isAssignPlanModalOpen, setIsAssignPlanModalOpen] = useState(false);
 
   const suspendMutation = useSuspendOrganization();
   const reactivateMutation = useReactivateOrganization();
   const archiveMutation = useArchiveOrganization();
+  const assignPlanMutation = useAssignOrganizationPlan();
+
+  const handleAssignPlan = async (payload: AssignPlanPayload) => {
+    if (!org) return;
+    await assignPlanMutation.mutateAsync({
+      organizationId: org.id,
+      payload,
+    });
+  };
 
   const handleOpenAction = (action: 'suspend' | 'reactivate' | 'archive') => {
     setActionType(action);
@@ -296,6 +321,187 @@ export function PlatformOrganizationDetailPage() {
           </Card>
         </div>
 
+        {/* Commercial Subscription & Assigned Plan Tier (Phase 03B) */}
+        <Card className="bg-card border-border shadow-sm overflow-hidden">
+          <CardHeader className="pb-3 border-b border-border flex flex-row items-center justify-between">
+            <CardTitle className="text-sm font-semibold text-foreground flex items-center space-x-2">
+              <CreditCard className="w-4 h-4 text-primary" />
+              <span>Assigned Subscription & Commercial Plan</span>
+            </CardTitle>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setIsAssignPlanModalOpen(true)}
+              className="text-xs h-8"
+            >
+              <Layers className="w-3.5 h-3.5 mr-1.5" />
+              {subscription?.plan ? 'Change Plan' : 'Assign Plan'}
+            </Button>
+          </CardHeader>
+
+          <CardContent className="p-5 text-xs">
+            {isSubLoading ? (
+              <div className="py-6 text-center text-muted-foreground">
+                <Loading text="Loading subscription details..." />
+              </div>
+            ) : subscription?.plan ? (
+              <div className="space-y-5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl bg-muted/30 border border-border">
+                  <div className="space-y-1">
+                    <div className="flex items-center space-x-2.5">
+                      <h3 className="text-base font-bold text-foreground">
+                        {subscription.plan.name}
+                      </h3>
+                      <Link
+                        to={`/app/platform/plans/${subscription.plan.id}`}
+                        className="text-primary hover:underline flex items-center space-x-0.5 text-xs font-semibold"
+                      >
+                        <span className="font-mono">{subscription.plan.code}</span>
+                        <ExternalLink className="w-3 h-3 ml-0.5" />
+                      </Link>
+                      <Badge
+                        variant="default"
+                        className={
+                          subscription.status === 'ACTIVE'
+                            ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
+                            : subscription.status === 'TRIALING'
+                            ? 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20'
+                            : ''
+                        }
+                      >
+                        {subscription.status}
+                      </Badge>
+                      {subscription.is_trial_active && (
+                        <Badge variant="secondary" className="text-[10px]">
+                          {subscription.days_remaining_in_trial} days left in trial
+                        </Badge>
+                      )}
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      {subscription.plan.description || 'Commercial tier governing tenant entitlements.'}
+                    </p>
+                  </div>
+
+                  <div className="text-right sm:border-l sm:border-border sm:pl-6">
+                    <span className="text-lg font-extrabold text-foreground block">
+                      {subscription.billing_cycle === 'YEARLY'
+                        ? `${Number(subscription.plan.price_yearly).toLocaleString()} ${subscription.plan.currency} / yr`
+                        : `${Number(subscription.plan.price_monthly).toLocaleString()} ${subscription.plan.currency} / mo`}
+                    </span>
+                    <span className="text-[11px] text-muted-foreground capitalize">
+                      {subscription.billing_cycle?.toLowerCase()} Billing
+                    </span>
+                  </div>
+                </div>
+
+                {/* Seat Capacity Progress & Usage */}
+                <div className="p-4 rounded-xl border border-border bg-card space-y-3">
+                  <div className="flex items-center justify-between text-xs font-medium">
+                    <span className="text-foreground flex items-center space-x-1.5">
+                      <Users className="w-4 h-4 text-primary" />
+                      <span>Member Capacity Utilization</span>
+                    </span>
+                    <span className="text-muted-foreground">
+                      {subscription.seat_usage?.is_unlimited ? (
+                        <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                          {subscription.seat_usage.active_members_count} Members (Unlimited Seats)
+                        </span>
+                      ) : (
+                        <span>
+                          <strong className="text-foreground">
+                            {subscription.seat_usage?.active_members_count}
+                          </strong>{' '}
+                          of {subscription.seat_usage?.max_agents} seats occupied ({subscription.seat_usage?.seats_available} available)
+                        </span>
+                      )}
+                    </span>
+                  </div>
+
+                  {/* Progress bar */}
+                  {!subscription.seat_usage?.is_unlimited && (
+                    <div className="w-full h-2 rounded-full bg-muted overflow-hidden">
+                      <div
+                        className={`h-full transition-all duration-300 ${
+                          (subscription.seat_usage?.active_members_count || 0) >=
+                          (subscription.seat_usage?.max_agents || 1)
+                            ? 'bg-rose-500'
+                            : (subscription.seat_usage?.active_members_count || 0) /
+                                (subscription.seat_usage?.max_agents || 1) >=
+                              0.8
+                            ? 'bg-amber-500'
+                            : 'bg-primary'
+                        }`}
+                        style={{
+                          width: `${Math.min(
+                            100,
+                            ((subscription.seat_usage?.active_members_count || 0) /
+                              (subscription.seat_usage?.max_agents || 1)) *
+                              100
+                          )}%`,
+                        }}
+                      />
+                    </div>
+                  )}
+
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">
+                      Included Capabilities:
+                    </span>
+                    <Badge
+                      variant="outline"
+                      className={
+                        subscription.plan.feature_flags?.custom_sla
+                          ? 'bg-emerald-500/5 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
+                          : 'opacity-40 text-muted-foreground'
+                      }
+                    >
+                      Custom SLA
+                    </Badge>
+                    <Badge
+                      variant="outline"
+                      className={
+                        subscription.plan.feature_flags?.export_reports
+                          ? 'bg-emerald-500/5 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
+                          : 'opacity-40 text-muted-foreground'
+                      }
+                    >
+                      Reports Export
+                    </Badge>
+                    <Badge
+                      variant="outline"
+                      className={
+                        subscription.plan.feature_flags?.api_access
+                          ? 'bg-emerald-500/5 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
+                          : 'opacity-40 text-muted-foreground'
+                      }
+                    >
+                      REST API
+                    </Badge>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="text-center py-6 space-y-3">
+                <CreditCard className="w-8 h-8 text-muted-foreground mx-auto opacity-50" />
+                <div>
+                  <h4 className="font-semibold text-foreground">No Plan Assigned</h4>
+                  <p className="text-muted-foreground text-xs max-w-sm mx-auto mt-0.5">
+                    This organization currently has no active commercial subscription tier assigned.
+                  </p>
+                </div>
+                <Button
+                  size="sm"
+                  onClick={() => setIsAssignPlanModalOpen(true)}
+                  className="mt-2"
+                >
+                  <Layers className="w-3.5 h-3.5 mr-1.5" />
+                  Assign Subscription Plan
+                </Button>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
         {/* Recent Audit Activity Timeline */}
         <Card className="bg-card border-border shadow-sm">
           <CardHeader className="pb-3 border-b border-border">
@@ -355,6 +561,19 @@ export function PlatformOrganizationDetailPage() {
             reactivateMutation.isPending ||
             archiveMutation.isPending
           }
+        />
+      )}
+
+      {/* Assign Plan Modal (Phase 03B) */}
+      {org && (
+        <AssignPlanModal
+          isOpen={isAssignPlanModalOpen}
+          onClose={() => setIsAssignPlanModalOpen(false)}
+          onConfirm={handleAssignPlan}
+          organizationId={org.id}
+          organizationName={org.name}
+          currentSubscription={subscription}
+          isLoading={assignPlanMutation.isPending}
         />
       )}
     </div>

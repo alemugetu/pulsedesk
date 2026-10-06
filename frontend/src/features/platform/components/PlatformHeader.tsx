@@ -4,7 +4,7 @@
  * Phase 01C & Theme System Integration.
  */
 
-import { Activity, ArrowLeft, Building2, ShieldCheck, Users } from 'lucide-react';
+import { Activity, ArrowLeft, Building2, Layers, ShieldCheck, Users } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { Badge } from '../../../components/ui/Badge';
 import { useAuth } from '../../auth/hooks/useAuth';
@@ -15,8 +15,10 @@ export function PlatformHeader() {
   const user = authState.user;
 
   const isOrgsActive =
-    location.pathname === '/app/platform' ||
-    location.pathname.startsWith('/app/platform/organizations');
+    (location.pathname === '/app/platform' ||
+    location.pathname.startsWith('/app/platform/organizations')) &&
+    !location.pathname.startsWith('/app/platform/plans');
+  const isPlansActive = location.pathname.startsWith('/app/platform/plans');
   const isAdminsActive = location.pathname.startsWith('/app/platform/administrators');
   const isHealthActive =
     location.pathname === '/app/platform/health' ||
@@ -49,6 +51,16 @@ export function PlatformHeader() {
               >
                 <Building2 className="w-4 h-4" />
                 <span>Organizations</span>
+              </Link>
+              <Link
+                to="/app/platform/plans"
+                className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors flex items-center space-x-1.5 ${isPlansActive
+                  ? 'bg-accent text-accent-foreground border border-border font-semibold shadow-xs'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-accent/60'
+                  }`}
+              >
+                <Layers className="w-4 h-4" />
+                <span>Plans & Pricing</span>
               </Link>
               {user?.is_superuser && (
                 <Link
