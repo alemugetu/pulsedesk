@@ -321,6 +321,13 @@ class PaymentTransaction(BaseModel):
         return None
 
     @property
+    def payment_method_name(self) -> str:
+        """User-friendly name of the payment channel."""
+        if self.payment_method_config:
+            return self.payment_method_config.name
+        return str(self.get_payment_method_type_display())
+
+    @property
     def is_settled(self) -> bool:
         """Return True if transaction is verified and successfully paid."""
         return self.status == PaymentTransactionStatus.SUCCESSFUL

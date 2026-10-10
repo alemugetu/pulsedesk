@@ -89,6 +89,8 @@ class AuditAction(models.TextChoices):
     PAYMENT_COMPLETED = "billing.payment_completed", "Payment Completed"
     PAYMENT_FAILED = "billing.payment_failed", "Payment Failed"
     PAYMENT_RECEIPT_UPLOADED = "billing.payment_receipt_uploaded", "Payment Receipt Uploaded"
+    PAYMENT_APPROVED = "billing.payment_approved", "Payment Approved"
+    PAYMENT_REJECTED = "billing.payment_rejected", "Payment Rejected"
     PAYMENT_METHOD_CONFIG_UPDATED = "billing.payment_method_config_updated", "Payment Method Config Updated"
 
 

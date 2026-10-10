@@ -141,3 +141,30 @@ export interface ReceiptUploadPayload {
   notes?: string;
 }
 
+export interface PaymentChannelSummary {
+  method_type: string;
+  count: number;
+  revenue: number;
+}
+
+export interface PaymentReconciliationSummary {
+  total_revenue: number;
+  currency: string;
+  total_transactions: number;
+  pending_count: number;
+  successful_count: number;
+  rejected_count: number;
+  failed_count: number;
+  cancelled_count: number;
+  channels: PaymentChannelSummary[];
+}
+
+export interface PaymentApprovePayload {
+  notes?: string;
+}
+
+export interface PaymentRejectPayload {
+  rejection_reason: string;
+  notes?: string;
+}
+

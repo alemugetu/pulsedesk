@@ -5,7 +5,7 @@
  */
 
 import { useState } from 'react';
-import { Activity, ArrowLeft, Building2, Layers, Menu, ShieldCheck, Users, X } from 'lucide-react';
+import { Activity, ArrowLeft, Building2, Layers, Menu, Receipt, ShieldCheck, Users, X } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { Badge } from '../../../components/ui/Badge';
 import { useAuth } from '../../auth/hooks/useAuth';
@@ -26,8 +26,10 @@ export function PlatformHeader() {
   const isOrgsActive =
     (location.pathname === '/app/platform' ||
     location.pathname.startsWith('/app/platform/organizations')) &&
-    !location.pathname.startsWith('/app/platform/plans');
+    !location.pathname.startsWith('/app/platform/plans') &&
+    !location.pathname.startsWith('/app/platform/billing');
   const isPlansActive = location.pathname.startsWith('/app/platform/plans');
+  const isBillingActive = location.pathname.startsWith('/app/platform/billing');
   const isAdminsActive = location.pathname.startsWith('/app/platform/administrators');
   const isHealthActive =
     location.pathname === '/app/platform/health' ||
@@ -46,6 +48,12 @@ export function PlatformHeader() {
       label: 'Plans & Pricing',
       icon: <Layers className="w-4 h-4 shrink-0" />,
       isActive: isPlansActive,
+    },
+    {
+      to: '/app/platform/billing',
+      label: 'Billing & Ledger',
+      icon: <Receipt className="w-4 h-4 shrink-0" />,
+      isActive: isBillingActive,
     },
     ...(user?.is_superuser
       ? [

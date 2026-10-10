@@ -83,3 +83,53 @@ export async function updatePlatformPaymentMethod(
     payload
   );
 }
+
+/**
+ * Approve a pending payment transaction and activate subscription.
+ * POST /api/v1/platform/billing/transactions/<id>/approve/
+ */
+export async function approvePlatformTransaction(
+  transactionId: string,
+  payload?: { notes?: string }
+): Promise<PaymentTransactionDetail> {
+  return api.post<PaymentTransactionDetail>(
+    `/api/v1/platform/billing/transactions/${transactionId}/approve/`,
+    payload || {}
+  );
+}
+
+/**
+ * Reject a pending payment transaction.
+ * POST /api/v1/platform/billing/transactions/<id>/reject/
+ */
+export async function rejectPlatformTransaction(
+  transactionId: string,
+  payload: { rejection_reason: string; notes?: string }
+): Promise<PaymentTransactionDetail> {
+  return api.post<PaymentTransactionDetail>(
+    `/api/v1/platform/billing/transactions/${transactionId}/reject/`,
+    payload
+  );
+}
+
+/**
+ * Get revenue settlement reconciliation summary.
+ * GET /api/v1/platform/billing/reconciliation/
+ */
+export async function getPlatformReconciliationSummary(
+  organizationId?: string
+): Promise<import('../types/billing.types').PaymentReconciliationSummary> {
+  const url = organizationId
+    ? `/api/v1/platform/billing/reconciliation/?organization_id=${organizationId}`
+    : '/api/v1/platform/billing/reconciliation/';
+  return api.get<import('../types/billing.types').PaymentReconciliationSummary>(url);
+}
+
+/**
+ * Platform receipt stream URL.
+ * GET /api/v1/platform/billing/transactions/<id>/receipt/
+ */
+export function getPlatformReceiptDownloadUrl(transactionId: string): string {
+  return `/api/v1/platform/billing/transactions/${transactionId}/receipt/`;
+}
+

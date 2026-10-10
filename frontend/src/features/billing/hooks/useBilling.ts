@@ -19,17 +19,22 @@ import {
 } from '../api/billingApi';
 import {
   type PlatformBillingParams,
+  approvePlatformTransaction,
   createPlatformPaymentMethod,
   getPlatformPaymentMethods,
+  getPlatformReconciliationSummary,
   getPlatformTransactionDetail,
   getPlatformTransactions,
+  rejectPlatformTransaction,
   updatePlatformPaymentMethod,
 } from '../api/platformBillingApi';
 import type {
   ChapaInitializePayload,
   InitiatePaymentPayload,
   ManualPaymentInitiatePayload,
+  PaymentApprovePayload,
   PaymentMethodConfig,
+  PaymentRejectPayload,
   ReceiptUploadPayload,
 } from '../types/billing.types';
 
@@ -49,21 +54,13 @@ export const billingKeys = {
     [...billingKeys.all, 'platform-transaction', txId] as const,
   platformMethods: () =>
     [...billingKeys.all, 'platform-methods'] as const,
+  reconciliation: (orgId?: string) =>
+    [...billingKeys.all, 'reconciliation', orgId] as const,
 };
 
-function resolveOrgId(explicitOrgId?: string): string | undefined {
-  if (explicitOrgId) return explicitOrgId;
-  if (typeof orgContextModule.useOptionalOrganizationContext === 'function') {
-    return orgContextModule.useOptionalOrganizationContext()?.currentOrganization?.id;
-  }
-  if (typeof orgContextModule.useOrganizationContext === 'function') {
-    try {
-      return orgContextModule.useOrganizationContext()?.currentOrganization?.id;
-    } catch {
-      return undefined;
-    }
-  }
-  return undefined;
+function useResolvedOrgId(explicitOrgId?: string): string | undefined {
+  const optionalContext = orgContextModule.useOptionalOrganizationContext?.();
+  return explicitOrgId || optionalContext?.currentOrganization?.id;
 }
 
 /**
@@ -73,7 +70,7 @@ export function useBillingHistory(
   explicitOrgId?: string,
   params?: BillingHistoryParams
 ) {
-  const orgId = resolveOrgId(explicitOrgId);
+  const orgId = useResolvedOrgId(explicitOrgId);
 
   return useQuery({
     queryKey: orgId ? billingKeys.history(orgId, params) : ['billing', 'history', 'none'],
@@ -93,7 +90,7 @@ export function usePaymentTransactionDetail(
   txId: string,
   explicitOrgId?: string
 ) {
-  const orgId = resolveOrgId(explicitOrgId);
+  const orgId = useResolvedOrgId(explicitOrgId);
 
   return useQuery({
     queryKey: orgId && txId ? billingKeys.transaction(orgId, txId) : ['billing', 'transaction', 'none'],
@@ -110,7 +107,7 @@ export function usePaymentTransactionDetail(
  * Tenant hook for available checkout payment methods (active Ethiopian banks & gateways).
  */
 export function usePaymentMethods(explicitOrgId?: string) {
-  const orgId = resolveOrgId(explicitOrgId);
+  const orgId = useResolvedOrgId(explicitOrgId);
 
   return useQuery({
     queryKey: orgId ? billingKeys.paymentMethods(orgId) : ['billing', 'payment-methods', 'none'],
@@ -127,7 +124,7 @@ export function usePaymentMethods(explicitOrgId?: string) {
  * Tenant hook for querying invoices and formal receipts.
  */
 export function useInvoices(explicitOrgId?: string) {
-  const orgId = resolveOrgId(explicitOrgId);
+  const orgId = useResolvedOrgId(explicitOrgId);
 
   return useQuery({
     queryKey: orgId ? billingKeys.invoices(orgId) : ['billing', 'invoices', 'none'],
@@ -145,7 +142,7 @@ export function useInvoices(explicitOrgId?: string) {
  */
 export function useInitiatePayment(explicitOrgId?: string) {
   const queryClient = useQueryClient();
-  const orgId = resolveOrgId(explicitOrgId);
+  const orgId = useResolvedOrgId(explicitOrgId);
 
   return useMutation({
     mutationFn: (payload: InitiatePaymentPayload) => {
@@ -165,7 +162,7 @@ export function useInitiatePayment(explicitOrgId?: string) {
  */
 export function useInitializeChapaPayment(explicitOrgId?: string) {
   const queryClient = useQueryClient();
-  const orgId = resolveOrgId(explicitOrgId);
+  const orgId = useResolvedOrgId(explicitOrgId);
 
   return useMutation({
     mutationFn: (payload: ChapaInitializePayload) => {
@@ -185,7 +182,7 @@ export function useInitializeChapaPayment(explicitOrgId?: string) {
  */
 export function useVerifyChapaPayment(explicitOrgId?: string) {
   const queryClient = useQueryClient();
-  const orgId = resolveOrgId(explicitOrgId);
+  const orgId = useResolvedOrgId(explicitOrgId);
 
   return useMutation({
     mutationFn: (txRef: string) => {
@@ -207,7 +204,7 @@ export function useVerifyChapaPayment(explicitOrgId?: string) {
  */
 export function useInitiateManualPayment(explicitOrgId?: string) {
   const queryClient = useQueryClient();
-  const orgId = resolveOrgId(explicitOrgId);
+  const orgId = useResolvedOrgId(explicitOrgId);
 
   return useMutation({
     mutationFn: (payload: ManualPaymentInitiatePayload) => {
@@ -227,7 +224,7 @@ export function useInitiateManualPayment(explicitOrgId?: string) {
  */
 export function useUploadPaymentReceipt(explicitOrgId?: string) {
   const queryClient = useQueryClient();
-  const orgId = resolveOrgId(explicitOrgId);
+  const orgId = useResolvedOrgId(explicitOrgId);
 
   return useMutation({
     mutationFn: ({
@@ -320,3 +317,56 @@ export function useCreatePlatformPaymentMethod() {
     },
   });
 }
+
+/**
+ * Platform staff mutation to approve a pending payment transaction.
+ */
+export function useApprovePaymentTransaction() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      transactionId,
+      payload,
+    }: {
+      transactionId: string;
+      payload?: PaymentApprovePayload;
+    }) => approvePlatformTransaction(transactionId, payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: billingKeys.all });
+      queryClient.invalidateQueries({ queryKey: ['tenant-subscription'] });
+    },
+  });
+}
+
+/**
+ * Platform staff mutation to reject a pending payment transaction.
+ */
+export function useRejectPaymentTransaction() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      transactionId,
+      payload,
+    }: {
+      transactionId: string;
+      payload: PaymentRejectPayload;
+    }) => rejectPlatformTransaction(transactionId, payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: billingKeys.all });
+    },
+  });
+}
+
+/**
+ * Platform staff hook to fetch reconciliation summary metrics.
+ */
+export function usePlatformReconciliationSummary(organizationId?: string) {
+  return useQuery({
+    queryKey: billingKeys.reconciliation(organizationId),
+    queryFn: () => getPlatformReconciliationSummary(organizationId),
+    staleTime: 30 * 1000,
+  });
+}
+

@@ -57,6 +57,7 @@ import { PlatformHealthPage } from '../pages/admin/PlatformHealthPage';
 import { PlatformStatusPage } from '../pages/admin/PlatformStatusPage';
 import { PlatformPlansPage } from '../pages/admin/PlatformPlansPage';
 import { PlatformPlanDetailPage } from '../pages/admin/PlatformPlanDetailPage';
+import { PlatformBillingPage } from '../pages/admin/PlatformBillingPage';
 
 
 /**
@@ -332,6 +333,14 @@ const protectedRoutes: RouteObject[] = [
         element: (
           <PlatformAdminGuard>
             <PlatformPlanDetailPage />
+          </PlatformAdminGuard>
+        ),
+      },
+      {
+        path: 'platform/billing',
+        element: (
+          <PlatformAdminGuard>
+            <PlatformBillingPage />
           </PlatformAdminGuard>
         ),
       },

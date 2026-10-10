@@ -15,6 +15,7 @@ from billing.models import (
     PaymentMethodType,
     PaymentTransaction,
 )
+from billing.reconciliation import PaymentReconciliationService
 from billing.serializers import (
     ChapaInitializeResponseSerializer,
     ChapaInitializeSerializer,
@@ -22,8 +23,11 @@ from billing.serializers import (
     InitiatePaymentSerializer,
     InvoiceSerializer,
     ManualPaymentInitiateSerializer,
+    PaymentApprovalSerializer,
     PaymentMethodConfigAdminSerializer,
     PaymentMethodConfigSerializer,
+    PaymentReconciliationSummarySerializer,
+    PaymentRejectionSerializer,
     PaymentTransactionDetailSerializer,
     PaymentTransactionSerializer,
     PlatformPaymentTransactionSerializer,
@@ -715,6 +719,167 @@ class PlatformPaymentTransactionDetailView(APIView):
             raise NotFound("Payment transaction not found.")
 
         serializer = PaymentTransactionDetailSerializer(tx)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+@extend_schema(
+    tags=["Platform Billing"],
+    summary="Approve pending payment transaction",
+    description="Administrative verification and approval of a pending transaction. Generates invoice and activates subscription.",
+)
+class PlatformPaymentApproveView(APIView):
+    """Platform administrator payment approval endpoint."""
+
+    permission_classes = (IsAuthenticated, IsPlatformStaff)
+
+    @extend_schema(
+        operation_id="platform_billing_transaction_approve",
+        request=PaymentApprovalSerializer,
+        responses={
+            200: OpenApiResponse(
+                response=PaymentTransactionDetailSerializer,
+                description="Transaction approved and subscription activated successfully.",
+            ),
+            400: OpenApiResponse(description="Validation error or transaction not in pending state."),
+            404: OpenApiResponse(description="Transaction not found."),
+        },
+    )
+    def post(self, request, transaction_id: str):
+        serializer = PaymentApprovalSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        notes = serializer.validated_data.get("notes", "")
+
+        try:
+            tx = PaymentReconciliationService.approve_transaction(
+                transaction_id=transaction_id,
+                operator=request.user,
+                notes=notes,
+                request=request,
+            )
+        except DjangoValidationError as exc:
+            msg = getattr(exc, "message", str(exc))
+            raise ValidationError(detail=msg)
+
+        out_serializer = PaymentTransactionDetailSerializer(tx)
+        return Response(out_serializer.data, status=status.HTTP_200_OK)
+
+
+@extend_schema(
+    tags=["Platform Billing"],
+    summary="Reject pending payment transaction",
+    description="Administrative rejection of a pending transaction with reason.",
+)
+class PlatformPaymentRejectView(APIView):
+    """Platform administrator payment rejection endpoint."""
+
+    permission_classes = (IsAuthenticated, IsPlatformStaff)
+
+    @extend_schema(
+        operation_id="platform_billing_transaction_reject",
+        request=PaymentRejectionSerializer,
+        responses={
+            200: OpenApiResponse(
+                response=PaymentTransactionDetailSerializer,
+                description="Transaction rejected.",
+            ),
+            400: OpenApiResponse(description="Validation error or empty reason."),
+            404: OpenApiResponse(description="Transaction not found."),
+        },
+    )
+    def post(self, request, transaction_id: str):
+        serializer = PaymentRejectionSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        reason = serializer.validated_data["rejection_reason"]
+        notes = serializer.validated_data.get("notes", "")
+
+        try:
+            tx = PaymentReconciliationService.reject_transaction(
+                transaction_id=transaction_id,
+                operator=request.user,
+                rejection_reason=reason,
+                notes=notes,
+                request=request,
+            )
+        except DjangoValidationError as exc:
+            msg = getattr(exc, "message", str(exc))
+            raise ValidationError(detail=msg)
+
+        out_serializer = PaymentTransactionDetailSerializer(tx)
+        return Response(out_serializer.data, status=status.HTTP_200_OK)
+
+
+@extend_schema(
+    tags=["Platform Billing"],
+    summary="Download or stream transaction receipt slip for platform administrators",
+    description="Direct receipt streaming for platform staff reviewing transactions across any tenant.",
+)
+class PlatformReceiptStreamView(APIView):
+    """Platform staff secure receipt download."""
+
+    permission_classes = (IsAuthenticated, IsPlatformStaff)
+
+    @extend_schema(
+        operation_id="platform_billing_receipt_stream",
+        responses={
+            200: OpenApiResponse(description="Receipt file stream."),
+            404: OpenApiResponse(description="Transaction or receipt file not found."),
+        },
+    )
+    def get(self, request, transaction_id: str):
+        tx = (
+            PaymentTransaction.objects.filter(models_lookup(transaction_id))
+            .select_related("organization")
+            .first()
+        )
+        if not tx:
+            raise NotFound("Payment transaction not found.")
+
+        if not tx.receipt_file:
+            raise NotFound("No receipt slip uploaded for this transaction.")
+
+        try:
+            file_handle = tx.receipt_file.open("rb")
+        except OSError:
+            raise NotFound("Receipt file cannot be located on disk.")
+
+        filename = tx.receipt_original_name or f"receipt_{tx.tx_ref}.pdf"
+        content_type = tx.receipt_content_type or "application/octet-stream"
+
+        response = FileResponse(file_handle, content_type=content_type)
+        response["Content-Disposition"] = f'inline; filename="{filename}"'
+        return response
+
+
+@extend_schema(
+    tags=["Platform Billing"],
+    summary="Get reconciliation summary and settlement metrics",
+    description="Returns total revenue, pending count, success count, and channel breakdown.",
+)
+class PlatformBillingReconciliationView(APIView):
+    """Platform administrator billing reconciliation and revenue summary."""
+
+    permission_classes = (IsAuthenticated, IsPlatformStaff)
+
+    @extend_schema(
+        operation_id="platform_billing_reconciliation_summary",
+        parameters=[
+            OpenApiParameter(
+                name="organization_id",
+                description="Optional filter by organization UUID",
+                required=False,
+                type=str,
+            ),
+        ],
+        responses={
+            200: OpenApiResponse(response=PaymentReconciliationSummarySerializer),
+        },
+    )
+    def get(self, request):
+        org_id = request.query_params.get("organization_id")
+        summary = PaymentReconciliationService.get_reconciliation_summary(
+            organization_id=org_id
+        )
+        serializer = PaymentReconciliationSummarySerializer(summary)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
 

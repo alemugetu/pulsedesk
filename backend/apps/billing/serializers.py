@@ -370,3 +370,44 @@ class ReceiptUploadSerializer(serializers.Serializer):
         max_length=500, required=False, allow_blank=True, default=""
     )
 
+
+class PaymentApprovalSerializer(serializers.Serializer):
+    """Payload for platform staff approving a pending payment transaction."""
+
+    notes = serializers.CharField(
+        max_length=500, required=False, allow_blank=True, default=""
+    )
+
+
+class PaymentRejectionSerializer(serializers.Serializer):
+    """Payload for platform staff rejecting a pending payment transaction."""
+
+    rejection_reason = serializers.CharField(
+        max_length=300, required=True, allow_blank=False
+    )
+    notes = serializers.CharField(
+        max_length=500, required=False, allow_blank=True, default=""
+    )
+
+
+class PaymentChannelSummarySerializer(serializers.Serializer):
+    """Summary of transaction counts and volume per channel."""
+
+    method_type = serializers.CharField()
+    count = serializers.IntegerField()
+    revenue = serializers.FloatField()
+
+
+class PaymentReconciliationSummarySerializer(serializers.Serializer):
+    """Revenue and settlement reconciliation summary."""
+
+    total_revenue = serializers.FloatField()
+    currency = serializers.CharField(default="ETB")
+    total_transactions = serializers.IntegerField()
+    pending_count = serializers.IntegerField()
+    successful_count = serializers.IntegerField()
+    rejected_count = serializers.IntegerField()
+    failed_count = serializers.IntegerField()
+    cancelled_count = serializers.IntegerField()
+    channels = PaymentChannelSummarySerializer(many=True)
+
