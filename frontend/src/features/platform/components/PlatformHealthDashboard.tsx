@@ -433,9 +433,9 @@ export function PlatformHealthDashboard() {
 
       {/* ── Operational Health History & Diagnostic Timeline ─────────────── */}
       <section aria-label="Operational Health History">
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
               <History className="w-4 h-4" />
             </div>
             <div>
@@ -448,7 +448,7 @@ export function PlatformHealthDashboard() {
             </div>
           </div>
           {data.history && data.history.length > 0 && (
-            <Badge variant="secondary" className="text-xs">
+            <Badge variant="secondary" className="text-xs self-start sm:self-auto">
               {data.history.length} Snapshot(s)
             </Badge>
           )}

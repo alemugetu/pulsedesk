@@ -81,7 +81,7 @@ export function SubsystemDiagnosticModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80 backdrop-blur-xs animate-in fade-in duration-150"
+      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-background/80 backdrop-blur-xs animate-in fade-in duration-150"
       role="dialog"
       aria-modal="true"
       aria-labelledby="diagnostic-modal-title"
@@ -90,21 +90,21 @@ export function SubsystemDiagnosticModal({
         className="w-full max-w-2xl bg-card border border-border rounded-2xl shadow-xl overflow-hidden animate-in zoom-in-95 duration-150 flex flex-col max-h-[90vh]"
       >
         {/* ── Modal Header ────────────────────────────────────────────── */}
-        <div className="flex items-center justify-between p-6 border-b border-border bg-muted/20">
-          <div className="flex items-center gap-3.5">
+        <div className="flex items-center justify-between p-4 sm:p-6 border-b border-border bg-muted/20">
+          <div className="flex items-center gap-3 sm:gap-3.5">
             <div
               className={cn(
-                'w-11 h-11 rounded-xl flex items-center justify-center text-white shadow-sm shrink-0 bg-gradient-to-tr',
+                'w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center text-white shadow-sm shrink-0 bg-gradient-to-tr',
                 iconGradient
               )}
             >
               <Icon className="w-5 h-5" />
             </div>
             <div>
-              <div className="flex items-center gap-2.5">
+              <div className="flex flex-wrap items-center gap-2">
                 <h2
                   id="diagnostic-modal-title"
-                  className="text-lg font-bold text-foreground tracking-tight"
+                  className="text-base sm:text-lg font-bold text-foreground tracking-tight"
                 >
                   {title} Diagnostics
                 </h2>
@@ -116,7 +116,7 @@ export function SubsystemDiagnosticModal({
 
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors"
+            className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors shrink-0 ml-2"
             aria-label="Close diagnostic inspector"
           >
             <X className="w-5 h-5" />
@@ -124,7 +124,7 @@ export function SubsystemDiagnosticModal({
         </div>
 
         {/* ── Modal Body (Scrollable) ─────────────────────────────────── */}
-        <div className="p-6 overflow-y-auto space-y-6 text-sm">
+        <div className="p-4 sm:p-6 overflow-y-auto space-y-5 sm:space-y-6 text-sm">
           {/* Failure Alert Banner (if degraded or unhealthy) */}
           {!isHealthy && failure && (
             <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 space-y-3">

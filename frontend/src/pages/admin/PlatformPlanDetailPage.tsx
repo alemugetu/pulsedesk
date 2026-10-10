@@ -121,10 +121,10 @@ export function PlatformPlanDetailPage() {
         </div>
 
         {/* Plan Header Card */}
-        <div className="bg-card border border-border rounded-xl p-6 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div className="space-y-1.5">
-            <div className="flex items-center space-x-3">
-              <h1 className="text-2xl font-bold tracking-tight text-foreground">{plan.name}</h1>
+        <div className="bg-card border border-border rounded-xl p-4 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div className="space-y-1.5 min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">{plan.name}</h1>
               <span className="font-mono text-xs px-2.5 py-0.5 rounded-md bg-muted text-muted-foreground border border-border">
                 {plan.code}
               </span>
@@ -156,7 +156,7 @@ export function PlatformPlanDetailPage() {
           </div>
 
           {/* Action Buttons */}
-          <div className="flex items-center space-x-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             {!isArchived && (
               <Button variant="outline" size="sm" onClick={() => setIsEditModalOpen(true)}>
                 <Edit className="w-3.5 h-3.5 mr-1.5" />

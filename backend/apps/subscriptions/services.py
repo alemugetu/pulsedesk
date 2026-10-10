@@ -6,7 +6,7 @@ Startup Capability 03 — Platform Subscription & Plan Tier Management (Phase 03
 from __future__ import annotations
 
 import logging
-from datetime import timedelta
+from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -118,11 +118,18 @@ class PlanService:
         """Update an existing plan tier. Plan code remains immutable for stability."""
         plan = cls.get_plan_by_id(plan_id)
 
-        if plan.status == PlanStatus.ARCHIVED and data.get("status") != PlanStatus.ARCHIVED:
-            raise ValidationError("Archived plans cannot be reopened. Create a new plan instead.")
+        if (
+            plan.status == PlanStatus.ARCHIVED
+            and data.get("status") != PlanStatus.ARCHIVED
+        ):
+            raise ValidationError(
+                "Archived plans cannot be reopened. Create a new plan instead."
+            )
 
         if "is_default" in data and data["is_default"] and not plan.is_default:
-            Plan.objects.filter(is_default=True).exclude(id=plan.id).update(is_default=False)
+            Plan.objects.filter(is_default=True).exclude(id=plan.id).update(
+                is_default=False
+            )
             plan.is_default = True
 
         for field in [
@@ -161,7 +168,9 @@ class PlanService:
         return plan
 
     @classmethod
-    def transition_plan_status(cls, plan_id: str, new_status: str, operator=None) -> Plan:
+    def transition_plan_status(
+        cls, plan_id: str, new_status: str, operator=None
+    ) -> Plan:
         """Transition plan operational state between ACTIVE, INACTIVE, ARCHIVED."""
         plan = cls.get_plan_by_id(plan_id)
         new_status = new_status.upper()
@@ -190,9 +199,11 @@ class SubscriptionService:
     @staticmethod
     def get_subscription_for_organization(organization_id: str) -> Subscription | None:
         """Retrieve the active subscription for an organization or None."""
-        return Subscription.objects.select_related("plan", "organization").filter(
-            organization_id=organization_id
-        ).first()
+        return (
+            Subscription.objects.select_related("plan", "organization")
+            .filter(organization_id=organization_id)
+            .first()
+        )
 
     @staticmethod
     def validate_plan_capacity(organization: Organization, plan: Plan) -> None:
@@ -223,6 +234,7 @@ class SubscriptionService:
         plan: Plan,
         billing_cycle: str = BillingCycle.MONTHLY,
         trial_days: int | None = None,
+        reason: str | None = None,
         operator=None,
         request=None,
     ) -> Subscription:
@@ -241,6 +253,8 @@ class SubscriptionService:
 
         # Determine trial or active status
         effective_trial_days = plan.trial_days if trial_days is None else trial_days
+        trial_start: datetime | None = None
+        trial_end: datetime | None = None
         if is_new and effective_trial_days > 0:
             sub_status = SubscriptionStatus.TRIALING
             trial_start = now
@@ -249,8 +263,9 @@ class SubscriptionService:
             period_end = trial_end
         else:
             sub_status = SubscriptionStatus.ACTIVE
-            trial_start = existing_sub.trial_start if existing_sub else None
-            trial_end = existing_sub.trial_end if existing_sub else None
+            if existing_sub:
+                trial_start = existing_sub.trial_start
+                trial_end = existing_sub.trial_end
             period_start = now
             days_in_cycle = 365 if billing_cycle == BillingCycle.YEARLY else 30
             period_end = now + timedelta(days=days_in_cycle)
@@ -274,7 +289,7 @@ class SubscriptionService:
 
         # Audit logging
         action = AuditAction.PLAN_ASSIGNED if is_new else AuditAction.PLAN_CHANGED
-        changes = {
+        changes: dict[str, Any] = {
             "plan_id": str(plan.id),
             "plan_code": plan.code,
             "plan_name": plan.name,
@@ -283,6 +298,8 @@ class SubscriptionService:
             "status": sub_status,
             "max_agents": plan.max_agents,
         }
+        if reason:
+            changes["reason"] = reason
 
         AuditLogService.log(
             organization=organization,
@@ -299,6 +316,77 @@ class SubscriptionService:
             plan.code,
             organization.name,
             sub_status,
+            getattr(operator, "email", "system"),
+        )
+        return subscription
+
+    @classmethod
+    @transaction.atomic
+    def update_subscription_status(
+        cls,
+        organization: Organization,
+        new_status: str | None = None,
+        cancel_at_period_end: bool | None = None,
+        reason: str | None = None,
+        operator=None,
+        request=None,
+    ) -> Subscription:
+        """
+        Transition subscription lifecycle status or configure cancellation at period end.
+        """
+        subscription = cls.get_subscription_for_organization(str(organization.id))
+        if not subscription:
+            raise ValidationError(
+                f"Organization '{organization.name}' does not have an active subscription."
+            )
+
+        updated_fields: list[str] = ["updated_at"]
+        changes: dict[str, Any] = {}
+
+        if new_status:
+            new_status = new_status.upper()
+            if new_status not in SubscriptionStatus.values:
+                raise ValidationError(f"Invalid subscription status '{new_status}'.")
+            if new_status != subscription.status:
+                changes["previous_status"] = subscription.status
+                changes["status"] = new_status
+                subscription.status = new_status
+                updated_fields.append("status")
+
+        if cancel_at_period_end is not None and cancel_at_period_end != subscription.cancel_at_period_end:
+            changes["cancel_at_period_end"] = cancel_at_period_end
+            subscription.cancel_at_period_end = cancel_at_period_end
+            updated_fields.append("cancel_at_period_end")
+            if cancel_at_period_end:
+                subscription.canceled_at = timezone.now()
+                updated_fields.append("canceled_at")
+            else:
+                subscription.canceled_at = None
+                updated_fields.append("canceled_at")
+
+        if not changes:
+            return subscription
+
+        if reason:
+            changes["reason"] = reason
+
+        subscription.save(update_fields=updated_fields)
+
+        AuditLogService.log(
+            organization=organization,
+            action=AuditAction.PLAN_CHANGED,
+            resource_type="subscription",
+            resource_id=str(subscription.id),
+            actor=operator,
+            changes=changes,
+            request=request,
+        )
+
+        logger.info(
+            "Updated subscription status for org '%s' to status=%s, cancel_at_period_end=%s (operator=%s)",
+            organization.name,
+            subscription.status,
+            subscription.cancel_at_period_end,
             getattr(operator, "email", "system"),
         )
         return subscription

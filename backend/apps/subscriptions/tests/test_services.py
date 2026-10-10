@@ -1,16 +1,15 @@
 """Unit tests for PlanService and SubscriptionService."""
 
 from decimal import Decimal
+
+from audit_logs.models import AuditAction, AuditLog
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.test import TestCase
-from audit_logs.models import AuditAction, AuditLog
 from organizations.models import Membership, MembershipStatus, Organization
 from subscriptions.models import (
     BillingCycle,
-    Plan,
     PlanStatus,
-    Subscription,
     SubscriptionStatus,
 )
 from subscriptions.services import PlanService, SubscriptionService
@@ -50,14 +49,20 @@ class PlanServiceTest(TestCase):
         self.assertIn("already exists", str(ctx.exception))
 
     def test_single_default_plan_enforcement(self):
-        p1 = PlanService.create_plan({"code": "plan-1", "name": "P1", "is_default": True})
-        p2 = PlanService.create_plan({"code": "plan-2", "name": "P2", "is_default": True})
+        p1 = PlanService.create_plan(
+            {"code": "plan-1", "name": "P1", "is_default": True}
+        )
+        p2 = PlanService.create_plan(
+            {"code": "plan-2", "name": "P2", "is_default": True}
+        )
         p1.refresh_from_db()
         self.assertFalse(p1.is_default)
         self.assertTrue(p2.is_default)
 
     def test_update_plan_fields(self):
-        plan = PlanService.create_plan({"code": "tier-a", "name": "Tier A", "max_agents": 5})
+        plan = PlanService.create_plan(
+            {"code": "tier-a", "name": "Tier A", "max_agents": 5}
+        )
         updated = PlanService.update_plan(
             str(plan.id),
             {"name": "Tier A Renovated", "max_agents": 10},
@@ -123,7 +128,9 @@ class SubscriptionServiceTest(TestCase):
     def test_capacity_validation_prevents_downgrade(self):
         # Create 3 active members in the org
         for i in range(3):
-            u = User.objects.create_user(email=f"member{i}@beta.test", password="Password123!")
+            u = User.objects.create_user(
+                email=f"member{i}@beta.test", password="Password123!"
+            )
             Membership.objects.create(
                 organization=self.org,
                 user=u,
@@ -138,3 +145,79 @@ class SubscriptionServiceTest(TestCase):
                 operator=self.staff_user,
             )
         self.assertIn("permits at most 2 agent seats", str(ctx.exception))
+
+    def test_assign_plan_with_reason_recorded_in_audit_log(self):
+        sub = SubscriptionService.assign_plan(
+            organization=self.org,
+            plan=self.starter_plan,
+            billing_cycle=BillingCycle.MONTHLY,
+            reason="Upgraded per enterprise contract SLA amendment",
+            operator=self.staff_user,
+        )
+        self.assertEqual(sub.plan, self.starter_plan)
+
+        audit = AuditLog.objects.filter(
+            organization=self.org,
+            action=AuditAction.PLAN_ASSIGNED,
+        ).first()
+        self.assertIsNotNone(audit)
+        self.assertEqual(
+            audit.changes.get("reason"),
+            "Upgraded per enterprise contract SLA amendment",
+        )
+
+    def test_update_subscription_status_and_cancellation(self):
+        sub = SubscriptionService.assign_plan(
+            organization=self.org,
+            plan=self.starter_plan,
+            billing_cycle=BillingCycle.MONTHLY,
+            operator=self.staff_user,
+        )
+        self.assertEqual(sub.status, SubscriptionStatus.TRIALING)
+
+        updated = SubscriptionService.update_subscription_status(
+            organization=self.org,
+            new_status=SubscriptionStatus.ACTIVE,
+            cancel_at_period_end=True,
+            reason="Customer requested cancellation at end of period",
+            operator=self.staff_user,
+        )
+        self.assertEqual(updated.status, SubscriptionStatus.ACTIVE)
+        self.assertTrue(updated.cancel_at_period_end)
+        self.assertIsNotNone(updated.canceled_at)
+
+        audit = AuditLog.objects.filter(
+            organization=self.org,
+            action=AuditAction.PLAN_CHANGED,
+        ).first()
+        self.assertIsNotNone(audit)
+        self.assertEqual(audit.changes.get("status"), SubscriptionStatus.ACTIVE)
+        self.assertEqual(
+            audit.changes.get("reason"),
+            "Customer requested cancellation at end of period",
+        )
+
+    def test_expire_overdue_trials_task(self):
+        from datetime import timedelta
+
+        from django.utils import timezone
+        from subscriptions.tasks import expire_overdue_trials
+
+        sub = SubscriptionService.assign_plan(
+            organization=self.org,
+            plan=self.starter_plan,
+            billing_cycle=BillingCycle.MONTHLY,
+            operator=self.staff_user,
+        )
+        self.assertEqual(sub.status, SubscriptionStatus.TRIALING)
+
+        # Set trial_end to past
+        past = timezone.now() - timedelta(days=2)
+        sub.trial_end = past
+        sub.save(update_fields=["trial_end"])
+
+        result = expire_overdue_trials()
+        self.assertGreaterEqual(result["expired"], 1)
+
+        sub.refresh_from_db()
+        self.assertEqual(sub.status, SubscriptionStatus.EXPIRED)

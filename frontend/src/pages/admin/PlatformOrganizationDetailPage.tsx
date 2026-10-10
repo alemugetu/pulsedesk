@@ -153,31 +153,31 @@ export function PlatformOrganizationDetailPage() {
         </div>
 
         {/* Header with Title and Lifecycle Controls */}
-        <div className="bg-card border border-border rounded-xl p-6 mb-8 shadow-sm">
+        <div className="bg-card border border-border rounded-xl p-4 sm:p-6 mb-6 sm:mb-8 shadow-xs">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div className="flex items-center space-x-4">
-              <div className="w-14 h-14 rounded-xl bg-muted border border-border flex items-center justify-center text-primary shadow-inner">
-                <Building2 className="w-7 h-7" />
+            <div className="flex items-center space-x-3 sm:space-x-4 min-w-0">
+              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-muted border border-border flex items-center justify-center text-primary shadow-inner shrink-0">
+                <Building2 className="w-6 h-6 sm:w-7 sm:h-7" />
               </div>
-              <div>
-                <div className="flex items-center space-x-3">
-                  <h1 className="text-2xl font-bold text-foreground">{org.name}</h1>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 className="text-xl sm:text-2xl font-bold text-foreground truncate">{org.name}</h1>
                   {getStatusBadge(org.status)}
                 </div>
-                <div className="flex items-center space-x-3 text-xs text-muted-foreground mt-1 font-mono">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground mt-1 font-mono">
                   <span>slug: {org.slug}</span>
-                  <span>•</span>
-                  <span>id: {org.id}</span>
+                  <span className="hidden xs:inline">•</span>
+                  <span className="truncate max-w-[200px] sm:max-w-none" title={org.id}>id: {org.id}</span>
                 </div>
               </div>
             </div>
 
             {/* Lifecycle Action Buttons */}
-            <div className="flex items-center space-x-2.5">
+            <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto shrink-0">
               {org.status === 'ACTIVE' && (
                 <Button
                   onClick={() => handleOpenAction('suspend')}
-                  className="bg-amber-600 hover:bg-amber-700 text-white text-xs px-3.5 py-1.5 flex items-center space-x-1.5"
+                  className="bg-amber-600 hover:bg-amber-700 text-white text-xs px-3 sm:px-3.5 py-1.5 flex items-center space-x-1.5"
                 >
                   <PauseCircle className="w-4 h-4" />
                   <span>Suspend Tenant</span>
@@ -187,7 +187,7 @@ export function PlatformOrganizationDetailPage() {
               {org.status === 'SUSPENDED' && (
                 <Button
                   onClick={() => handleOpenAction('reactivate')}
-                  className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-3.5 py-1.5 flex items-center space-x-1.5"
+                  className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-3 sm:px-3.5 py-1.5 flex items-center space-x-1.5"
                 >
                   <PlayCircle className="w-4 h-4" />
                   <span>Reactivate Tenant</span>
@@ -198,7 +198,7 @@ export function PlatformOrganizationDetailPage() {
                 <Button
                   variant="outline"
                   onClick={() => handleOpenAction('archive')}
-                  className="border-border text-muted-foreground hover:text-rose-600 hover:border-rose-300 dark:hover:text-rose-400 dark:hover:border-rose-900/50 text-xs px-3.5 py-1.5 flex items-center space-x-1.5"
+                  className="border-border text-muted-foreground hover:text-rose-600 hover:border-rose-300 dark:hover:text-rose-400 dark:hover:border-rose-900/50 text-xs px-3 sm:px-3.5 py-1.5 flex items-center space-x-1.5"
                 >
                   <Archive className="w-4 h-4" />
                   <span>Archive</span>
@@ -322,33 +322,33 @@ export function PlatformOrganizationDetailPage() {
         </div>
 
         {/* Commercial Subscription & Assigned Plan Tier (Phase 03B) */}
-        <Card className="bg-card border-border shadow-sm overflow-hidden">
-          <CardHeader className="pb-3 border-b border-border flex flex-row items-center justify-between">
+        <Card className="bg-card border-border shadow-xs overflow-hidden">
+          <CardHeader className="pb-3 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <CardTitle className="text-sm font-semibold text-foreground flex items-center space-x-2">
-              <CreditCard className="w-4 h-4 text-primary" />
+              <CreditCard className="w-4 h-4 text-primary shrink-0" />
               <span>Assigned Subscription & Commercial Plan</span>
             </CardTitle>
             <Button
               size="sm"
               variant="outline"
               onClick={() => setIsAssignPlanModalOpen(true)}
-              className="text-xs h-8"
+              className="text-xs h-8 self-start sm:self-auto shrink-0"
             >
               <Layers className="w-3.5 h-3.5 mr-1.5" />
               {subscription?.plan ? 'Change Plan' : 'Assign Plan'}
             </Button>
           </CardHeader>
 
-          <CardContent className="p-5 text-xs">
+          <CardContent className="p-4 sm:p-5 text-xs">
             {isSubLoading ? (
               <div className="py-6 text-center text-muted-foreground">
                 <Loading text="Loading subscription details..." />
               </div>
             ) : subscription?.plan ? (
-              <div className="space-y-5">
+              <div className="space-y-4 sm:space-y-5">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl bg-muted/30 border border-border">
                   <div className="space-y-1">
-                    <div className="flex items-center space-x-2.5">
+                    <div className="flex flex-wrap items-center gap-2">
                       <h3 className="text-base font-bold text-foreground">
                         {subscription.plan.name}
                       </h3>
@@ -382,7 +382,7 @@ export function PlatformOrganizationDetailPage() {
                     </p>
                   </div>
 
-                  <div className="text-right sm:border-l sm:border-border sm:pl-6">
+                  <div className="text-left sm:text-right pt-3 sm:pt-0 sm:border-l sm:border-border sm:pl-6 border-t sm:border-t-0 border-border shrink-0">
                     <span className="text-lg font-extrabold text-foreground block">
                       {subscription.billing_cycle === 'YEARLY'
                         ? `${Number(subscription.plan.price_yearly).toLocaleString()} ${subscription.plan.currency} / yr`
@@ -391,14 +391,27 @@ export function PlatformOrganizationDetailPage() {
                     <span className="text-[11px] text-muted-foreground capitalize">
                       {subscription.billing_cycle?.toLowerCase()} Billing
                     </span>
+                    {subscription.current_period_end && (
+                      <span className="text-[10px] text-muted-foreground block mt-1 font-mono">
+                        Term:{' '}
+                        {subscription.current_period_start
+                          ? `${new Date(subscription.current_period_start).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} – `
+                          : ''}
+                        {new Date(subscription.current_period_end).toLocaleDateString(undefined, {
+                          month: 'short',
+                          day: 'numeric',
+                          year: 'numeric',
+                        })}
+                      </span>
+                    )}
                   </div>
                 </div>
 
                 {/* Seat Capacity Progress & Usage */}
-                <div className="p-4 rounded-xl border border-border bg-card space-y-3">
-                  <div className="flex items-center justify-between text-xs font-medium">
+                <div className="p-3.5 sm:p-4 rounded-xl border border-border bg-card space-y-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs font-medium">
                     <span className="text-foreground flex items-center space-x-1.5">
-                      <Users className="w-4 h-4 text-primary" />
+                      <Users className="w-4 h-4 text-primary shrink-0" />
                       <span>Member Capacity Utilization</span>
                     </span>
                     <span className="text-muted-foreground">

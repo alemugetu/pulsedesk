@@ -1,5 +1,6 @@
 from django.urls import include, path
 from organizations import views
+from subscriptions import views as subscription_views
 
 app_name = "organizations"
 
@@ -86,5 +87,11 @@ urlpatterns = [
     path(
         "<uuid:organization_id>/",
         include("settings.urls"),
+    ),
+    # Tenant Subscription & Entitlements (Startup Capability 03 - Phase 03C)
+    path(
+        "<uuid:organization_id>/subscription/",
+        subscription_views.OrganizationSubscriptionDetailView.as_view(),
+        name="organization-subscription-detail",
     ),
 ]

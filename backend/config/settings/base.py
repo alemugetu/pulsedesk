@@ -300,6 +300,10 @@ CELERY_BEAT_SCHEDULE = {
         # options: route to a specific queue if desired in production
         # "options": {"queue": "monitoring"},
     },
+    "subscription-trial-expiration": {
+        "task": "subscriptions.expire_overdue_trials",
+        "schedule": 3600,  # Run hourly to sweep expired trials
+    },
 }
 
 # Use the database scheduler backend for Beat.  This allows the schedule to be

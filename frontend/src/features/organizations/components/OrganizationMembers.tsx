@@ -41,6 +41,7 @@ import { useOrganizationRoles } from '../hooks/useOrganizationRoles';
 import { useOrganizationContext } from '../context/organizationContextDef';
 import type { MembershipStatus, Membership } from '../types/membership';
 import type { Role } from '../types/role';
+import { useTenantSubscription } from '../../subscriptions';
 import { Button } from '../../../components/ui/Button';
 import { Input } from '../../../components/ui/Input';
 import { Select, type SelectOption } from '../../../components/ui/Select';
@@ -80,6 +81,13 @@ export function OrganizationMembers({ organizationId, className }: OrganizationM
   const assignRole = useAssignMembershipRole(organizationId);
   const updateStatus = useUpdateMemberStatus(organizationId);
   const removeMember = useRemoveMember(organizationId);
+
+  const {
+    isSeatLimitReached,
+    currentSeats,
+    maxSeats,
+    isUnlimitedSeats,
+  } = useTenantSubscription(organizationId);
 
   // Modals and dialog states
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -151,6 +159,14 @@ export function OrganizationMembers({ organizationId, className }: OrganizationM
     const nextStatus: MembershipStatus =
       member.status === 'SUSPENDED' ? 'ACTIVE' : 'SUSPENDED';
 
+    if (nextStatus === 'ACTIVE' && isSeatLimitReached && !isUnlimitedSeats) {
+      setActionError(
+        `Cannot reactivate member: organization has reached its seat limit of ${maxSeats} active seats. Please upgrade your subscription to add seats.`
+      );
+      setConfirmSuspendMember(null);
+      return;
+    }
+
     try {
       setActionError(null);
       await updateStatus.mutateAsync({
@@ -158,8 +174,15 @@ export function OrganizationMembers({ organizationId, className }: OrganizationM
         data: { status: nextStatus },
       });
       setConfirmSuspendMember(null);
-    } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Failed to update member status');
+    } catch (err: unknown) {
+      let msg = 'Failed to update member status';
+      if (err && typeof err === 'object' && 'response' in err) {
+        const data = (err as { response?: { data?: { detail?: string } } }).response?.data;
+        if (data?.detail) msg = data.detail;
+      } else if (err instanceof Error) {
+        msg = err.message;
+      }
+      setActionError(msg);
     }
   };
 
@@ -212,25 +235,57 @@ export function OrganizationMembers({ organizationId, className }: OrganizationM
     <div className={cn('space-y-4', className)}>
       {/* Top Header & Action Controls */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
           <Users className="h-5 w-5 text-muted-foreground" />
           <h3 className="text-lg font-semibold text-foreground">
             Members ({members.length})
           </h3>
+          {!isUnlimitedSeats && maxSeats > 0 && (
+            <span
+              className={cn(
+                'text-xs px-2.5 py-0.5 rounded-full font-medium border flex items-center gap-1 transition-colors',
+                isSeatLimitReached
+                  ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30'
+                  : 'bg-muted text-muted-foreground border-border'
+              )}
+            >
+              Seats: {currentSeats} / {maxSeats}
+            </span>
+          )}
         </div>
 
         {canInvite && (
           <Button
             variant="primary"
             size="sm"
+            disabled={isSeatLimitReached && !isUnlimitedSeats}
             onClick={() => setIsAddModalOpen(true)}
             className="self-start sm:self-auto"
+            title={
+              isSeatLimitReached && !isUnlimitedSeats
+                ? 'Seat limit reached. Upgrade your plan to invite more members.'
+                : undefined
+            }
           >
             <UserPlus className="h-4 w-4 mr-2" />
             Invite Member
           </Button>
         )}
       </div>
+
+      {/* Seat Limit Notice Banner */}
+      {isSeatLimitReached && !isUnlimitedSeats && (
+        <div
+          className="flex items-center gap-2.5 p-3 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-400 text-sm"
+          role="status"
+        >
+          <AlertCircle className="h-4 w-4 shrink-0" />
+          <div className="flex-1">
+            <span className="font-semibold">Seat quota reached: </span>
+            Your organization is using all {maxSeats} active agent seats. Upgrade your subscription plan to invite or reactivate more team members.
+          </div>
+        </div>
+      )}
 
       {/* Global Action Error Alert */}
       {actionError && (

@@ -24,6 +24,19 @@ vi.mock('../../context/organizationContextDef', () => ({
   }),
 }));
 
+vi.mock('../../../subscriptions', () => ({
+  useTenantSubscription: () => ({
+    entitlements: null,
+    isLoading: false,
+    error: null,
+    isSeatLimitReached: false,
+    currentSeats: 2,
+    maxSeats: 5,
+    isUnlimitedSeats: false,
+    hasFeature: () => true,
+  }),
+}));
+
 const mockMembers = [
   {
     id: 'mem-1',

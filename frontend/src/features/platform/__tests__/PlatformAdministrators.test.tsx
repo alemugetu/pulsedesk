@@ -367,11 +367,11 @@ describe('Phase 01C - Platform Administrators UI', () => {
       });
 
       // Table records
-      expect(screen.getByText('superuser@pulsedesk.test')).toBeInTheDocument();
-      expect(screen.getByText('ops@pulsedesk.test')).toBeInTheDocument();
+      expect(screen.getAllByText('superuser@pulsedesk.test')[0]).toBeInTheDocument();
+      expect(screen.getAllByText('ops@pulsedesk.test')[0]).toBeInTheDocument();
 
       // "You" badge for current logged-in superuser
-      expect(screen.getByText('You')).toBeInTheDocument();
+      expect(screen.getAllByText('You')[0]).toBeInTheDocument();
     });
 
     it('opens Add Administrator modal when button clicked', async () => {

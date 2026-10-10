@@ -167,7 +167,9 @@ class Subscription(BaseModel):
     @property
     def is_active_or_trialing(self) -> bool:
         """Return True if the subscription is actively operational."""
-        return self.status in [SubscriptionStatus.ACTIVE, SubscriptionStatus.TRIALING]
+        if self.status == SubscriptionStatus.TRIALING:
+            return self.is_trial_active
+        return self.status == SubscriptionStatus.ACTIVE
 
     @property
     def is_trial_active(self) -> bool:
