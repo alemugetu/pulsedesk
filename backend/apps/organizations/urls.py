@@ -94,4 +94,9 @@ urlpatterns = [
         subscription_views.OrganizationSubscriptionDetailView.as_view(),
         name="organization-subscription-detail",
     ),
+    # Tenant Billing & Payments (Startup Capability 04 - Phase 04A)
+    path(
+        "<uuid:organization_id>/billing/",
+        include("billing.tenant_urls"),
+    ),
 ]

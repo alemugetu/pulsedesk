@@ -1,0 +1,13 @@
+/**
+ * Billing & Payment Operations Feature Module.
+ * Startup Capability 04 — Phase 04A: Billing & Payment Foundation.
+ */
+
+export * from './types/billing.types';
+export * from './api/billingApi';
+export * from './api/platformBillingApi';
+export * from './hooks/useBilling';
+export * from './components/BillingHistoryCard';
+export * from './components/PaymentDetailModal';
+export * from './components/PaymentMethodsModal';
+export * from './components/PlatformBillingLedgerCard';

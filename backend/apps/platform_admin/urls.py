@@ -1,6 +1,6 @@
 """URL routing for platform administration foundation."""
 
-from django.urls import path
+from django.urls import include, path
 from platform_admin import views
 from subscriptions import views as subscription_views
 
@@ -80,6 +80,11 @@ urlpatterns = [
         "organizations/<uuid:organization_id>/subscription/",
         subscription_views.PlatformOrganizationSubscriptionView.as_view(),
         name="organization-subscription",
+    ),
+    # Platform Billing & Payments (Capability 04 - Phase 04A)
+    path(
+        "billing/",
+        include("billing.platform_urls"),
     ),
 ]
 

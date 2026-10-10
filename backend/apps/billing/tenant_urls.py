@@ -1,0 +1,39 @@
+"""Tenant-scoped URL patterns for Billing & Payment Operations."""
+
+from billing import views
+from django.urls import path
+
+app_name = "tenant_billing"
+
+urlpatterns = [
+    path(
+        "history/",
+        views.OrganizationBillingHistoryView.as_view(),
+        name="history",
+    ),
+    path(
+        "transactions/<str:transaction_id>/",
+        views.OrganizationPaymentTransactionDetailView.as_view(),
+        name="transaction-detail",
+    ),
+    path(
+        "initiate/",
+        views.OrganizationInitiatePaymentView.as_view(),
+        name="initiate",
+    ),
+    path(
+        "payment-methods/",
+        views.OrganizationPaymentMethodsView.as_view(),
+        name="payment-methods",
+    ),
+    path(
+        "invoices/",
+        views.OrganizationInvoicesView.as_view(),
+        name="invoices",
+    ),
+    path(
+        "invoices/<str:invoice_id>/",
+        views.OrganizationInvoiceDetailView.as_view(),
+        name="invoice-detail",
+    ),
+]

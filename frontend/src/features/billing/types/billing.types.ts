@@ -1,0 +1,103 @@
+/**
+ * Types and interfaces for Billing & Payment Operations.
+ * Startup Capability 04 — Billing & Payment Operations (Phase 04A).
+ */
+
+export type PaymentMethodType = 'CHAPA' | 'TELEBIRR' | 'BANK_TRANSFER';
+
+export type PaymentTransactionStatus =
+  | 'PENDING'
+  | 'PROCESSING'
+  | 'SUCCESSFUL'
+  | 'FAILED'
+  | 'REJECTED'
+  | 'CANCELLED';
+
+export type PaymentType =
+  | 'SUBSCRIPTION_NEW'
+  | 'SUBSCRIPTION_RENEWAL'
+  | 'SUBSCRIPTION_UPGRADE';
+
+export type InvoiceStatus = 'PAID' | 'UNPAID' | 'VOID';
+
+export interface PaymentMethodConfig {
+  id: string;
+  code: string;
+  name: string;
+  method_type: PaymentMethodType;
+  method_type_display: string;
+  account_name: string;
+  account_number: string;
+  instructions: string;
+  is_active: boolean;
+  display_order: number;
+  metadata: Record<string, unknown>;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface PaymentTransaction {
+  id: string;
+  tx_ref: string;
+  plan_name: string;
+  plan_code: string;
+  billing_cycle: 'MONTHLY' | 'YEARLY';
+  payment_type: PaymentType;
+  payment_method_type: PaymentMethodType;
+  payment_method_name: string;
+  amount: string | number;
+  currency: string;
+  status: PaymentTransactionStatus;
+  status_display: string;
+  paid_at: string | null;
+  created_at: string;
+  invoice_number: string | null;
+}
+
+export interface PaymentTransactionDetail extends PaymentTransaction {
+  idempotency_key?: string | null;
+  organization?: string;
+  organization_name?: string;
+  organization_slug?: string;
+  gateway_reference: string;
+  failure_reason: string;
+  notes: string;
+  initiated_by_name: string | null;
+  verified_by_name: string | null;
+  verified_at: string | null;
+  metadata: Record<string, unknown>;
+  invoice?: Invoice | null;
+  updated_at?: string;
+}
+
+export interface Invoice {
+  id: string;
+  invoice_number: string;
+  tx_ref: string;
+  amount: string | number;
+  currency: string;
+  status: InvoiceStatus;
+  billing_cycle: 'MONTHLY' | 'YEARLY';
+  plan_name: string;
+  period_start: string | null;
+  period_end: string | null;
+  issued_at: string;
+  paid_at: string | null;
+  pdf_url: string;
+  metadata?: Record<string, unknown>;
+}
+
+export interface InitiatePaymentPayload {
+  plan_id: string;
+  billing_cycle: 'MONTHLY' | 'YEARLY';
+  payment_method_type: PaymentMethodType;
+  payment_method_config_id?: string | null;
+  idempotency_key?: string;
+}
+
+export interface PlatformPaymentTransaction extends PaymentTransaction {
+  organization_id: string;
+  organization_name: string;
+  organization_slug: string;
+  gateway_reference: string;
+}

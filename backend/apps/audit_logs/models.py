@@ -84,6 +84,12 @@ class AuditAction(models.TextChoices):
     SUBSCRIPTION_CANCELED = "subscription.canceled", "Subscription Canceled"
     SUBSCRIPTION_REACTIVATED = "subscription.reactivated", "Subscription Reactivated"
 
+    # ── Billing & Payments (Capability 04) ─────────────────────────────
+    PAYMENT_INITIATED = "billing.payment_initiated", "Payment Initiated"
+    PAYMENT_COMPLETED = "billing.payment_completed", "Payment Completed"
+    PAYMENT_FAILED = "billing.payment_failed", "Payment Failed"
+    PAYMENT_METHOD_CONFIG_UPDATED = "billing.payment_method_config_updated", "Payment Method Config Updated"
+
 
 class AuditLog(BaseModel):
     """

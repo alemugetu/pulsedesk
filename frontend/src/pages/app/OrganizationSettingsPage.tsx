@@ -15,6 +15,7 @@ import {
   OrganizationSettingsForm,
   SubscriptionEntitlementsCard,
 } from '../../features/organization-settings';
+import { BillingHistoryCard } from '../../features/billing';
 import { OrganizationBrandingSection } from '../../features/organization-settings/components/OrganizationBrandingSection';
 import { OrganizationBrand } from '../../features/organizations/components/OrganizationBrand';
 import { Loading } from '../../components/ui/Loading';
@@ -136,6 +137,11 @@ export function OrganizationSettingsPage() {
 
       {/* Subscription & Entitlements Section */}
       <SubscriptionEntitlementsCard
+        organizationId={currentOrganization.id}
+      />
+
+      {/* Billing & Payment History Section (Capability 04A) */}
+      <BillingHistoryCard
         organizationId={currentOrganization.id}
       />
 

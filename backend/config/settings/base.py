@@ -57,6 +57,7 @@ INSTALLED_APPS = [
     "settings.apps.SettingsConfig",
     "platform_admin.apps.PlatformAdminConfig",
     "subscriptions.apps.SubscriptionsConfig",
+    "billing.apps.BillingConfig",
 ]
 
 MIDDLEWARE = [

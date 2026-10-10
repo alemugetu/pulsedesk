@@ -1,0 +1,243 @@
+/**
+ * Payment Transaction Detail Modal.
+ * Startup Capability 04 — Phase 04A.
+ */
+
+import { AlertCircle, Calendar, CheckCircle2, Clock, Copy, CreditCard, FileText, Hash, ShieldAlert, X } from 'lucide-react';
+import { useState } from 'react';
+import { Badge } from '../../../components/ui/Badge';
+import { Button } from '../../../components/ui/Button';
+import { usePaymentTransactionDetail } from '../hooks/useBilling';
+import type { PaymentTransaction } from '../types/billing.types';
+
+interface PaymentDetailModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  transaction: PaymentTransaction | null;
+  organizationId: string;
+}
+
+export function PaymentDetailModal({
+  isOpen,
+  onClose,
+  transaction,
+  organizationId,
+}: PaymentDetailModalProps) {
+  const [copied, setCopied] = useState(false);
+
+  const { data: detail, isLoading } = usePaymentTransactionDetail(
+    transaction?.id || '',
+    organizationId
+  );
+
+  if (!isOpen || !transaction) return null;
+
+  const current = detail || transaction;
+
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case 'SUCCESSFUL':
+        return (
+          <Badge variant="success" className="flex items-center gap-1">
+            <CheckCircle2 className="w-3.5 h-3.5" />
+            Successful
+          </Badge>
+        );
+      case 'PROCESSING':
+        return (
+          <Badge variant="secondary" className="flex items-center gap-1">
+            <Clock className="w-3.5 h-3.5" />
+            Processing
+          </Badge>
+        );
+      case 'PENDING':
+        return (
+          <Badge variant="warning" className="flex items-center gap-1">
+            <Clock className="w-3.5 h-3.5" />
+            Pending
+          </Badge>
+        );
+      case 'FAILED':
+      case 'REJECTED':
+        return (
+          <Badge variant="error" className="flex items-center gap-1">
+            <ShieldAlert className="w-3.5 h-3.5" />
+            {status === 'REJECTED' ? 'Rejected' : 'Failed'}
+          </Badge>
+        );
+      case 'CANCELLED':
+        return (
+          <Badge variant="outline" className="flex items-center gap-1">
+            <X className="w-3.5 h-3.5" />
+            Cancelled
+          </Badge>
+        );
+      default:
+        return <Badge variant="secondary">{status}</Badge>;
+    }
+  };
+
+  const copyTxRef = () => {
+    if (current.tx_ref) {
+      navigator.clipboard.writeText(current.tx_ref);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80 backdrop-blur-sm animate-in fade-in duration-200">
+      <div
+        className="w-full max-w-lg bg-card border border-border rounded-xl shadow-2xl overflow-hidden flex flex-col"
+        role="dialog"
+        aria-labelledby="payment-detail-title"
+      >
+        {/* Modal Header */}
+        <div className="flex items-center justify-between p-5 border-b border-border bg-card">
+          <div className="flex items-center space-x-3">
+            <div className="p-2 rounded-lg bg-primary/10 text-primary">
+              <CreditCard className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 id="payment-detail-title" className="text-lg font-bold text-foreground">
+                Payment Transaction Details
+              </h3>
+              <p className="text-xs text-muted-foreground font-mono">
+                {current.tx_ref}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+            aria-label="Close"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Modal Content */}
+        <div className="p-5 space-y-4 max-h-[75vh] overflow-y-auto">
+          {/* Status & Amount Hero Banner */}
+          <div className="flex items-center justify-between p-4 rounded-lg bg-muted/40 border border-border">
+            <div>
+              <div className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                Total Amount
+              </div>
+              <div className="text-2xl font-extrabold text-foreground mt-0.5">
+                {Number(current.amount).toLocaleString()} {current.currency}
+              </div>
+            </div>
+            <div>{getStatusBadge(current.status)}</div>
+          </div>
+
+          {/* Key Attributes Grid */}
+          <div className="grid grid-cols-2 gap-3 text-sm">
+            <div className="p-3 rounded-lg border border-border/60 bg-card/60">
+              <span className="text-xs text-muted-foreground flex items-center gap-1.5 mb-1">
+                <Hash className="w-3.5 h-3.5" /> Plan Tier
+              </span>
+              <span className="font-semibold text-foreground">
+                {current.plan_name || 'Commercial Plan'}
+              </span>
+              <span className="text-xs text-muted-foreground ml-1">
+                ({current.billing_cycle?.toLowerCase()})
+              </span>
+            </div>
+
+            <div className="p-3 rounded-lg border border-border/60 bg-card/60">
+              <span className="text-xs text-muted-foreground flex items-center gap-1.5 mb-1">
+                <CreditCard className="w-3.5 h-3.5" /> Channel
+              </span>
+              <span className="font-semibold text-foreground">
+                {current.payment_method_name || current.payment_method_type}
+              </span>
+            </div>
+
+            <div className="p-3 rounded-lg border border-border/60 bg-card/60">
+              <span className="text-xs text-muted-foreground flex items-center gap-1.5 mb-1">
+                <Calendar className="w-3.5 h-3.5" /> Initiated
+              </span>
+              <span className="font-medium text-foreground">
+                {new Date(current.created_at).toLocaleString(undefined, {
+                  dateStyle: 'medium',
+                  timeStyle: 'short',
+                })}
+              </span>
+            </div>
+
+            <div className="p-3 rounded-lg border border-border/60 bg-card/60">
+              <span className="text-xs text-muted-foreground flex items-center gap-1.5 mb-1">
+                <FileText className="w-3.5 h-3.5" /> Invoice
+              </span>
+              <span className="font-medium text-foreground font-mono">
+                {current.invoice_number || 'Pending Settlement'}
+              </span>
+            </div>
+          </div>
+
+          {/* Transaction Reference Box */}
+          <div className="p-3 rounded-lg border border-border bg-muted/20 flex items-center justify-between">
+            <div>
+              <div className="text-xs text-muted-foreground">Reference Number</div>
+              <div className="text-sm font-mono font-medium text-foreground">
+                {current.tx_ref}
+              </div>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={copyTxRef}
+              className="h-8 text-xs gap-1"
+            >
+              <Copy className="w-3.5 h-3.5" />
+              {copied ? 'Copied' : 'Copy'}
+            </Button>
+          </div>
+
+          {/* Failure reason if failed */}
+          {Boolean(detail?.failure_reason) && (
+            <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400 text-sm flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <div>
+                <span className="font-semibold">Payment Error:</span>{' '}
+                {detail?.failure_reason}
+              </div>
+            </div>
+          )}
+
+          {/* Verification / Settled details */}
+          {current.paid_at && (
+            <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-sm flex items-start gap-2">
+              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+              <div>
+                <span className="font-semibold">Settled & Verified:</span>{' '}
+                {new Date(current.paid_at).toLocaleString()}
+                {Boolean(detail?.verified_by_name) && (
+                  <span className="block text-xs mt-0.5 text-muted-foreground">
+                    Verified by: {detail?.verified_by_name}
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Loading indicator if loading full details */}
+          {isLoading && (
+            <div className="text-xs text-center text-muted-foreground py-1">
+              Refreshing transaction details...
+            </div>
+          )}
+        </div>
+
+        {/* Modal Footer */}
+        <div className="flex justify-end p-4 border-t border-border bg-muted/10">
+          <Button variant="outline" onClick={onClose}>
+            Close
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}

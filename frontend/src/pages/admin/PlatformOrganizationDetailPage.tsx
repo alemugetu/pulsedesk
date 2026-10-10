@@ -43,6 +43,7 @@ import {
 } from '../../features/platform/hooks/usePlatformPlans';
 import type { OrganizationStatus } from '../../features/platform/types/platform';
 import type { AssignPlanPayload } from '../../features/platform/types/subscriptions';
+import { PlatformBillingLedgerCard } from '../../features/billing';
 
 export function PlatformOrganizationDetailPage() {
   const { organizationId } = useParams<{ organizationId: string }>();
@@ -514,6 +515,12 @@ export function PlatformOrganizationDetailPage() {
             )}
           </CardContent>
         </Card>
+
+        {/* Platform Billing & Payment Ledger (Capability 04 - Phase 04A) */}
+        <PlatformBillingLedgerCard
+          organizationId={org.id}
+          organizationName={org.name}
+        />
 
         {/* Recent Audit Activity Timeline */}
         <Card className="bg-card border-border shadow-sm">

@@ -1,0 +1,224 @@
+/**
+ * React Query hooks for Tenant Billing and Platform Billing administration.
+ * Startup Capability 04 — Phase 04A.
+ */
+
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import * as orgContextModule from '../../organizations/context/organizationContextDef';
+import {
+  type BillingHistoryParams,
+  getBillingHistory,
+  getInvoices,
+  getPaymentMethods,
+  getPaymentTransactionDetail,
+  initiatePayment,
+} from '../api/billingApi';
+import {
+  type PlatformBillingParams,
+  createPlatformPaymentMethod,
+  getPlatformPaymentMethods,
+  getPlatformTransactionDetail,
+  getPlatformTransactions,
+  updatePlatformPaymentMethod,
+} from '../api/platformBillingApi';
+import type {
+  InitiatePaymentPayload,
+  PaymentMethodConfig,
+} from '../types/billing.types';
+
+export const billingKeys = {
+  all: ['billing'] as const,
+  history: (orgId: string, params?: BillingHistoryParams) =>
+    [...billingKeys.all, 'history', orgId, params] as const,
+  transaction: (orgId: string, txId: string) =>
+    [...billingKeys.all, 'transaction', orgId, txId] as const,
+  paymentMethods: (orgId: string) =>
+    [...billingKeys.all, 'payment-methods', orgId] as const,
+  invoices: (orgId: string) =>
+    [...billingKeys.all, 'invoices', orgId] as const,
+  platformTransactions: (params?: PlatformBillingParams) =>
+    [...billingKeys.all, 'platform-transactions', params] as const,
+  platformTransaction: (txId: string) =>
+    [...billingKeys.all, 'platform-transaction', txId] as const,
+  platformMethods: () =>
+    [...billingKeys.all, 'platform-methods'] as const,
+};
+
+function resolveOrgId(explicitOrgId?: string): string | undefined {
+  if (explicitOrgId) return explicitOrgId;
+  if (typeof orgContextModule.useOptionalOrganizationContext === 'function') {
+    return orgContextModule.useOptionalOrganizationContext()?.currentOrganization?.id;
+  }
+  if (typeof orgContextModule.useOrganizationContext === 'function') {
+    try {
+      return orgContextModule.useOrganizationContext()?.currentOrganization?.id;
+    } catch {
+      return undefined;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Tenant hook for querying organization billing history.
+ */
+export function useBillingHistory(
+  explicitOrgId?: string,
+  params?: BillingHistoryParams
+) {
+  const orgId = resolveOrgId(explicitOrgId);
+
+  return useQuery({
+    queryKey: orgId ? billingKeys.history(orgId, params) : ['billing', 'history', 'none'],
+    queryFn: () => {
+      if (!orgId) throw new Error('No organization ID provided');
+      return getBillingHistory(orgId, params);
+    },
+    enabled: Boolean(orgId),
+    staleTime: 30 * 1000,
+  });
+}
+
+/**
+ * Tenant hook for querying single transaction details.
+ */
+export function usePaymentTransactionDetail(
+  txId: string,
+  explicitOrgId?: string
+) {
+  const orgId = resolveOrgId(explicitOrgId);
+
+  return useQuery({
+    queryKey: orgId && txId ? billingKeys.transaction(orgId, txId) : ['billing', 'transaction', 'none'],
+    queryFn: () => {
+      if (!orgId) throw new Error('No organization ID provided');
+      return getPaymentTransactionDetail(orgId, txId);
+    },
+    enabled: Boolean(orgId && txId),
+    staleTime: 30 * 1000,
+  });
+}
+
+/**
+ * Tenant hook for available checkout payment methods (active Ethiopian banks & gateways).
+ */
+export function usePaymentMethods(explicitOrgId?: string) {
+  const orgId = resolveOrgId(explicitOrgId);
+
+  return useQuery({
+    queryKey: orgId ? billingKeys.paymentMethods(orgId) : ['billing', 'payment-methods', 'none'],
+    queryFn: () => {
+      if (!orgId) throw new Error('No organization ID provided');
+      return getPaymentMethods(orgId);
+    },
+    enabled: Boolean(orgId),
+    staleTime: 60 * 1000,
+  });
+}
+
+/**
+ * Tenant hook for querying invoices and formal receipts.
+ */
+export function useInvoices(explicitOrgId?: string) {
+  const orgId = resolveOrgId(explicitOrgId);
+
+  return useQuery({
+    queryKey: orgId ? billingKeys.invoices(orgId) : ['billing', 'invoices', 'none'],
+    queryFn: () => {
+      if (!orgId) throw new Error('No organization ID provided');
+      return getInvoices(orgId);
+    },
+    enabled: Boolean(orgId),
+    staleTime: 60 * 1000,
+  });
+}
+
+/**
+ * Tenant mutation to initiate checkout payment transaction.
+ */
+export function useInitiatePayment(explicitOrgId?: string) {
+  const queryClient = useQueryClient();
+  const orgId = resolveOrgId(explicitOrgId);
+
+  return useMutation({
+    mutationFn: (payload: InitiatePaymentPayload) => {
+      if (!orgId) throw new Error('No organization ID provided');
+      return initiatePayment(orgId, payload);
+    },
+    onSuccess: () => {
+      if (orgId) {
+        queryClient.invalidateQueries({ queryKey: ['billing', 'history', orgId] });
+      }
+    },
+  });
+}
+
+/**
+ * Platform staff hook to query cross-tenant billing transactions.
+ */
+export function usePlatformTransactions(params?: PlatformBillingParams) {
+  return useQuery({
+    queryKey: billingKeys.platformTransactions(params),
+    queryFn: () => getPlatformTransactions(params),
+    staleTime: 30 * 1000,
+  });
+}
+
+/**
+ * Platform staff hook to query single transaction.
+ */
+export function usePlatformTransactionDetail(txId: string) {
+  return useQuery({
+    queryKey: billingKeys.platformTransaction(txId),
+    queryFn: () => getPlatformTransactionDetail(txId),
+    enabled: Boolean(txId),
+    staleTime: 30 * 1000,
+  });
+}
+
+/**
+ * Platform staff hook to query all payment method configs.
+ */
+export function usePlatformPaymentMethods() {
+  return useQuery({
+    queryKey: billingKeys.platformMethods(),
+    queryFn: () => getPlatformPaymentMethods(),
+    staleTime: 60 * 1000,
+  });
+}
+
+/**
+ * Platform staff mutation to update or toggle a payment method.
+ */
+export function useUpdatePlatformPaymentMethod() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      configId,
+      data,
+    }: {
+      configId: string;
+      data: Partial<PaymentMethodConfig>;
+    }) => updatePlatformPaymentMethod(configId, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: billingKeys.platformMethods() });
+      queryClient.invalidateQueries({ queryKey: ['billing', 'payment-methods'] });
+    },
+  });
+}
+
+/**
+ * Platform staff mutation to create a new payment method.
+ */
+export function useCreatePlatformPaymentMethod() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: Partial<PaymentMethodConfig>) =>
+      createPlatformPaymentMethod(payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: billingKeys.platformMethods() });
+    },
+  });
+}
