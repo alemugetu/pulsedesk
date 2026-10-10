@@ -9,9 +9,11 @@ import type {
   ChapaInitializeResponse,
   InitiatePaymentPayload,
   Invoice,
+  ManualPaymentInitiatePayload,
   PaymentMethodConfig,
   PaymentTransaction,
   PaymentTransactionDetail,
+  ReceiptUploadPayload,
 } from '../types/billing.types';
 
 export interface BillingHistoryParams {
@@ -130,4 +132,68 @@ export async function verifyChapaPayment(
     `/api/v1/organizations/${organizationId}/billing/chapa/verify/`,
     { tx_ref: txRef }
   );
+}
+
+/**
+ * Initiate a manual payment (Ethiopian bank transfer or Telebirr) with optional receipt slip.
+ * POST /api/v1/organizations/<organization_id>/billing/manual/initiate/
+ */
+export async function initiateManualPayment(
+  organizationId: string,
+  payload: ManualPaymentInitiatePayload
+): Promise<PaymentTransactionDetail> {
+  const formData = new FormData();
+  formData.append('plan_id', payload.plan_id);
+  formData.append('billing_cycle', payload.billing_cycle);
+  formData.append('payment_method_config_id', payload.payment_method_config_id);
+  if (payload.bank_reference) formData.append('bank_reference', payload.bank_reference);
+  if (payload.notes) formData.append('notes', payload.notes);
+  if (payload.idempotency_key) formData.append('idempotency_key', payload.idempotency_key);
+  if (payload.receipt_file) formData.append('receipt_file', payload.receipt_file);
+
+  return api.post<PaymentTransactionDetail>(
+    `/api/v1/organizations/${organizationId}/billing/manual/initiate/`,
+    formData,
+    {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    }
+  );
+}
+
+/**
+ * Upload or update proof-of-payment receipt slip for a pending payment transaction.
+ * POST /api/v1/organizations/<organization_id>/billing/transactions/<tx_id>/receipt/
+ */
+export async function uploadPaymentReceipt(
+  organizationId: string,
+  transactionId: string,
+  payload: ReceiptUploadPayload
+): Promise<PaymentTransactionDetail> {
+  const formData = new FormData();
+  formData.append('receipt_file', payload.receipt_file);
+  if (payload.bank_reference) formData.append('bank_reference', payload.bank_reference);
+  if (payload.notes) formData.append('notes', payload.notes);
+
+  return api.post<PaymentTransactionDetail>(
+    `/api/v1/organizations/${organizationId}/billing/transactions/${transactionId}/receipt/`,
+    formData,
+    {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    }
+  );
+}
+
+/**
+ * Get the relative URL to stream/download an attached transaction receipt slip.
+ * GET /api/v1/organizations/<organization_id>/billing/transactions/<tx_id>/receipt/
+ */
+export function getReceiptDownloadUrl(
+  organizationId: string,
+  transactionId: string
+): string {
+  return `/api/v1/organizations/${organizationId}/billing/transactions/${transactionId}/receipt/`;
 }

@@ -9,6 +9,7 @@ import logging
 import uuid
 
 from billing.chapa import ChapaAPIError, ChapaService
+from billing.manual_payment import ManualPaymentService
 from billing.models import (
     Invoice,
     PaymentMethodType,
@@ -20,19 +21,24 @@ from billing.serializers import (
     ChapaVerifySerializer,
     InitiatePaymentSerializer,
     InvoiceSerializer,
+    ManualPaymentInitiateSerializer,
     PaymentMethodConfigAdminSerializer,
     PaymentMethodConfigSerializer,
     PaymentTransactionDetailSerializer,
     PaymentTransactionSerializer,
     PlatformPaymentTransactionSerializer,
+    ReceiptUploadSerializer,
 )
 from billing.services import BillingService, PaymentMethodConfigService
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.http import FileResponse
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
+from organizations.models import Organization
 from organizations.permissions import IsOrganizationMember
 from platform_admin.permissions import IsPlatformStaff
 from rest_framework import status
-from rest_framework.exceptions import NotFound, ValidationError
+from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -325,6 +331,180 @@ class OrganizationChapaVerifyView(APIView):
             raise ValidationError(detail=msg)
 
         out_serializer = PaymentTransactionDetailSerializer(verified_tx)
+        return Response(out_serializer.data, status=status.HTTP_200_OK)
+
+
+# ============================================================================
+# Manual Payment & Receipt Views (Phase 04C)
+# ============================================================================
+
+
+@extend_schema(
+    tags=["Organization Billing"],
+    summary="Initiate manual payment (Bank Transfer or Telebirr)",
+    description="Initiate an offline or manual payment with bank deposit reference and optional receipt slip attachment.",
+)
+class OrganizationManualPaymentInitiateView(APIView):
+    """Initiates a manual bank transfer or Telebirr payment transaction in PENDING status."""
+
+    permission_classes = (IsAuthenticated, IsOrganizationMember)
+    parser_classes = (MultiPartParser, FormParser, JSONParser)
+
+    @extend_schema(
+        operation_id="organization_billing_manual_initiate",
+        request=ManualPaymentInitiateSerializer,
+        responses={
+            201: OpenApiResponse(
+                response=PaymentTransactionDetailSerializer,
+                description="Manual payment transaction initiated in PENDING status.",
+            ),
+            400: OpenApiResponse(description="Validation error in payload or file."),
+            401: OpenApiResponse(description="Unauthenticated request."),
+            403: OpenApiResponse(description="Access restricted."),
+        },
+    )
+    def post(self, request, organization_id: uuid.UUID):
+        org = request.organization
+        serializer = ManualPaymentInitiateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        plan = serializer.validated_data["plan_id"]
+        billing_cycle = serializer.validated_data["billing_cycle"]
+        config = serializer.validated_data["payment_method_config_id"]
+        bank_reference = serializer.validated_data.get("bank_reference", "")
+        notes = serializer.validated_data.get("notes", "")
+        idempotency_key = serializer.validated_data.get("idempotency_key") or None
+        receipt_file = request.FILES.get("receipt_file") or serializer.validated_data.get("receipt_file")
+
+        try:
+            tx = ManualPaymentService.initiate_manual_payment(
+                organization=org,
+                plan=plan,
+                payment_method_config_id=str(config.id),
+                billing_cycle=billing_cycle,
+                bank_reference=bank_reference,
+                notes=notes,
+                receipt_file=receipt_file,
+                idempotency_key=idempotency_key,
+                initiated_by=request.user,
+                request=request,
+            )
+        except DjangoValidationError as exc:
+            msg = getattr(exc, "message", str(exc))
+            raise ValidationError(detail=msg)
+
+        out_serializer = PaymentTransactionDetailSerializer(tx)
+        return Response(out_serializer.data, status=status.HTTP_201_CREATED)
+
+
+@extend_schema(
+    tags=["Organization Billing"],
+    summary="Upload, update, or download transaction receipt slip",
+    description="Attach an image or PDF proof-of-payment receipt slip to an existing PENDING payment transaction, or securely download the receipt file.",
+)
+class OrganizationReceiptView(APIView):
+    """Upload or download receipt slip for a payment transaction."""
+
+    permission_classes = (IsAuthenticated,)
+    parser_classes = (MultiPartParser, FormParser)
+
+    @extend_schema(
+        operation_id="organization_billing_receipt_download",
+        summary="Download or view receipt slip",
+        responses={
+            200: OpenApiResponse(description="Binary file stream of the receipt."),
+            403: OpenApiResponse(description="Permission denied."),
+            404: OpenApiResponse(description="Transaction or receipt not found."),
+        },
+    )
+    def get(self, request, organization_id: uuid.UUID, transaction_id: str):
+        is_staff = getattr(request.user, "is_staff", False) or getattr(request.user, "is_platform_admin", False)
+
+        try:
+            org_instance = Organization.objects.get(id=organization_id)
+        except Organization.DoesNotExist:
+            raise NotFound("Organization not found.")
+
+        if not is_staff:
+            from organizations.selectors import user_has_active_membership
+            if not user_has_active_membership(request.user, org_instance):
+                raise PermissionDenied("You do not have access to this organization's billing documents.")
+
+        try:
+            tx = PaymentTransaction.objects.get(
+                id=transaction_id,
+                organization=org_instance,
+            )
+        except (PaymentTransaction.DoesNotExist, ValueError):
+            raise NotFound("Payment transaction not found.")
+
+        if not tx.receipt_file:
+            raise NotFound("No proof-of-payment receipt attached to this transaction.")
+
+        try:
+            file_handle = tx.receipt_file.open("rb")
+        except (OSError, ValueError):
+            raise NotFound("Receipt file could not be read from storage.")
+
+        filename = tx.receipt_original_name or f"receipt_{tx.tx_ref}"
+        content_type = tx.receipt_content_type or "application/octet-stream"
+
+        response = FileResponse(file_handle, content_type=content_type)
+        response["Content-Disposition"] = f'inline; filename="{filename}"'
+        return response
+
+    @extend_schema(
+        operation_id="organization_billing_receipt_upload",
+        summary="Upload or update receipt slip",
+        request=ReceiptUploadSerializer,
+        responses={
+            200: OpenApiResponse(
+                response=PaymentTransactionDetailSerializer,
+                description="Receipt slip attached successfully.",
+            ),
+            400: OpenApiResponse(description="Validation error or invalid file."),
+            403: OpenApiResponse(description="Permission denied."),
+            404: OpenApiResponse(description="Transaction not found."),
+        },
+    )
+    def post(self, request, organization_id: uuid.UUID, transaction_id: str):
+        is_staff = getattr(request.user, "is_staff", False) or getattr(request.user, "is_platform_admin", False)
+
+        try:
+            org = Organization.objects.get(id=organization_id)
+        except Organization.DoesNotExist:
+            raise NotFound("Organization not found.")
+
+        if not is_staff:
+            from organizations.selectors import user_has_active_membership
+            if not user_has_active_membership(request.user, org):
+                raise PermissionDenied("You do not have access to this organization's billing documents.")
+
+        serializer = ReceiptUploadSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        receipt_file = request.FILES.get("receipt_file") or serializer.validated_data.get("receipt_file")
+        bank_reference = serializer.validated_data.get("bank_reference")
+        notes = serializer.validated_data.get("notes")
+
+        if not receipt_file:
+            raise ValidationError(detail={"receipt_file": "Receipt file is required."})
+
+        try:
+            tx = ManualPaymentService.attach_receipt(
+                organization=org,
+                transaction_id=transaction_id,
+                receipt_file=receipt_file,
+                bank_reference=bank_reference,
+                notes=notes,
+                actor=request.user,
+                request=request,
+            )
+        except DjangoValidationError as exc:
+            msg = getattr(exc, "message", str(exc))
+            raise ValidationError(detail=msg)
+
+        out_serializer = PaymentTransactionDetailSerializer(tx)
         return Response(out_serializer.data, status=status.HTTP_200_OK)
 
 

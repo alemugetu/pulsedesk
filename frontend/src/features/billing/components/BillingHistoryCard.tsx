@@ -14,6 +14,7 @@ import {
   Receipt,
   Search,
   ShieldAlert,
+  Upload,
   X,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -26,8 +27,10 @@ import { useBillingHistory } from '../hooks/useBilling';
 import type { PaymentTransaction, PaymentTransactionStatus } from '../types/billing.types';
 import { useTenantSubscription } from '../../subscriptions';
 import { ChapaCheckoutModal } from './ChapaCheckoutModal';
+import { ManualPaymentModal } from './ManualPaymentModal';
 import { PaymentDetailModal } from './PaymentDetailModal';
 import { PaymentMethodsModal } from './PaymentMethodsModal';
+import { ReceiptUploadModal } from './ReceiptUploadModal';
 
 interface BillingHistoryCardProps {
   organizationId: string;
@@ -40,6 +43,10 @@ export function BillingHistoryCard({ organizationId }: BillingHistoryCardProps) 
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [isMethodsOpen, setIsMethodsOpen] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+  const [isManualModalOpen, setIsManualModalOpen] = useState(false);
+  const [isReceiptModalOpen, setIsReceiptModalOpen] = useState(false);
+  const [selectedReceiptTx, setSelectedReceiptTx] = useState<PaymentTransaction | null>(null);
+  const [selectedMethodId, setSelectedMethodId] = useState<string | undefined>(undefined);
 
   const { entitlements } = useTenantSubscription(organizationId);
 
@@ -135,14 +142,27 @@ export function BillingHistoryCard({ organizationId }: BillingHistoryCardProps) 
 
             <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
               {entitlements?.plan && Number(entitlements.plan.price_monthly) > 0 && (
-                <Button
-                  size="sm"
-                  onClick={() => setIsCheckoutOpen(true)}
-                  className="gap-1.5 text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-medium"
-                >
-                  <CreditCard className="w-3.5 h-3.5" />
-                  Pay with Chapa
-                </Button>
+                <>
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      setSelectedMethodId(undefined);
+                      setIsManualModalOpen(true);
+                    }}
+                    className="gap-1.5 text-xs bg-primary hover:bg-primary/90 text-primary-foreground font-medium"
+                  >
+                    <Building2 className="w-3.5 h-3.5" />
+                    Bank Transfer / Telebirr
+                  </Button>
+                  <Button
+                    size="sm"
+                    onClick={() => setIsCheckoutOpen(true)}
+                    className="gap-1.5 text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-medium"
+                  >
+                    <CreditCard className="w-3.5 h-3.5" />
+                    Pay with Chapa
+                  </Button>
+                </>
               )}
               <Button
                 variant="outline"
@@ -268,16 +288,33 @@ export function BillingHistoryCard({ organizationId }: BillingHistoryCardProps) 
                         })}
                       </td>
                       <td className="py-3 px-4 text-right whitespace-nowrap">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleOpenDetail(tx)}
-                          className="h-7 px-2 text-xs gap-1 text-muted-foreground hover:text-foreground"
-                          title="View details"
-                        >
-                          <Eye className="w-3.5 h-3.5" />
-                          View
-                        </Button>
+                        <div className="flex items-center justify-end gap-1">
+                          {tx.status === 'PENDING' && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => {
+                                setSelectedReceiptTx(tx);
+                                setIsReceiptModalOpen(true);
+                              }}
+                              className="h-7 px-2 text-xs gap-1 text-amber-600 dark:text-amber-400 hover:text-amber-700"
+                              title={tx.receipt_url ? 'Replace receipt slip' : 'Upload receipt slip'}
+                            >
+                              <Upload className="w-3.5 h-3.5" />
+                              {tx.receipt_url ? 'Slip' : 'Upload Slip'}
+                            </Button>
+                          )}
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleOpenDetail(tx)}
+                            className="h-7 px-2 text-xs gap-1 text-muted-foreground hover:text-foreground"
+                            title="View details"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            View
+                          </Button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -294,6 +331,10 @@ export function BillingHistoryCard({ organizationId }: BillingHistoryCardProps) 
         onClose={() => setIsDetailOpen(false)}
         transaction={selectedTx}
         organizationId={organizationId}
+        onOpenReceiptUpload={(tx) => {
+          setSelectedReceiptTx(tx);
+          setIsReceiptModalOpen(true);
+        }}
       />
 
       {/* Payment Methods & Instructions Modal */}
@@ -301,6 +342,32 @@ export function BillingHistoryCard({ organizationId }: BillingHistoryCardProps) 
         isOpen={isMethodsOpen}
         onClose={() => setIsMethodsOpen(false)}
         organizationId={organizationId}
+        onSelectMethod={(method) => {
+          setSelectedMethodId(method.id);
+          setIsManualModalOpen(true);
+        }}
+      />
+
+      {/* Manual Bank Transfer / Telebirr Modal */}
+      {entitlements?.plan && (
+        <ManualPaymentModal
+          isOpen={isManualModalOpen}
+          onClose={() => setIsManualModalOpen(false)}
+          organizationId={organizationId}
+          plan={entitlements.plan}
+          initialMethodId={selectedMethodId}
+        />
+      )}
+
+      {/* Receipt Slip Upload Modal */}
+      <ReceiptUploadModal
+        isOpen={isReceiptModalOpen}
+        onClose={() => {
+          setIsReceiptModalOpen(false);
+          setSelectedReceiptTx(null);
+        }}
+        organizationId={organizationId}
+        transaction={selectedReceiptTx}
       />
 
       {/* Chapa Online Checkout Modal */}

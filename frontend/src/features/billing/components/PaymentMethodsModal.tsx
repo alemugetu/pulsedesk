@@ -4,7 +4,7 @@
  * Displays dynamically platform-administered Ethiopian bank accounts and instructions.
  */
 
-import { Building2, Check, Copy, CreditCard, Info, PhoneCall, X } from 'lucide-react';
+import { ArrowRight, Building2, Check, Copy, CreditCard, Info, PhoneCall, X } from 'lucide-react';
 import { useState } from 'react';
 import { Badge } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
@@ -15,12 +15,14 @@ interface PaymentMethodsModalProps {
   isOpen: boolean;
   onClose: () => void;
   organizationId: string;
+  onSelectMethod?: (method: PaymentMethodConfig) => void;
 }
 
 export function PaymentMethodsModal({
   isOpen,
   onClose,
   organizationId,
+  onSelectMethod,
 }: PaymentMethodsModalProps) {
   const { data: methods = [], isLoading } = usePaymentMethods(organizationId);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -167,6 +169,28 @@ export function PaymentMethodsModal({
                       {method.instructions}
                     </div>
                   )}
+
+                  {/* Direct Pay Action */}
+                  {onSelectMethod &&
+                    (method.method_type === 'BANK_TRANSFER' ||
+                      method.method_type === 'TELEBIRR') && (
+                      <div className="pt-1 flex justify-end">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            onClose();
+                            onSelectMethod(method);
+                          }}
+                          className="text-xs h-7 gap-1 border-primary/30 hover:bg-primary/10"
+                        >
+                          {method.method_type === 'TELEBIRR'
+                            ? 'Pay via Telebirr'
+                            : 'Pay via this Bank'}
+                          <ArrowRight className="w-3 h-3 text-primary" />
+                        </Button>
+                      </div>
+                    )}
                 </div>
               ))}
             </div>

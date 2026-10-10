@@ -10,6 +10,8 @@ Establishes:
 
 from __future__ import annotations
 
+import os
+import uuid
 from typing import ClassVar
 
 from common.models import BaseModel
@@ -115,6 +117,16 @@ class PaymentMethodConfig(BaseModel):
     def __str__(self) -> str:
         status_str = "Active" if self.is_active else "Inactive"
         return f"{self.name} ({self.get_method_type_display()}) [{status_str}]"
+
+
+def _receipt_upload_to(instance: PaymentTransaction, filename: str) -> str:
+    """
+    Compute storage-relative path for manual payment receipt slips.
+    Structure: billing/receipts/<organization_id>/<transaction_id>/<uuid4><ext>
+    """
+    ext = os.path.splitext(filename)[1].lower()
+    safe_name = f"{uuid.uuid4().hex}{ext}"
+    return f"billing/receipts/{instance.organization_id}/{instance.id}/{safe_name}"
 
 
 class PaymentTransaction(BaseModel):
@@ -237,6 +249,42 @@ class PaymentTransaction(BaseModel):
         blank=True,
         help_text="Timestamp when verification occurred.",
     )
+    bank_reference = models.CharField(
+        max_length=150,
+        blank=True,
+        default="",
+        db_index=True,
+        help_text="Bank transfer, deposit slip, or Telebirr reference provided by customer.",
+    )
+    receipt_file = models.FileField(
+        upload_to=_receipt_upload_to,
+        max_length=500,
+        null=True,
+        blank=True,
+        help_text="Uploaded deposit slip or transfer screenshot.",
+    )
+    receipt_original_name = models.CharField(
+        max_length=255,
+        blank=True,
+        default="",
+        help_text="Original filename of the uploaded receipt.",
+    )
+    receipt_content_type = models.CharField(
+        max_length=100,
+        blank=True,
+        default="",
+        help_text="MIME type of the uploaded receipt.",
+    )
+    receipt_size = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+        help_text="Size of the uploaded receipt file in bytes.",
+    )
+    receipt_uploaded_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        help_text="Timestamp when the receipt file was uploaded.",
+    )
     notes = models.TextField(
         blank=True,
         default="",
@@ -259,10 +307,18 @@ class PaymentTransaction(BaseModel):
             models.Index(fields=["tx_ref"]),
             models.Index(fields=["payment_method_type"]),
             models.Index(fields=["created_at"]),
+            models.Index(fields=["bank_reference"]),
         ]
 
     def __str__(self) -> str:
         return f"{self.tx_ref} ({self.organization.name}) - {self.amount} {self.currency} [{self.status}]"
+
+    @property
+    def receipt_url(self) -> str | None:
+        """Relative or absolute URL to download/view the receipt file."""
+        if self.receipt_file and hasattr(self.receipt_file, "url"):
+            return self.receipt_file.url
+        return None
 
     @property
     def is_settled(self) -> bool:

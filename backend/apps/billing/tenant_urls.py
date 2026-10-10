@@ -47,4 +47,15 @@ urlpatterns = [
         views.OrganizationChapaVerifyView.as_view(),
         name="chapa-verify",
     ),
+    # Manual Payment & Receipts (Phase 04C)
+    path(
+        "manual/initiate/",
+        views.OrganizationManualPaymentInitiateView.as_view(),
+        name="manual-initiate",
+    ),
+    path(
+        "transactions/<str:transaction_id>/receipt/",
+        views.OrganizationReceiptView.as_view(),
+        name="transaction-receipt",
+    ),
 ]

@@ -49,6 +49,10 @@ export interface PaymentTransaction {
   currency: string;
   status: PaymentTransactionStatus;
   status_display: string;
+  bank_reference?: string;
+  receipt_url?: string | null;
+  receipt_original_name?: string;
+  receipt_uploaded_at?: string | null;
   paid_at: string | null;
   created_at: string;
   invoice_number: string | null;
@@ -62,6 +66,8 @@ export interface PaymentTransactionDetail extends PaymentTransaction {
   gateway_reference: string;
   failure_reason: string;
   notes: string;
+  receipt_content_type?: string;
+  receipt_size?: number | null;
   initiated_by_name: string | null;
   verified_by_name: string | null;
   verified_at: string | null;
@@ -117,5 +123,21 @@ export interface ChapaInitializeResponse {
 
 export interface ChapaVerifyPayload {
   tx_ref: string;
+}
+
+export interface ManualPaymentInitiatePayload {
+  plan_id: string;
+  billing_cycle: 'MONTHLY' | 'YEARLY';
+  payment_method_config_id: string;
+  bank_reference?: string;
+  notes?: string;
+  idempotency_key?: string;
+  receipt_file?: File | null;
+}
+
+export interface ReceiptUploadPayload {
+  receipt_file: File;
+  bank_reference?: string;
+  notes?: string;
 }
 

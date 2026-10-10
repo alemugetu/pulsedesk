@@ -134,6 +134,10 @@ class PaymentTransactionSerializer(serializers.ModelSerializer):
             "currency",
             "status",
             "status_display",
+            "bank_reference",
+            "receipt_url",
+            "receipt_original_name",
+            "receipt_uploaded_at",
             "paid_at",
             "created_at",
             "invoice_number",
@@ -180,6 +184,12 @@ class PaymentTransactionDetailSerializer(serializers.ModelSerializer):
             "currency",
             "status",
             "gateway_reference",
+            "bank_reference",
+            "receipt_url",
+            "receipt_original_name",
+            "receipt_content_type",
+            "receipt_size",
+            "receipt_uploaded_at",
             "failure_reason",
             "notes",
             "paid_at",
@@ -300,4 +310,63 @@ class ChapaVerifySerializer(serializers.Serializer):
     """Request payload to verify Chapa transaction server-side."""
 
     tx_ref = serializers.CharField(max_length=100, required=True)
+
+
+class ManualPaymentInitiateSerializer(serializers.Serializer):
+    """Request payload to initiate a manual Ethiopian bank transfer or Telebirr payment."""
+
+    plan_id = serializers.UUIDField(required=True)
+    billing_cycle = serializers.ChoiceField(
+        choices=BillingCycle.choices, default=BillingCycle.MONTHLY
+    )
+    payment_method_config_id = serializers.UUIDField(required=True)
+    bank_reference = serializers.CharField(
+        max_length=150, required=False, allow_blank=True, default=""
+    )
+    notes = serializers.CharField(
+        max_length=500, required=False, allow_blank=True, default=""
+    )
+    idempotency_key = serializers.CharField(
+        max_length=100, required=False, allow_blank=True, default=""
+    )
+    receipt_file = serializers.FileField(required=False, allow_null=True)
+
+    def validate_plan_id(self, value: uuid.UUID) -> Plan:
+        try:
+            plan = Plan.objects.get(id=value)
+        except Plan.DoesNotExist:
+            raise serializers.ValidationError("Selected subscription plan does not exist.")
+        if plan.status != "ACTIVE":
+            raise serializers.ValidationError(
+                f"Selected plan '{plan.name}' is not currently active for purchase."
+            )
+        return plan
+
+    def validate_payment_method_config_id(self, value: uuid.UUID) -> PaymentMethodConfig:
+        try:
+            config = PaymentMethodConfig.objects.get(id=value, is_active=True)
+        except PaymentMethodConfig.DoesNotExist:
+            raise serializers.ValidationError(
+                "Selected payment method is inactive or does not exist."
+            )
+        if config.method_type not in {
+            PaymentMethodType.BANK_TRANSFER,
+            PaymentMethodType.TELEBIRR,
+        }:
+            raise serializers.ValidationError(
+                f"Payment method '{config.name}' is not a manual bank transfer or Telebirr channel."
+            )
+        return config
+
+
+class ReceiptUploadSerializer(serializers.Serializer):
+    """Request payload for attaching or replacing proof-of-payment receipt slip."""
+
+    receipt_file = serializers.FileField(required=True)
+    bank_reference = serializers.CharField(
+        max_length=150, required=False, allow_blank=True, default=""
+    )
+    notes = serializers.CharField(
+        max_length=500, required=False, allow_blank=True, default=""
+    )
 

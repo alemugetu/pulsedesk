@@ -11,8 +11,10 @@ import {
   getInvoices,
   getPaymentMethods,
   getPaymentTransactionDetail,
+  initiateManualPayment,
   initiatePayment,
   initializeChapaPayment,
+  uploadPaymentReceipt,
   verifyChapaPayment,
 } from '../api/billingApi';
 import {
@@ -26,7 +28,9 @@ import {
 import type {
   ChapaInitializePayload,
   InitiatePaymentPayload,
+  ManualPaymentInitiatePayload,
   PaymentMethodConfig,
+  ReceiptUploadPayload,
 } from '../types/billing.types';
 
 export const billingKeys = {
@@ -193,6 +197,55 @@ export function useVerifyChapaPayment(explicitOrgId?: string) {
         queryClient.invalidateQueries({ queryKey: ['billing', 'history', orgId] });
         queryClient.invalidateQueries({ queryKey: ['tenant-subscription', orgId] });
         queryClient.invalidateQueries({ queryKey: ['organizations', orgId] });
+      }
+    },
+  });
+}
+
+/**
+ * Tenant mutation to initiate manual bank transfer or Telebirr payment with receipt slip.
+ */
+export function useInitiateManualPayment(explicitOrgId?: string) {
+  const queryClient = useQueryClient();
+  const orgId = resolveOrgId(explicitOrgId);
+
+  return useMutation({
+    mutationFn: (payload: ManualPaymentInitiatePayload) => {
+      if (!orgId) throw new Error('No organization ID provided');
+      return initiateManualPayment(orgId, payload);
+    },
+    onSuccess: () => {
+      if (orgId) {
+        queryClient.invalidateQueries({ queryKey: ['billing', 'history', orgId] });
+      }
+    },
+  });
+}
+
+/**
+ * Tenant mutation to attach or update receipt slip for a pending payment transaction.
+ */
+export function useUploadPaymentReceipt(explicitOrgId?: string) {
+  const queryClient = useQueryClient();
+  const orgId = resolveOrgId(explicitOrgId);
+
+  return useMutation({
+    mutationFn: ({
+      transactionId,
+      payload,
+    }: {
+      transactionId: string;
+      payload: ReceiptUploadPayload;
+    }) => {
+      if (!orgId) throw new Error('No organization ID provided');
+      return uploadPaymentReceipt(orgId, transactionId, payload);
+    },
+    onSuccess: (_data, variables) => {
+      if (orgId) {
+        queryClient.invalidateQueries({ queryKey: ['billing', 'history', orgId] });
+        queryClient.invalidateQueries({
+          queryKey: ['billing', 'transaction', orgId, variables.transactionId],
+        });
       }
     },
   });

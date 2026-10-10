@@ -3,10 +3,25 @@
  * Startup Capability 04 — Phase 04A.
  */
 
-import { AlertCircle, Calendar, CheckCircle2, Clock, Copy, CreditCard, FileText, Hash, ShieldAlert, X } from 'lucide-react';
+import {
+  AlertCircle,
+  Calendar,
+  CheckCircle2,
+  Clock,
+  Copy,
+  CreditCard,
+  Download,
+  FileCheck,
+  FileText,
+  Hash,
+  ShieldAlert,
+  Upload,
+  X,
+} from 'lucide-react';
 import { useState } from 'react';
 import { Badge } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
+import { getReceiptDownloadUrl } from '../api/billingApi';
 import { usePaymentTransactionDetail } from '../hooks/useBilling';
 import type { PaymentTransaction } from '../types/billing.types';
 
@@ -15,6 +30,7 @@ interface PaymentDetailModalProps {
   onClose: () => void;
   transaction: PaymentTransaction | null;
   organizationId: string;
+  onOpenReceiptUpload?: (tx: PaymentTransaction) => void;
 }
 
 export function PaymentDetailModal({
@@ -22,6 +38,7 @@ export function PaymentDetailModal({
   onClose,
   transaction,
   organizationId,
+  onOpenReceiptUpload,
 }: PaymentDetailModalProps) {
   const [copied, setCopied] = useState(false);
 
@@ -196,6 +213,76 @@ export function PaymentDetailModal({
             </Button>
           </div>
 
+          {/* Bank / Payer Reference if available */}
+          {Boolean(current.bank_reference) && (
+            <div className="p-3 rounded-lg border border-border/60 bg-card/60 text-xs">
+              <span className="text-muted-foreground block text-[11px] mb-0.5">
+                Bank / Depositor Reference
+              </span>
+              <span className="font-mono font-semibold text-foreground text-sm">
+                {current.bank_reference}
+              </span>
+            </div>
+          )}
+
+          {/* Receipt Slip Document */}
+          {current.receipt_url ? (
+            <div className="p-3.5 rounded-lg border border-emerald-500/20 bg-emerald-500/5 flex items-center justify-between">
+              <div className="flex items-center space-x-2.5">
+                <div className="p-2 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                  <FileCheck className="w-4 h-4" />
+                </div>
+                <div>
+                  <div className="text-xs font-semibold text-foreground">
+                    {current.receipt_original_name || 'Proof-of-Payment Slip'}
+                  </div>
+                  {current.receipt_uploaded_at && (
+                    <div className="text-[10px] text-muted-foreground">
+                      Uploaded on{' '}
+                      {new Date(current.receipt_uploaded_at).toLocaleDateString()}
+                    </div>
+                  )}
+                </div>
+              </div>
+              <a
+                href={getReceiptDownloadUrl(organizationId, current.id)}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-md border border-border bg-card hover:bg-muted text-foreground transition-colors font-medium"
+              >
+                <Download className="w-3.5 h-3.5" />
+                Download Slip
+              </a>
+            </div>
+          ) : (
+            current.status === 'PENDING' && (
+              <div className="p-3.5 rounded-lg border border-dashed border-amber-500/30 bg-amber-500/5 flex items-center justify-between">
+                <div>
+                  <div className="text-xs font-semibold text-amber-800 dark:text-amber-300">
+                    No Receipt Slip Attached
+                  </div>
+                  <div className="text-[11px] text-muted-foreground">
+                    Attaching your deposit slip expedites administrative verification.
+                  </div>
+                </div>
+                {onOpenReceiptUpload && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      onClose();
+                      onOpenReceiptUpload(current);
+                    }}
+                    className="h-8 text-xs gap-1 border-amber-500/30 hover:bg-amber-500/10"
+                  >
+                    <Upload className="w-3.5 h-3.5 text-amber-600" />
+                    Attach Slip
+                  </Button>
+                )}
+              </div>
+            )
+          )}
+
           {/* Failure reason if failed */}
           {Boolean(detail?.failure_reason) && (
             <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400 text-sm flex items-start gap-2">
@@ -232,7 +319,23 @@ export function PaymentDetailModal({
         </div>
 
         {/* Modal Footer */}
-        <div className="flex justify-end p-4 border-t border-border bg-muted/10">
+        <div className="flex items-center justify-between p-4 border-t border-border bg-muted/10">
+          <div>
+            {current.status === 'PENDING' && onOpenReceiptUpload && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  onClose();
+                  onOpenReceiptUpload(current);
+                }}
+                className="gap-1.5 text-xs"
+              >
+                <Upload className="w-3.5 h-3.5" />
+                {current.receipt_url ? 'Replace Slip' : 'Upload Slip'}
+              </Button>
+            )}
+          </div>
           <Button variant="outline" onClick={onClose}>
             Close
           </Button>

@@ -14,13 +14,14 @@ import {
   AlertTriangle,
   Zap,
   CreditCard,
+  Building2,
 } from 'lucide-react';
 import { useState } from 'react';
 import { Card, CardHeader, CardTitle, CardContent } from '../../../components/ui/Card';
 import { Badge } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
 import { useTenantSubscription } from '../../subscriptions';
-import { ChapaCheckoutModal } from '../../billing';
+import { ChapaCheckoutModal, ManualPaymentModal } from '../../billing';
 import { cn } from '../../../utils/cn';
 
 interface SubscriptionEntitlementsCardProps {
@@ -44,6 +45,7 @@ export function SubscriptionEntitlementsCard({
   } = useTenantSubscription(organizationId);
 
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+  const [isManualPaymentOpen, setIsManualPaymentOpen] = useState(false);
 
   if (isLoading) {
     return (
@@ -145,15 +147,26 @@ export function SubscriptionEntitlementsCard({
           <div className="flex items-center gap-2 flex-wrap">
             {getStatusBadge()}
             {plan && Number(plan.price_monthly) > 0 && (
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => setIsCheckoutOpen(true)}
-                className="gap-1.5 text-xs text-emerald-600 dark:text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/10"
-              >
-                <CreditCard className="w-3.5 h-3.5" />
-                Pay with Chapa
-              </Button>
+              <>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setIsManualPaymentOpen(true)}
+                  className="gap-1.5 text-xs text-primary border-primary/30 hover:bg-primary/10"
+                >
+                  <Building2 className="w-3.5 h-3.5" />
+                  Bank Transfer
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setIsCheckoutOpen(true)}
+                  className="gap-1.5 text-xs text-emerald-600 dark:text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/10"
+                >
+                  <CreditCard className="w-3.5 h-3.5" />
+                  Pay with Chapa
+                </Button>
+              </>
             )}
           </div>
         </div>
@@ -328,6 +341,16 @@ export function SubscriptionEntitlementsCard({
         <ChapaCheckoutModal
           isOpen={isCheckoutOpen}
           onClose={() => setIsCheckoutOpen(false)}
+          organizationId={organizationId}
+          plan={plan}
+        />
+      )}
+
+      {/* Manual Bank Transfer / Telebirr Modal */}
+      {plan && (
+        <ManualPaymentModal
+          isOpen={isManualPaymentOpen}
+          onClose={() => setIsManualPaymentOpen(false)}
           organizationId={organizationId}
           plan={plan}
         />
