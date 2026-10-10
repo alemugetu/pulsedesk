@@ -41,6 +41,7 @@ import { CreateIncidentPage } from '../pages/app/CreateIncidentPage';
 import { OperationsCommandCenterPage } from '../features/operations/pages/OperationsCommandCenterPage';
 import { ReportsPage } from '../pages/app/ReportsPage';
 import { OrganizationSettingsPage } from '../pages/app/OrganizationSettingsPage';
+import { PaymentCallbackPage } from '../pages/app/PaymentCallbackPage';
 import { AuditLogsPage } from '../pages/app/AuditLogsPage';
 import { SlaPoliciesPage } from '../features/sla/pages/SlaPoliciesPage';
 import { EscalationPoliciesPage } from '../features/sla/pages/EscalationPoliciesPage';
@@ -261,6 +262,10 @@ const protectedRoutes: RouteObject[] = [
             <OrganizationSettingsPage />
           </PermissionRouteGuard>
         ),
+      },
+      {
+        path: 'billing/payment-callback',
+        element: <PaymentCallbackPage />,
       },
       {
         path: 'sla',

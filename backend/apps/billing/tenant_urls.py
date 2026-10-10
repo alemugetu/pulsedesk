@@ -36,4 +36,15 @@ urlpatterns = [
         views.OrganizationInvoiceDetailView.as_view(),
         name="invoice-detail",
     ),
+    # Chapa Integration (Phase 04B)
+    path(
+        "chapa/initialize/",
+        views.OrganizationChapaInitializeView.as_view(),
+        name="chapa-initialize",
+    ),
+    path(
+        "chapa/verify/",
+        views.OrganizationChapaVerifyView.as_view(),
+        name="chapa-verify",
+    ),
 ]

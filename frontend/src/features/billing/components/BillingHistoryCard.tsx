@@ -24,6 +24,8 @@ import { Input } from '../../../components/ui/Input';
 import { Loading } from '../../../components/ui/Loading';
 import { useBillingHistory } from '../hooks/useBilling';
 import type { PaymentTransaction, PaymentTransactionStatus } from '../types/billing.types';
+import { useTenantSubscription } from '../../subscriptions';
+import { ChapaCheckoutModal } from './ChapaCheckoutModal';
 import { PaymentDetailModal } from './PaymentDetailModal';
 import { PaymentMethodsModal } from './PaymentMethodsModal';
 
@@ -37,6 +39,9 @@ export function BillingHistoryCard({ organizationId }: BillingHistoryCardProps) 
   const [selectedTx, setSelectedTx] = useState<PaymentTransaction | null>(null);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [isMethodsOpen, setIsMethodsOpen] = useState(false);
+  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+
+  const { entitlements } = useTenantSubscription(organizationId);
 
   const queryParams = useMemo(() => {
     return {
@@ -128,15 +133,27 @@ export function BillingHistoryCard({ organizationId }: BillingHistoryCardProps) 
               </CardDescription>
             </div>
 
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setIsMethodsOpen(true)}
-              className="gap-1.5 self-start sm:self-auto text-xs"
-            >
-              <Building2 className="w-4 h-4 text-primary" />
-              Bank & Payment Details
-            </Button>
+            <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
+              {entitlements?.plan && Number(entitlements.plan.price_monthly) > 0 && (
+                <Button
+                  size="sm"
+                  onClick={() => setIsCheckoutOpen(true)}
+                  className="gap-1.5 text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-medium"
+                >
+                  <CreditCard className="w-3.5 h-3.5" />
+                  Pay with Chapa
+                </Button>
+              )}
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setIsMethodsOpen(true)}
+                className="gap-1.5 text-xs"
+              >
+                <Building2 className="w-4 h-4 text-primary" />
+                Bank & Payment Details
+              </Button>
+            </div>
           </div>
 
           {/* Filters & Search Toolbar */}
@@ -285,6 +302,16 @@ export function BillingHistoryCard({ organizationId }: BillingHistoryCardProps) 
         onClose={() => setIsMethodsOpen(false)}
         organizationId={organizationId}
       />
+
+      {/* Chapa Online Checkout Modal */}
+      {entitlements?.plan && (
+        <ChapaCheckoutModal
+          isOpen={isCheckoutOpen}
+          onClose={() => setIsCheckoutOpen(false)}
+          organizationId={organizationId}
+          plan={entitlements.plan}
+        />
+      )}
     </>
   );
 }

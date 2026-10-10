@@ -8,6 +8,7 @@ export * from './api/billingApi';
 export * from './api/platformBillingApi';
 export * from './hooks/useBilling';
 export * from './components/BillingHistoryCard';
+export * from './components/ChapaCheckoutModal';
 export * from './components/PaymentDetailModal';
 export * from './components/PaymentMethodsModal';
 export * from './components/PlatformBillingLedgerCard';

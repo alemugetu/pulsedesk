@@ -12,6 +12,8 @@ import {
   getPaymentMethods,
   getPaymentTransactionDetail,
   initiatePayment,
+  initializeChapaPayment,
+  verifyChapaPayment,
 } from '../api/billingApi';
 import {
   type PlatformBillingParams,
@@ -22,6 +24,7 @@ import {
   updatePlatformPaymentMethod,
 } from '../api/platformBillingApi';
 import type {
+  ChapaInitializePayload,
   InitiatePaymentPayload,
   PaymentMethodConfig,
 } from '../types/billing.types';
@@ -148,6 +151,48 @@ export function useInitiatePayment(explicitOrgId?: string) {
     onSuccess: () => {
       if (orgId) {
         queryClient.invalidateQueries({ queryKey: ['billing', 'history', orgId] });
+      }
+    },
+  });
+}
+
+/**
+ * Tenant mutation to initiate Chapa online checkout.
+ */
+export function useInitializeChapaPayment(explicitOrgId?: string) {
+  const queryClient = useQueryClient();
+  const orgId = resolveOrgId(explicitOrgId);
+
+  return useMutation({
+    mutationFn: (payload: ChapaInitializePayload) => {
+      if (!orgId) throw new Error('No organization ID provided');
+      return initializeChapaPayment(orgId, payload);
+    },
+    onSuccess: () => {
+      if (orgId) {
+        queryClient.invalidateQueries({ queryKey: ['billing', 'history', orgId] });
+      }
+    },
+  });
+}
+
+/**
+ * Tenant mutation to verify Chapa transaction server-side.
+ */
+export function useVerifyChapaPayment(explicitOrgId?: string) {
+  const queryClient = useQueryClient();
+  const orgId = resolveOrgId(explicitOrgId);
+
+  return useMutation({
+    mutationFn: (txRef: string) => {
+      if (!orgId) throw new Error('No organization ID provided');
+      return verifyChapaPayment(orgId, txRef);
+    },
+    onSuccess: () => {
+      if (orgId) {
+        queryClient.invalidateQueries({ queryKey: ['billing', 'history', orgId] });
+        queryClient.invalidateQueries({ queryKey: ['tenant-subscription', orgId] });
+        queryClient.invalidateQueries({ queryKey: ['organizations', orgId] });
       }
     },
   });

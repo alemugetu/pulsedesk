@@ -382,3 +382,13 @@ MEDIA_URL = "/media/"
 ATTACHMENT_MAX_FILE_SIZE_BYTES: int = env.int(
     "ATTACHMENT_MAX_FILE_SIZE_BYTES", default=10 * 1024 * 1024  # 10 MB
 )
+
+# ---------------------------------------------------------------------------
+# Chapa Payment Gateway — Startup Capability 04 (Phase 04B)
+# ---------------------------------------------------------------------------
+CHAPA_SECRET_KEY: str = env.str("CHAPA_SECRET_KEY", default="CHASECK_TEST-mock-secret-key")
+CHAPA_PUBLIC_KEY: str = env.str("CHAPA_PUBLIC_KEY", default="CHAPUBK_TEST-mock-public-key")
+CHAPA_WEBHOOK_SECRET: str = env.str("CHAPA_WEBHOOK_SECRET", default="mock-chapa-webhook-secret")
+CHAPA_API_URL: str = env.str("CHAPA_API_URL", default="https://api.chapa.co/v1")
+FRONTEND_BASE_URL: str = env.str("FRONTEND_BASE_URL", default="http://localhost:5173")
+

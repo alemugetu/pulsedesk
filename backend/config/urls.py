@@ -39,6 +39,7 @@ urlpatterns = [
     path("api/v1/auth/", include("accounts.urls")),
     path("api/v1/platform/", include("platform_admin.urls")),
     path("api/v1/organizations/", include("organizations.urls")),
+    path("api/v1/billing/", include("billing.urls")),
     path("api/v1/notifications/", include("notifications.urls")),
     *_doc_urlpatterns,
 ]

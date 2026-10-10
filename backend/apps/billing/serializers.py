@@ -260,3 +260,44 @@ class PlatformPaymentTransactionSerializer(PaymentTransactionSerializer):
             "organization_slug",
             "gateway_reference",
         ]
+
+
+class ChapaInitializeSerializer(serializers.Serializer):
+    """Request payload to initiate Chapa online checkout."""
+
+    plan_id = serializers.UUIDField(required=True)
+    billing_cycle = serializers.ChoiceField(
+        choices=BillingCycle.choices, default=BillingCycle.MONTHLY
+    )
+    idempotency_key = serializers.CharField(
+        max_length=100, required=False, allow_blank=True, default=""
+    )
+    return_url = serializers.URLField(
+        required=False, allow_blank=True, default=""
+    )
+
+    def validate_plan_id(self, value: uuid.UUID) -> Plan:
+        try:
+            plan = Plan.objects.get(id=value)
+        except Plan.DoesNotExist:
+            raise serializers.ValidationError("Selected subscription plan does not exist.")
+        if plan.status != "ACTIVE":
+            raise serializers.ValidationError(
+                f"Selected plan '{plan.name}' is not currently active for purchase."
+            )
+        return plan
+
+
+class ChapaInitializeResponseSerializer(serializers.Serializer):
+    """Response returned upon successful Chapa initialization."""
+
+    checkout_url = serializers.URLField()
+    tx_ref = serializers.CharField()
+    transaction = PaymentTransactionDetailSerializer()
+
+
+class ChapaVerifySerializer(serializers.Serializer):
+    """Request payload to verify Chapa transaction server-side."""
+
+    tx_ref = serializers.CharField(max_length=100, required=True)
+

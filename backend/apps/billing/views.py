@@ -8,11 +8,16 @@ from __future__ import annotations
 import logging
 import uuid
 
+from billing.chapa import ChapaAPIError, ChapaService
 from billing.models import (
     Invoice,
+    PaymentMethodType,
     PaymentTransaction,
 )
 from billing.serializers import (
+    ChapaInitializeResponseSerializer,
+    ChapaInitializeSerializer,
+    ChapaVerifySerializer,
     InitiatePaymentSerializer,
     InvoiceSerializer,
     PaymentMethodConfigAdminSerializer,
@@ -28,7 +33,7 @@ from organizations.permissions import IsOrganizationMember
 from platform_admin.permissions import IsPlatformStaff
 from rest_framework import status
 from rest_framework.exceptions import NotFound, ValidationError
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -207,6 +212,120 @@ class OrganizationInitiatePaymentView(APIView):
         # If tx was already existing due to idempotency key and not newly created
         http_status = status.HTTP_201_CREATED
         return Response(out_serializer.data, status=http_status)
+
+
+@extend_schema(
+    tags=["Organization Billing"],
+    summary="Initialize Chapa online payment checkout",
+    description="Initiates hosted Chapa payment checkout for a subscription plan and returns checkout_url.",
+)
+class OrganizationChapaInitializeView(APIView):
+    """Initializes Chapa gateway checkout for tenant subscription."""
+
+    permission_classes = (IsAuthenticated, IsOrganizationMember)
+
+    @extend_schema(
+        operation_id="organization_billing_chapa_initialize",
+        request=ChapaInitializeSerializer,
+        responses={
+            200: OpenApiResponse(
+                response=ChapaInitializeResponseSerializer,
+                description="Chapa checkout URL and transaction reference.",
+            ),
+            400: OpenApiResponse(description="Validation or gateway error."),
+        },
+    )
+    def post(self, request, organization_id: uuid.UUID):
+        org = request.organization
+        serializer = ChapaInitializeSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        plan = serializer.validated_data["plan_id"]
+        billing_cycle = serializer.validated_data["billing_cycle"]
+        idempotency_key = serializer.validated_data.get("idempotency_key") or None
+        return_url = serializer.validated_data.get("return_url") or None
+
+        # 1. Create or retrieve PENDING transaction
+        try:
+            tx = BillingService.initiate_transaction(
+                organization=org,
+                plan=plan,
+                billing_cycle=billing_cycle,
+                payment_method_type=PaymentMethodType.CHAPA,
+                initiated_by=request.user,
+                idempotency_key=idempotency_key,
+                request=request,
+            )
+        except DjangoValidationError as exc:
+            msg = exc.message if hasattr(exc, "message") else str(exc)
+            raise ValidationError(detail=msg)
+
+        # 2. Initialize with Chapa gateway
+        try:
+            checkout_url, tx = ChapaService.initialize_payment(
+                transaction=tx,
+                user=request.user,
+                return_url=return_url,
+            )
+        except (ChapaAPIError, DjangoValidationError) as exc:
+            raise ValidationError(detail=str(exc))
+
+        tx_detail = PaymentTransactionDetailSerializer(tx).data
+        return Response(
+            {
+                "checkout_url": checkout_url,
+                "tx_ref": tx.tx_ref,
+                "transaction": tx_detail,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+@extend_schema(
+    tags=["Organization Billing"],
+    summary="Verify Chapa payment transaction server-side",
+    description="Verify transaction status directly with Chapa API server-side and activate subscription upon success.",
+)
+class OrganizationChapaVerifyView(APIView):
+    """Server-side verification of Chapa payment transaction."""
+
+    permission_classes = (IsAuthenticated, IsOrganizationMember)
+
+    @extend_schema(
+        operation_id="organization_billing_chapa_verify",
+        request=ChapaVerifySerializer,
+        responses={
+            200: OpenApiResponse(
+                response=PaymentTransactionDetailSerializer,
+                description="Verified payment transaction with updated status.",
+            ),
+            400: OpenApiResponse(description="Verification failed or validation error."),
+            404: OpenApiResponse(description="Transaction not found in organization."),
+        },
+    )
+    def post(self, request, organization_id: uuid.UUID):
+        org = request.organization
+        serializer = ChapaVerifySerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        tx_ref = serializer.validated_data["tx_ref"]
+
+        # Tenant isolation check: ensure transaction belongs to request.organization
+        tx = PaymentTransaction.objects.filter(tx_ref=tx_ref, organization=org).first()
+        if not tx:
+            raise NotFound("Transaction not found for this organization.")
+
+        try:
+            verified_tx = ChapaService.verify_and_settle(
+                tx_ref=tx_ref,
+                actor=request.user,
+                request=request,
+            )
+        except (ChapaAPIError, DjangoValidationError) as exc:
+            msg = getattr(exc, "message", str(exc))
+            raise ValidationError(detail=msg)
+
+        out_serializer = PaymentTransactionDetailSerializer(verified_tx)
+        return Response(out_serializer.data, status=status.HTTP_200_OK)
 
 
 @extend_schema(
@@ -543,6 +662,48 @@ class PlatformPaymentMethodDetailView(APIView):
 
         out_serializer = PaymentMethodConfigAdminSerializer(updated)
         return Response(out_serializer.data, status=status.HTTP_200_OK)
+
+
+@extend_schema(
+    tags=["Billing Webhooks"],
+    summary="Handle Chapa signed webhook notification",
+    description="Idempotent webhook endpoint verifying Chapa HMAC signature and settling transaction status.",
+)
+class ChapaWebhookView(APIView):
+    """Public webhook callback receiver for Chapa payment events."""
+
+    permission_classes = (AllowAny,)
+    authentication_classes = ()  # No user auth for public gateway webhooks
+
+    @extend_schema(
+        operation_id="billing_chapa_webhook",
+        responses={
+            200: OpenApiResponse(description="Webhook processed successfully."),
+            400: OpenApiResponse(description="Invalid signature or payload."),
+        },
+    )
+    def post(self, request):
+        signature = request.headers.get("x-chapa-signature") or request.META.get(
+            "HTTP_X_CHAPA_SIGNATURE"
+        )
+        raw_body = request.body
+
+        success, message, _ = ChapaService.handle_webhook(
+            raw_body=raw_body,
+            signature=signature,
+            request=request,
+        )
+
+        if not success:
+            return Response(
+                {"status": "error", "message": message},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        return Response(
+            {"status": "success", "message": message},
+            status=status.HTTP_200_OK,
+        )
 
 
 # ============================================================================

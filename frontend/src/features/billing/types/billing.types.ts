@@ -101,3 +101,21 @@ export interface PlatformPaymentTransaction extends PaymentTransaction {
   organization_slug: string;
   gateway_reference: string;
 }
+
+export interface ChapaInitializePayload {
+  plan_id: string;
+  billing_cycle: 'MONTHLY' | 'YEARLY';
+  idempotency_key?: string;
+  return_url?: string;
+}
+
+export interface ChapaInitializeResponse {
+  checkout_url: string;
+  tx_ref: string;
+  transaction: PaymentTransactionDetail;
+}
+
+export interface ChapaVerifyPayload {
+  tx_ref: string;
+}
+

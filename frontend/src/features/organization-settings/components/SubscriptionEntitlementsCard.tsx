@@ -13,10 +13,14 @@ import {
   Clock,
   AlertTriangle,
   Zap,
+  CreditCard,
 } from 'lucide-react';
+import { useState } from 'react';
 import { Card, CardHeader, CardTitle, CardContent } from '../../../components/ui/Card';
 import { Badge } from '../../../components/ui/Badge';
+import { Button } from '../../../components/ui/Button';
 import { useTenantSubscription } from '../../subscriptions';
+import { ChapaCheckoutModal } from '../../billing';
 import { cn } from '../../../utils/cn';
 
 interface SubscriptionEntitlementsCardProps {
@@ -38,6 +42,8 @@ export function SubscriptionEntitlementsCard({
     isUnlimitedSeats,
     daysRemainingInTrial,
   } = useTenantSubscription(organizationId);
+
+  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
 
   if (isLoading) {
     return (
@@ -136,7 +142,20 @@ export function SubscriptionEntitlementsCard({
               </p>
             </div>
           </div>
-          <div>{getStatusBadge()}</div>
+          <div className="flex items-center gap-2 flex-wrap">
+            {getStatusBadge()}
+            {plan && Number(plan.price_monthly) > 0 && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setIsCheckoutOpen(true)}
+                className="gap-1.5 text-xs text-emerald-600 dark:text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/10"
+              >
+                <CreditCard className="w-3.5 h-3.5" />
+                Pay with Chapa
+              </Button>
+            )}
+          </div>
         </div>
       </CardHeader>
 
@@ -303,6 +322,16 @@ export function SubscriptionEntitlementsCard({
           </div>
         </div>
       </CardContent>
+
+      {/* Chapa Online Checkout Modal */}
+      {plan && (
+        <ChapaCheckoutModal
+          isOpen={isCheckoutOpen}
+          onClose={() => setIsCheckoutOpen(false)}
+          organizationId={organizationId}
+          plan={plan}
+        />
+      )}
     </Card>
   );
 }

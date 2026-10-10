@@ -5,6 +5,8 @@
 
 import { api } from '../../../api/client';
 import type {
+  ChapaInitializePayload,
+  ChapaInitializeResponse,
   InitiatePaymentPayload,
   Invoice,
   PaymentMethodConfig,
@@ -99,5 +101,33 @@ export async function getInvoiceDetail(
 ): Promise<Invoice> {
   return api.get<Invoice>(
     `/api/v1/organizations/${organizationId}/billing/invoices/${invoiceId}/`
+  );
+}
+
+/**
+ * Initialize Chapa online checkout and retrieve hosted payment URL.
+ * POST /api/v1/organizations/<organization_id>/billing/chapa/initialize/
+ */
+export async function initializeChapaPayment(
+  organizationId: string,
+  payload: ChapaInitializePayload
+): Promise<ChapaInitializeResponse> {
+  return api.post<ChapaInitializeResponse>(
+    `/api/v1/organizations/${organizationId}/billing/chapa/initialize/`,
+    payload
+  );
+}
+
+/**
+ * Verify Chapa payment transaction server-side and activate subscription.
+ * POST /api/v1/organizations/<organization_id>/billing/chapa/verify/
+ */
+export async function verifyChapaPayment(
+  organizationId: string,
+  txRef: string
+): Promise<PaymentTransactionDetail> {
+  return api.post<PaymentTransactionDetail>(
+    `/api/v1/organizations/${organizationId}/billing/chapa/verify/`,
+    { tx_ref: txRef }
   );
 }
