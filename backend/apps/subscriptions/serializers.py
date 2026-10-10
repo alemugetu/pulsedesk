@@ -227,6 +227,27 @@ class AssignPlanSerializer(serializers.Serializer):
         return attrs
 
 
+class SubscriptionStatusUpdateSerializer(serializers.Serializer):
+    """Input serializer for updating an organization's subscription status or cancellation."""
+
+    status = serializers.ChoiceField(choices=SubscriptionStatus.choices, required=False)
+    cancel_at_period_end = serializers.BooleanField(required=False)
+    reason = serializers.CharField(
+        required=False,
+        allow_blank=True,
+        default="",
+        max_length=500,
+        help_text="Optional administrative audit reason for updating status.",
+    )
+
+    def validate(self, attrs):
+        if "status" not in attrs and "cancel_at_period_end" not in attrs:
+            raise serializers.ValidationError(
+                "Either 'status' or 'cancel_at_period_end' must be specified."
+            )
+        return attrs
+
+
 class TenantEntitlementSerializer(serializers.Serializer):
     """Output serializer representing an organization's active entitlements and limits."""
 

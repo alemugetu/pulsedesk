@@ -142,7 +142,7 @@ export function SubscriptionEntitlementsCard({
 
       <CardContent className="pt-6 space-y-6">
         {/* Tier Overview Banner */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 rounded-xl bg-card border border-border/60">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 p-4 rounded-xl bg-card border border-border/60">
           <div>
             <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
               Current Tier
@@ -176,6 +176,36 @@ export function SubscriptionEntitlementsCard({
                 {subscription
                   ? `Billed ${subscription.billing_cycle.toLowerCase()}`
                   : 'Self-serve tier'}
+              </p>
+            </div>
+          </div>
+
+          <div>
+            <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+              Effective Period
+            </span>
+            <div className="mt-1">
+              <div className="text-sm font-bold text-foreground">
+                {subscription?.current_period_end
+                  ? new Date(subscription.current_period_end).toLocaleDateString(undefined, {
+                      year: 'numeric',
+                      month: 'short',
+                      day: 'numeric',
+                    })
+                  : 'Active Term'}
+              </div>
+              <p className="text-xs text-muted-foreground mt-1">
+                {subscription?.current_period_start && subscription?.current_period_end
+                  ? `Cycle: ${new Date(subscription.current_period_start).toLocaleDateString(undefined, {
+                      month: 'short',
+                      day: 'numeric',
+                    })} – ${new Date(subscription.current_period_end).toLocaleDateString(undefined, {
+                      month: 'short',
+                      day: 'numeric',
+                    })}`
+                  : subscription?.is_trial_active
+                  ? 'Active trial period'
+                  : 'Continuous access'}
               </p>
             </div>
           </div>

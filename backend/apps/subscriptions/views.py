@@ -27,6 +27,7 @@ from subscriptions.serializers import (
     PlanStatusActionSerializer,
     PlanUpdateSerializer,
     SubscriptionSerializer,
+    SubscriptionStatusUpdateSerializer,
     TenantEntitlementSerializer,
 )
 from subscriptions.services import PlanService, SubscriptionService
@@ -326,6 +327,7 @@ class PlatformOrganizationSubscriptionView(APIView):
         plan_code = serializer.validated_data.get("plan_code")
         billing_cycle = serializer.validated_data.get("billing_cycle")
         trial_days = serializer.validated_data.get("trial_days")
+        reason = serializer.validated_data.get("reason")
 
         try:
             if plan_id:
@@ -342,6 +344,48 @@ class PlatformOrganizationSubscriptionView(APIView):
                 plan=plan,
                 billing_cycle=billing_cycle,
                 trial_days=trial_days,
+                reason=reason,
+                operator=request.user,
+                request=request,
+            )
+        except DjangoValidationError as exc:
+            msg = exc.message if hasattr(exc, "message") else str(exc)
+            raise ValidationError(detail=msg)
+
+        output_serializer = SubscriptionSerializer(subscription)
+        return Response(output_serializer.data, status=status.HTTP_200_OK)
+
+    @extend_schema(
+        operation_id="platform_organization_subscription_update_status",
+        summary="Update organization subscription status or cancellation",
+        request=SubscriptionStatusUpdateSerializer,
+        responses={
+            200: OpenApiResponse(
+                response=SubscriptionSerializer,
+                description="Subscription status updated successfully.",
+            ),
+            400: OpenApiResponse(description="Validation error in payload."),
+            401: OpenApiResponse(description="Unauthenticated request."),
+            403: OpenApiResponse(description="Platform staff authority required."),
+            404: OpenApiResponse(description="Organization not found."),
+        },
+    )
+    def patch(self, request, organization_id: uuid.UUID):
+        org = self._get_organization(organization_id)
+
+        serializer = SubscriptionStatusUpdateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        new_status = serializer.validated_data.get("status")
+        cancel_at_period_end = serializer.validated_data.get("cancel_at_period_end")
+        reason = serializer.validated_data.get("reason")
+
+        try:
+            subscription = SubscriptionService.update_subscription_status(
+                organization=org,
+                new_status=new_status,
+                cancel_at_period_end=cancel_at_period_end,
+                reason=reason,
                 operator=request.user,
                 request=request,
             )

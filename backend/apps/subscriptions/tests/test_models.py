@@ -87,4 +87,5 @@ class SubscriptionModelTest(TestCase):
             trial_end=past,
         )
         self.assertFalse(sub.is_trial_active)
+        self.assertFalse(sub.is_active_or_trialing)
         self.assertEqual(sub.days_remaining_in_trial, 0)

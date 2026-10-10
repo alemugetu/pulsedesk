@@ -391,6 +391,19 @@ export function PlatformOrganizationDetailPage() {
                     <span className="text-[11px] text-muted-foreground capitalize">
                       {subscription.billing_cycle?.toLowerCase()} Billing
                     </span>
+                    {subscription.current_period_end && (
+                      <span className="text-[10px] text-muted-foreground block mt-1 font-mono">
+                        Term:{' '}
+                        {subscription.current_period_start
+                          ? `${new Date(subscription.current_period_start).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} – `
+                          : ''}
+                        {new Date(subscription.current_period_end).toLocaleDateString(undefined, {
+                          month: 'short',
+                          day: 'numeric',
+                          year: 'numeric',
+                        })}
+                      </span>
+                    )}
                   </div>
                 </div>
 

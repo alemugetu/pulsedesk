@@ -167,3 +167,41 @@ class PlatformSubscriptionViewsTest(APITestCase):
         resp = self.client.post(self.org_sub_url, payload, format="json")
         self.assertEqual(resp.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertIn("agent seats", str(resp.data))
+
+    def test_assign_plan_with_audit_reason_success(self):
+        self._auth(self.staff_user)
+        payload = {
+            "plan_code": self.test_plan.code,
+            "billing_cycle": BillingCycle.MONTHLY,
+            "trial_days": 14,
+            "reason": "Enterprise migration contract signed",
+        }
+        resp = self.client.post(self.org_sub_url, payload, format="json")
+        self.assertEqual(resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(resp.data["plan"]["code"], self.test_plan.code)
+
+    def test_update_subscription_status_patch_success(self):
+        self._auth(self.staff_user)
+        # Assign plan first
+        self.client.post(
+            self.org_sub_url,
+            {"plan_code": self.test_plan.code},
+            format="json",
+        )
+
+        patch_payload = {
+            "status": SubscriptionStatus.ACTIVE,
+            "cancel_at_period_end": True,
+            "reason": "Customer cancellation scheduled",
+        }
+        resp = self.client.patch(self.org_sub_url, patch_payload, format="json")
+        self.assertEqual(resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(resp.data["status"], SubscriptionStatus.ACTIVE)
+        self.assertTrue(resp.data["cancel_at_period_end"])
+        self.assertIsNotNone(resp.data["canceled_at"])
+
+    def test_update_subscription_status_patch_validation_error(self):
+        self._auth(self.staff_user)
+        # Missing both status and cancel_at_period_end
+        resp = self.client.patch(self.org_sub_url, {}, format="json")
+        self.assertEqual(resp.status_code, status.HTTP_400_BAD_REQUEST)
