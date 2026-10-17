@@ -203,4 +203,61 @@ describe('PaymentReviewModal', () => {
       ).toBeInTheDocument();
     });
   });
+
+  it('allows inspecting receipt slip and toggling inline preview', async () => {
+    const mockRevoke = vi.fn();
+    vi.mocked(platformBillingApi.getPlatformReceiptBlob).mockResolvedValueOnce({
+      objectUrl: 'blob:http://localhost:5173/test-blob-uuid',
+      mimeType: 'image/png',
+      revoke: mockRevoke,
+    });
+
+    render(
+      <PaymentReviewModal
+        isOpen={true}
+        onClose={vi.fn()}
+        transaction={mockPendingTx}
+      />,
+      { wrapper: createTestWrapper() }
+    );
+
+    const inspectBtn = screen.getByRole('button', { name: /inspect slip/i });
+    fireEvent.click(inspectBtn);
+
+    await waitFor(() => {
+      expect(platformBillingApi.getPlatformReceiptBlob).toHaveBeenCalledWith('tx-platform-review-1');
+      expect(screen.getByText('Receipt Slip Preview')).toBeInTheDocument();
+      expect(screen.getByAltText('Bank Receipt Slip')).toBeInTheDocument();
+    });
+
+    // Toggle hide slip
+    const hideBtn = screen.getByRole('button', { name: /hide slip/i });
+    fireEvent.click(hideBtn);
+
+    await waitFor(() => {
+      expect(mockRevoke).toHaveBeenCalled();
+      expect(screen.queryByText('Receipt Slip Preview')).not.toBeInTheDocument();
+    });
+  });
+
+  it('allows triggering receipt slip download', async () => {
+    const mockDownload = vi.mocked(platformBillingApi.downloadPlatformReceipt);
+    mockDownload.mockResolvedValueOnce();
+
+    render(
+      <PaymentReviewModal
+        isOpen={true}
+        onClose={vi.fn()}
+        transaction={mockPendingTx}
+      />,
+      { wrapper: createTestWrapper() }
+    );
+
+    const downloadBtn = screen.getByTitle('Download receipt file');
+    fireEvent.click(downloadBtn);
+
+    await waitFor(() => {
+      expect(mockDownload).toHaveBeenCalledWith('tx-platform-review-1', 'cbe_slip.pdf');
+    });
+  });
 });

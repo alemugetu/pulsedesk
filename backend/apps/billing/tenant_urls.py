@@ -27,6 +27,11 @@ urlpatterns = [
         name="payment-methods",
     ),
     path(
+        "plans/",
+        views.OrganizationAvailablePlansView.as_view(),
+        name="available-plans",
+    ),
+    path(
         "invoices/",
         views.OrganizationInvoicesView.as_view(),
         name="invoices",

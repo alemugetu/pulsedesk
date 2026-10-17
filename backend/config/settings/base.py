@@ -12,6 +12,8 @@ sys.path.insert(0, str(BASE_DIR / "apps"))
 
 # Initialize environ for base settings
 env = environ.Env()
+if (BASE_DIR / ".env").exists():
+    env.read_env(BASE_DIR / ".env")
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
@@ -387,8 +389,16 @@ ATTACHMENT_MAX_FILE_SIZE_BYTES: int = env.int(
 # Chapa Payment Gateway — Startup Capability 04 (Phase 04B)
 # ---------------------------------------------------------------------------
 CHAPA_SECRET_KEY: str = env.str("CHAPA_SECRET_KEY", default="CHASECK_TEST-mock-secret-key")
-CHAPA_PUBLIC_KEY: str = env.str("CHAPA_PUBLIC_KEY", default="CHAPUBK_TEST-mock-public-key")
-CHAPA_WEBHOOK_SECRET: str = env.str("CHAPA_WEBHOOK_SECRET", default="mock-chapa-webhook-secret")
+CHAPA_PUBLIC_KEY: str = env.str(
+    "CHAPA_PUBLIC_KEY",
+    default=env.str("CHAPA_PUBLIC_API", default="CHAPUBK_TEST-mock-public-key"),
+)
+CHAPA_WEBHOOK_SECRET: str = env.str(
+    "CHAPA_WEBHOOK_SECRET",
+    default=env.str("CHAPA_ENCRYPTION_KEY", default="mock-chapa-webhook-secret"),
+)
+CHAPA_ENCRYPTION_KEY: str = env.str("CHAPA_ENCRYPTION_KEY", default="")
 CHAPA_API_URL: str = env.str("CHAPA_API_URL", default="https://api.chapa.co/v1")
 FRONTEND_BASE_URL: str = env.str("FRONTEND_BASE_URL", default="http://localhost:5173")
+BACKEND_BASE_URL: str = env.str("BACKEND_BASE_URL", default="http://localhost:8000")
 

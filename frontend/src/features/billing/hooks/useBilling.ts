@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as orgContextModule from '../../organizations/context/organizationContextDef';
 import {
   type BillingHistoryParams,
+  getAvailablePlans,
   getBillingHistory,
   getInvoices,
   getPaymentMethods,
@@ -48,6 +49,8 @@ export const billingKeys = {
     [...billingKeys.all, 'payment-methods', orgId] as const,
   invoices: (orgId: string) =>
     [...billingKeys.all, 'invoices', orgId] as const,
+  plans: (orgId: string) =>
+    [...billingKeys.all, 'plans', orgId] as const,
   platformTransactions: (params?: PlatformBillingParams) =>
     [...billingKeys.all, 'platform-transactions', params] as const,
   platformTransaction: (txId: string) =>
@@ -131,6 +134,23 @@ export function useInvoices(explicitOrgId?: string) {
     queryFn: () => {
       if (!orgId) throw new Error('No organization ID provided');
       return getInvoices(orgId);
+    },
+    enabled: Boolean(orgId),
+    staleTime: 60 * 1000,
+  });
+}
+
+/**
+ * Tenant hook for querying available subscription plans for checkout and upgrade.
+ */
+export function useAvailablePlans(explicitOrgId?: string) {
+  const orgId = useResolvedOrgId(explicitOrgId);
+
+  return useQuery({
+    queryKey: orgId ? billingKeys.plans(orgId) : ['billing', 'plans', 'none'],
+    queryFn: () => {
+      if (!orgId) throw new Error('No organization ID provided');
+      return getAvailablePlans(orgId);
     },
     enabled: Boolean(orgId),
     staleTime: 60 * 1000,

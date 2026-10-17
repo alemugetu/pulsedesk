@@ -46,6 +46,8 @@ from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from subscriptions.models import Plan, PlanStatus
+from subscriptions.serializers import PlanSerializer
 
 logger = logging.getLogger(__name__)
 
@@ -534,6 +536,31 @@ class OrganizationPaymentMethodsView(APIView):
     def get(self, request, organization_id: uuid.UUID):
         methods = PaymentMethodConfigService.list_active_configs()
         serializer = PaymentMethodConfigSerializer(methods, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+@extend_schema(
+    tags=["Organization Billing"],
+    summary="List available subscription plans for checkout",
+    description="Returns published active commercial subscription plans with tier limits, pricing in ETB, and feature flags.",
+)
+class OrganizationAvailablePlansView(APIView):
+    """Lists published active subscription plans available for tenant upgrade/checkout."""
+
+    permission_classes = (IsAuthenticated, IsOrganizationMember)
+
+    @extend_schema(
+        operation_id="organization_billing_available_plans",
+        responses={
+            200: OpenApiResponse(
+                response=PlanSerializer(many=True),
+                description="List of active subscription plans.",
+            ),
+        },
+    )
+    def get(self, request, organization_id: uuid.UUID):
+        plans = Plan.objects.filter(status=PlanStatus.ACTIVE).order_by("price_monthly")
+        serializer = PlanSerializer(plans, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
 

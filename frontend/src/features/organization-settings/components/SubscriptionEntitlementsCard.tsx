@@ -21,7 +21,8 @@ import { Card, CardHeader, CardTitle, CardContent } from '../../../components/ui
 import { Badge } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
 import { useTenantSubscription } from '../../subscriptions';
-import { ChapaCheckoutModal, ManualPaymentModal } from '../../billing';
+import type { TenantPlanInfo } from '../../subscriptions/types/tenantSubscription';
+import { ChapaCheckoutModal, ManualPaymentModal, useAvailablePlans } from '../../billing';
 import { cn } from '../../../utils/cn';
 
 interface SubscriptionEntitlementsCardProps {
@@ -44,8 +45,11 @@ export function SubscriptionEntitlementsCard({
     daysRemainingInTrial,
   } = useTenantSubscription(organizationId);
 
+  const { data: availablePlans = [] } = useAvailablePlans(organizationId);
+
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [isManualPaymentOpen, setIsManualPaymentOpen] = useState(false);
+  const [selectedTargetPlan, setSelectedTargetPlan] = useState<TenantPlanInfo | null>(null);
 
   if (isLoading) {
     return (
@@ -127,6 +131,13 @@ export function SubscriptionEntitlementsCard({
     },
   ];
 
+  const activeCheckoutPlan =
+    selectedTargetPlan ||
+    (plan && Number(plan.price_monthly) > 0
+      ? plan
+      : availablePlans.find((p) => Number(p.price_monthly) > 0)) ||
+    plan;
+
   return (
     <Card className={cn('overflow-hidden border border-border/80 shadow-sm', className)}>
       <CardHeader className="bg-muted/30 pb-4 border-b border-border/60">
@@ -146,12 +157,15 @@ export function SubscriptionEntitlementsCard({
           </div>
           <div className="flex items-center gap-2 flex-wrap">
             {getStatusBadge()}
-            {plan && Number(plan.price_monthly) > 0 && (
+            {plan && Number(plan.price_monthly) > 0 ? (
               <>
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => setIsManualPaymentOpen(true)}
+                  onClick={() => {
+                    setSelectedTargetPlan(plan);
+                    setIsManualPaymentOpen(true);
+                  }}
                   className="gap-1.5 text-xs text-primary border-primary/30 hover:bg-primary/10"
                 >
                   <Building2 className="w-3.5 h-3.5" />
@@ -160,13 +174,32 @@ export function SubscriptionEntitlementsCard({
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => setIsCheckoutOpen(true)}
+                  onClick={() => {
+                    setSelectedTargetPlan(plan);
+                    setIsCheckoutOpen(true);
+                  }}
                   className="gap-1.5 text-xs text-emerald-600 dark:text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/10"
                 >
                   <CreditCard className="w-3.5 h-3.5" />
                   Pay with Chapa
                 </Button>
               </>
+            ) : (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  const target =
+                    availablePlans.find((p) => Number(p.price_monthly) > 0) ||
+                    plan;
+                  setSelectedTargetPlan(target);
+                  setIsCheckoutOpen(true);
+                }}
+                className="gap-1.5 text-xs text-emerald-600 dark:text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/10 font-semibold"
+              >
+                <Zap className="w-3.5 h-3.5" />
+                Upgrade Plan
+              </Button>
             )}
           </div>
         </div>
@@ -337,22 +370,22 @@ export function SubscriptionEntitlementsCard({
       </CardContent>
 
       {/* Chapa Online Checkout Modal */}
-      {plan && (
+      {activeCheckoutPlan && (
         <ChapaCheckoutModal
           isOpen={isCheckoutOpen}
           onClose={() => setIsCheckoutOpen(false)}
           organizationId={organizationId}
-          plan={plan}
+          plan={activeCheckoutPlan}
         />
       )}
 
       {/* Manual Bank Transfer / Telebirr Modal */}
-      {plan && (
+      {activeCheckoutPlan && (
         <ManualPaymentModal
           isOpen={isManualPaymentOpen}
           onClose={() => setIsManualPaymentOpen(false)}
           organizationId={organizationId}
-          plan={plan}
+          plan={activeCheckoutPlan}
         />
       )}
     </Card>

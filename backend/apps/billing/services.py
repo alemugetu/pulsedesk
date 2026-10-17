@@ -104,9 +104,14 @@ class BillingService:
         else:
             amount = plan.price_monthly
 
-        # In case payment_method_config is provided, ensure method_type matches
-        if payment_method_config and payment_method_config.method_type != payment_method_type:
-            payment_method_type = payment_method_config.method_type
+        # In case payment_method_config is provided, ensure method_type matches and is active
+        if payment_method_config:
+            if not payment_method_config.is_active:
+                raise ValidationError(
+                    f"Payment method '{payment_method_config.name}' is inactive and cannot accept payments."
+                )
+            if payment_method_config.method_type != payment_method_type:
+                payment_method_type = payment_method_config.method_type
 
         # Infer payment classification
         current_sub = SubscriptionService.get_subscription_for_organization(str(organization.id))

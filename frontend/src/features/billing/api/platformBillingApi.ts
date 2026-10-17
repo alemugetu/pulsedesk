@@ -3,7 +3,7 @@
  * Startup Capability 04 — Phase 04A.
  */
 
-import { api } from '../../../api/client';
+import { api, apiClient } from '../../../api/client';
 import type {
   PaymentMethodConfig,
   PaymentTransactionDetail,
@@ -131,5 +131,65 @@ export async function getPlatformReconciliationSummary(
  */
 export function getPlatformReceiptDownloadUrl(transactionId: string): string {
   return `/api/v1/platform/billing/transactions/${transactionId}/receipt/`;
+}
+
+/**
+ * Stream and download transaction receipt slip for platform administration.
+ * Uses authenticated apiClient to securely stream binary file with JWT Bearer auth.
+ */
+export async function downloadPlatformReceipt(
+  transactionId: string,
+  filename?: string
+): Promise<void> {
+  const url = getPlatformReceiptDownloadUrl(transactionId);
+  const response = await apiClient.get(url, {
+    responseType: 'blob',
+  });
+  const mimeType =
+    (response.headers?.['content-type'] as string) ||
+    (response.data as Blob).type ||
+    'application/octet-stream';
+  const blob = new Blob([response.data as BlobPart], { type: mimeType });
+  const objectUrl = window.URL.createObjectURL(blob);
+  try {
+    const link = document.createElement('a');
+    link.href = objectUrl;
+    const safeName = (filename || `receipt-${transactionId}`).replace(/["\\]/g, '');
+    link.setAttribute('download', safeName);
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  } finally {
+    setTimeout(() => {
+      window.URL.revokeObjectURL(objectUrl);
+    }, 2000);
+  }
+}
+
+/**
+ * Fetch platform receipt as an object URL for in-app viewing or opening in a new tab.
+ * The caller is responsible for invoking the returned `revoke` callback or letting cleanup run.
+ */
+export async function getPlatformReceiptBlob(
+  transactionId: string
+): Promise<{ objectUrl: string; mimeType: string; revoke: () => void }> {
+  const url = getPlatformReceiptDownloadUrl(transactionId);
+  const response = await apiClient.get(url, {
+    responseType: 'blob',
+  });
+  const mimeType =
+    (response.headers?.['content-type'] as string) ||
+    (response.data as Blob).type ||
+    'application/octet-stream';
+  const blob = new Blob([response.data as BlobPart], { type: mimeType });
+  const objectUrl = window.URL.createObjectURL(blob);
+  return {
+    objectUrl,
+    mimeType,
+    revoke: () => {
+      window.URL.revokeObjectURL(objectUrl);
+    },
+  };
 }
 

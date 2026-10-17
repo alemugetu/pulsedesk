@@ -47,7 +47,7 @@ class PaymentReconciliationService:
         - Prevents re-approval of settled transactions.
         - Checks for duplicate bank reference usage across successful records.
         """
-        qs = PaymentTransaction.objects.select_for_update().select_related(
+        qs = PaymentTransaction.objects.select_for_update(of=("self",)).select_related(
             "organization", "plan", "subscription", "payment_method_config"
         )
         try:
@@ -145,7 +145,7 @@ class PaymentReconciliationService:
         if not rejection_reason or not rejection_reason.strip():
             raise ValidationError("A clear rejection reason is required to reject a payment transaction.")
 
-        qs = PaymentTransaction.objects.select_for_update().select_related(
+        qs = PaymentTransaction.objects.select_for_update(of=("self",)).select_related(
             "organization", "plan", "subscription"
         )
         try:

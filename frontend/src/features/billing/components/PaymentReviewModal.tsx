@@ -13,8 +13,11 @@ import {
   Clock,
   CreditCard,
   Download,
+  ExternalLink,
+  Eye,
   FileCheck,
   Hash,
+  Loader2,
   ShieldAlert,
   ShieldCheck,
   X,
@@ -23,7 +26,10 @@ import { useId, useState } from 'react';
 import { Badge } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
 import { Input } from '../../../components/ui/Input';
-import { getPlatformReceiptDownloadUrl } from '../api/platformBillingApi';
+import {
+  downloadPlatformReceipt,
+  getPlatformReceiptBlob,
+} from '../api/platformBillingApi';
 import {
   useApprovePaymentTransaction,
   usePlatformTransactionDetail,
@@ -50,6 +56,16 @@ export function PaymentReviewModal({
   const [rejectionReason, setRejectionReason] = useState('');
   const [adminNotes, setAdminNotes] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  // Authenticated receipt inspection & download state
+  const [isInspectingReceipt, setIsInspectingReceipt] = useState(false);
+  const [isDownloadingReceipt, setIsDownloadingReceipt] = useState(false);
+  const [receiptPreview, setReceiptPreview] = useState<{
+    objectUrl: string;
+    mimeType: string;
+    revoke: () => void;
+  } | null>(null);
+  const [receiptError, setReceiptError] = useState<string | null>(null);
 
   const { data: detail } = usePlatformTransactionDetail(transaction?.id || '');
 
@@ -102,11 +118,52 @@ export function PaymentReviewModal({
     }
   };
 
+  const handleInspectSlip = async () => {
+    setReceiptError(null);
+    if (receiptPreview) {
+      receiptPreview.revoke();
+      setReceiptPreview(null);
+      return;
+    }
+    setIsInspectingReceipt(true);
+    try {
+      const preview = await getPlatformReceiptBlob(current.id);
+      setReceiptPreview(preview);
+    } catch (err: unknown) {
+      const errorObj = err as { detail?: string; message?: string };
+      setReceiptError(
+        errorObj?.detail || errorObj?.message || 'Failed to load receipt slip.'
+      );
+    } finally {
+      setIsInspectingReceipt(false);
+    }
+  };
+
+  const handleDownloadSlip = async () => {
+    setReceiptError(null);
+    setIsDownloadingReceipt(true);
+    try {
+      await downloadPlatformReceipt(current.id, current.receipt_original_name);
+    } catch (err: unknown) {
+      const errorObj = err as { detail?: string; message?: string };
+      setReceiptError(
+        errorObj?.detail || errorObj?.message || 'Failed to download receipt slip.'
+      );
+    } finally {
+      setIsDownloadingReceipt(false);
+    }
+  };
+
   const handleClose = () => {
     setActiveAction('NONE');
     setRejectionReason('');
     setAdminNotes('');
     setErrorMsg(null);
+    setReceiptError(null);
+    if (receiptPreview) {
+      receiptPreview.revoke();
+      setReceiptPreview(null);
+    }
     onClose();
   };
 
@@ -209,33 +266,122 @@ export function PaymentReviewModal({
             </div>
           </div>
 
-          {/* Receipt Slip Preview Card */}
+          {/* Receipt Slip Preview Card & In-Modal Viewer */}
           {current.receipt_url ? (
-            <div className="p-3.5 rounded-lg border border-emerald-500/30 bg-emerald-500/5 flex items-center justify-between">
-              <div className="flex items-center space-x-2.5">
-                <div className="p-2 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-                  <FileCheck className="w-4 h-4" />
-                </div>
-                <div>
-                  <div className="text-xs font-semibold text-foreground">
-                    {current.receipt_original_name || 'Proof-of-Payment Document'}
+            <div className="space-y-2">
+              <div className="p-3.5 rounded-lg border border-emerald-500/30 bg-emerald-500/5 flex items-center justify-between">
+                <div className="flex items-center space-x-2.5">
+                  <div className="p-2 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                    <FileCheck className="w-4 h-4" />
                   </div>
-                  {current.receipt_uploaded_at && (
-                    <div className="text-[10px] text-muted-foreground">
-                      Attached on {new Date(current.receipt_uploaded_at).toLocaleString()}
+                  <div>
+                    <div className="text-xs font-semibold text-foreground">
+                      {current.receipt_original_name || 'Proof-of-Payment Document'}
+                    </div>
+                    {current.receipt_uploaded_at && (
+                      <div className="text-[10px] text-muted-foreground">
+                        Attached on {new Date(current.receipt_uploaded_at).toLocaleString()}
+                      </div>
+                    )}
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-8 text-xs gap-1.5"
+                    onClick={handleInspectSlip}
+                    disabled={isInspectingReceipt || isDownloadingReceipt}
+                  >
+                    {isInspectingReceipt ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Eye className="w-3.5 h-3.5" />
+                    )}
+                    {receiptPreview ? 'Hide Slip' : 'Inspect Slip'}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-8 px-2 text-xs text-muted-foreground hover:text-foreground"
+                    title="Download receipt file"
+                    onClick={handleDownloadSlip}
+                    disabled={isInspectingReceipt || isDownloadingReceipt}
+                  >
+                    {isDownloadingReceipt ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Download className="w-3.5 h-3.5" />
+                    )}
+                  </Button>
+                </div>
+              </div>
+
+              {/* In-Modal Receipt Viewer */}
+              {receiptPreview && (
+                <div className="p-3 rounded-lg border border-border bg-card space-y-2 animate-in fade-in">
+                  <div className="flex items-center justify-between text-xs font-medium text-foreground pb-1 border-b border-border">
+                    <span className="flex items-center gap-1.5 font-semibold">
+                      <Eye className="w-3.5 h-3.5 text-primary" />
+                      Receipt Slip Preview
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-6 px-2 text-[11px] gap-1"
+                        onClick={() => window.open(receiptPreview.objectUrl, '_blank')}
+                      >
+                        <ExternalLink className="w-3 h-3" />
+                        Open in New Tab
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="h-6 px-2 text-[11px]"
+                        onClick={() => {
+                          receiptPreview.revoke();
+                          setReceiptPreview(null);
+                        }}
+                      >
+                        <X className="w-3 h-3" />
+                      </Button>
+                    </div>
+                  </div>
+                  {receiptPreview.mimeType.startsWith('image/') ? (
+                    <div className="flex justify-center bg-black/5 dark:bg-black/30 rounded-md p-2 max-h-96 overflow-auto">
+                      <img
+                        src={receiptPreview.objectUrl}
+                        alt="Bank Receipt Slip"
+                        className="max-h-80 object-contain rounded border border-border/50 shadow-sm"
+                      />
+                    </div>
+                  ) : receiptPreview.mimeType === 'application/pdf' ? (
+                    <iframe
+                      src={receiptPreview.objectUrl}
+                      title="Bank Receipt Slip PDF"
+                      className="w-full h-80 rounded border border-border/60"
+                    />
+                  ) : (
+                    <div className="text-xs text-muted-foreground p-3 text-center">
+                      Preview not supported for this file format ({receiptPreview.mimeType}).
+                      Please use the download button to inspect the file.
                     </div>
                   )}
                 </div>
-              </div>
-              <a
-                href={getPlatformReceiptDownloadUrl(current.id)}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-md border border-border bg-card hover:bg-muted text-foreground font-medium transition-colors"
-              >
-                <Download className="w-3.5 h-3.5" />
-                Inspect Slip
-              </a>
+              )}
+
+              {/* Receipt specific error */}
+              {receiptError && (
+                <div className="p-2.5 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-xs flex items-center gap-2">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                  <span>{receiptError}</span>
+                </div>
+              )}
             </div>
           ) : (
             <div className="p-3 rounded-lg border border-dashed border-amber-500/30 bg-amber-500/5 text-xs text-amber-800 dark:text-amber-300">

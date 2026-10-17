@@ -85,6 +85,7 @@ function createTestWrapper() {
 describe('BillingHistoryCard', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(billingApi.getAvailablePlans).mockResolvedValue([]);
   });
 
   it('renders billing transactions table with amounts, references and statuses', async () => {
@@ -176,6 +177,34 @@ describe('BillingHistoryCard', () => {
 
     await waitFor(() => {
       expect(screen.getByText('Payment Transaction Details')).toBeInTheDocument();
+    });
+  });
+
+  it('renders checkout buttons when paid plans are available to upgrade', async () => {
+    vi.mocked(billingApi.getBillingHistory).mockResolvedValue([]);
+    vi.mocked(billingApi.getAvailablePlans).mockResolvedValue([
+      {
+        id: 'plan-pro-id',
+        name: 'Growth Pro',
+        code: 'growth_pro',
+        price_monthly: '1500.00',
+        price_yearly: '15000.00',
+        currency: 'ETB',
+        description: 'Complete suite',
+        trial_days: 14,
+        max_agents: 10,
+        max_teams: 5,
+        features_list: ['live_chat'],
+      },
+    ]);
+
+    render(<BillingHistoryCard organizationId="org-123" />, {
+      wrapper: createTestWrapper(),
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText('Pay with Chapa')).toBeInTheDocument();
+      expect(screen.getByText('Bank Transfer / Telebirr')).toBeInTheDocument();
     });
   });
 });

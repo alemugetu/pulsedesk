@@ -23,7 +23,7 @@ import { Button } from '../../../components/ui/Button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../../components/ui/Card';
 import { Input } from '../../../components/ui/Input';
 import { Loading } from '../../../components/ui/Loading';
-import { useBillingHistory } from '../hooks/useBilling';
+import { useAvailablePlans, useBillingHistory } from '../hooks/useBilling';
 import type { PaymentTransaction, PaymentTransactionStatus } from '../types/billing.types';
 import { useTenantSubscription } from '../../subscriptions';
 import { ChapaCheckoutModal } from './ChapaCheckoutModal';
@@ -49,6 +49,14 @@ export function BillingHistoryCard({ organizationId }: BillingHistoryCardProps) 
   const [selectedMethodId, setSelectedMethodId] = useState<string | undefined>(undefined);
 
   const { entitlements } = useTenantSubscription(organizationId);
+  const { data: availablePlans = [] } = useAvailablePlans(organizationId);
+
+  const targetPlan =
+    (entitlements?.plan && Number(entitlements.plan.price_monthly) > 0
+      ? entitlements.plan
+      : availablePlans.find((p) => Number(p.price_monthly) > 0)) ||
+    entitlements?.plan ||
+    null;
 
   const queryParams = useMemo(() => {
     return {
@@ -141,7 +149,7 @@ export function BillingHistoryCard({ organizationId }: BillingHistoryCardProps) 
             </div>
 
             <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
-              {entitlements?.plan && Number(entitlements.plan.price_monthly) > 0 && (
+              {targetPlan && Number(targetPlan.price_monthly) > 0 && (
                 <>
                   <Button
                     size="sm"
@@ -349,12 +357,12 @@ export function BillingHistoryCard({ organizationId }: BillingHistoryCardProps) 
       />
 
       {/* Manual Bank Transfer / Telebirr Modal */}
-      {entitlements?.plan && (
+      {targetPlan && (
         <ManualPaymentModal
           isOpen={isManualModalOpen}
           onClose={() => setIsManualModalOpen(false)}
           organizationId={organizationId}
-          plan={entitlements.plan}
+          plan={targetPlan}
           initialMethodId={selectedMethodId}
         />
       )}
@@ -371,12 +379,12 @@ export function BillingHistoryCard({ organizationId }: BillingHistoryCardProps) 
       />
 
       {/* Chapa Online Checkout Modal */}
-      {entitlements?.plan && (
+      {targetPlan && (
         <ChapaCheckoutModal
           isOpen={isCheckoutOpen}
           onClose={() => setIsCheckoutOpen(false)}
           organizationId={organizationId}
-          plan={entitlements.plan}
+          plan={targetPlan}
         />
       )}
     </>

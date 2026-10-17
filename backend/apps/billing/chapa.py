@@ -29,9 +29,20 @@ logger = logging.getLogger(__name__)
 class ChapaAPIError(Exception):
     """Custom exception raised when Chapa gateway returns an error response."""
 
-    def __init__(self, message: str, status_code: int = 400, response_data: dict | None = None):
-        super().__init__(message)
-        self.message = message
+    def __init__(self, message: Any, status_code: int = 400, response_data: dict | None = None):
+        if isinstance(message, dict):
+            flat_errors = []
+            for field, errs in message.items():
+                if isinstance(errs, list):
+                    flat_errors.append(f"{field}: {', '.join(str(e) for e in errs)}")
+                else:
+                    flat_errors.append(f"{field}: {errs}")
+            formatted_message = "; ".join(flat_errors) if flat_errors else "Payment gateway validation error."
+        else:
+            formatted_message = str(message)
+
+        super().__init__(formatted_message)
+        self.message = formatted_message
         self.status_code = status_code
         self.response_data = response_data or {}
 
@@ -74,6 +85,14 @@ class ChapaClient:
         POST /transaction/initialize
         """
         endpoint = f"{self.api_url}/transaction/initialize"
+        # Chapa constraint: customization.title must not exceed 16 characters.
+        custom_dict = dict(customization) if customization else {}
+        raw_title = custom_dict.get("title") or "PulseDesk"
+        safe_title = str(raw_title).strip()[:16]
+
+        raw_desc = custom_dict.get("description") or f"Subscription ref {tx_ref}"
+        safe_desc = str(raw_desc).strip()[:100]
+
         payload: dict[str, Any] = {
             "amount": str(amount),
             "currency": currency,
@@ -83,9 +102,9 @@ class ChapaClient:
             "tx_ref": tx_ref,
             "callback_url": callback_url,
             "return_url": return_url,
-            "customization": customization or {
-                "title": "PulseDesk Subscription",
-                "description": f"Subscription payment for reference {tx_ref}",
+            "customization": {
+                "title": safe_title,
+                "description": safe_desc,
             },
         }
 
@@ -195,22 +214,32 @@ class ChapaService:
         ret_url = return_url or f"{frontend_base}/app/billing/payment-callback?tx_ref={transaction.tx_ref}&org_id={transaction.organization.id}"
         cb_url = callback_url or f"{getattr(settings, 'BACKEND_BASE_URL', 'http://localhost:8000').rstrip('/')}/api/v1/billing/webhooks/chapa/"
 
-        email = getattr(user, "email", "") or f"billing@{transaction.organization.slug}.com"
-        first_name = getattr(user, "first_name", "") or transaction.organization.name
-        last_name = getattr(user, "last_name", "") or "Admin"
+        # Ensure email passes Chapa's validation (replace .test/.local development domains)
+        user_email = (getattr(user, "email", "") or "").strip()
+        if "@" in user_email:
+            local_part, domain = user_email.split("@", 1)
+            if domain.endswith((".test", ".local", ".example", ".invalid")):
+                user_email = f"{local_part}@pulsedesk.com"
+        email = user_email or f"billing-{transaction.organization.slug[:10]}@pulsedesk.com"
+
+        first_name = (getattr(user, "first_name", "") or "").strip() or transaction.organization.name or "PulseDesk"
+        last_name = (getattr(user, "last_name", "") or "").strip() or "Customer"
+
+        # Chapa imposes a strict max 16-character limit on customization.title
+        custom_title = "PulseDesk"
 
         data = cls.client.initialize_transaction(
             amount=transaction.amount,
             currency=transaction.currency,
             email=email,
-            first_name=first_name,
-            last_name=last_name,
+            first_name=first_name[:30],
+            last_name=last_name[:30],
             tx_ref=transaction.tx_ref,
             callback_url=cb_url,
             return_url=ret_url,
             customization={
-                "title": f"PulseDesk - {transaction.plan.name}",
-                "description": f"Subscription payment for {transaction.organization.name}",
+                "title": custom_title,
+                "description": f"Subscription for {transaction.organization.name}"[:100],
             },
         )
 
