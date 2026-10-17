@@ -9,13 +9,13 @@
  * - Manage: settings.manage
  */
 
+import { ArrowRight, CreditCard } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { useOrganizationContext } from '../../features/organizations/context/organizationContextDef';
 import { useOrganizationSettings } from '../../features/organization-settings';
 import {
   OrganizationSettingsForm,
-  SubscriptionEntitlementsCard,
 } from '../../features/organization-settings';
-import { BillingHistoryCard } from '../../features/billing';
 import { OrganizationBrandingSection } from '../../features/organization-settings/components/OrganizationBrandingSection';
 import { OrganizationBrand } from '../../features/organizations/components/OrganizationBrand';
 import { Loading } from '../../components/ui/Loading';
@@ -135,15 +135,29 @@ export function OrganizationSettingsPage() {
         canManage={canManage}
       />
 
-      {/* Subscription & Entitlements Section */}
-      <SubscriptionEntitlementsCard
-        organizationId={currentOrganization.id}
-      />
-
-      {/* Billing & Payment History Section (Capability 04A) */}
-      <BillingHistoryCard
-        organizationId={currentOrganization.id}
-      />
+      {/* Subscription & Plan Tier Navigation Banner */}
+      <div className="p-4 rounded-xl border border-primary/20 bg-primary/5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
+        <div className="flex items-center gap-3">
+          <div className="p-2.5 rounded-lg bg-primary/10 text-primary">
+            <CreditCard className="w-5 h-5" />
+          </div>
+          <div>
+            <h4 className="text-sm font-bold text-foreground">
+              Subscription & Plan Tier
+            </h4>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Manage commercial plan upgrades, agent seat limits, payment methods, and billing history in the dedicated Subscription center.
+            </p>
+          </div>
+        </div>
+        <Link
+          to="/app/subscription"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold px-3.5 py-2 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors shrink-0 shadow-xs"
+        >
+          <span>View Subscription</span>
+          <ArrowRight className="w-3.5 h-3.5" />
+        </Link>
+      </div>
 
       {/* Settings Form */}
       <OrganizationSettingsForm

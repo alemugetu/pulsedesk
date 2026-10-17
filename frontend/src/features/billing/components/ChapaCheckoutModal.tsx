@@ -24,6 +24,7 @@ interface ChapaCheckoutModalProps {
   onClose: () => void;
   organizationId: string;
   plan: PlanSummary | null;
+  initialBillingCycle?: 'MONTHLY' | 'YEARLY';
 }
 
 export function ChapaCheckoutModal({
@@ -31,8 +32,9 @@ export function ChapaCheckoutModal({
   onClose,
   organizationId,
   plan,
+  initialBillingCycle = 'MONTHLY',
 }: ChapaCheckoutModalProps) {
-  const [billingCycle, setBillingCycle] = useState<'MONTHLY' | 'YEARLY'>('MONTHLY');
+  const [billingCycle, setBillingCycle] = useState<'MONTHLY' | 'YEARLY'>(initialBillingCycle);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const initMutation = useInitializeChapaPayment(organizationId);

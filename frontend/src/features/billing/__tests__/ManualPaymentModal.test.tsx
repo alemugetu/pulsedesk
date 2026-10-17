@@ -105,16 +105,26 @@ describe('ManualPaymentModal', () => {
     expect(screen.getAllByText('1,500 ETB').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('15,000 ETB')).toBeInTheDocument();
 
-    // Verify manual methods appear (CBE and Telebirr), but not Chapa
+    // Verify dropdown has manual methods (CBE and Telebirr), but not Chapa
     await waitFor(() => {
-      expect(screen.getByText('Commercial Bank of Ethiopia (CBE)')).toBeInTheDocument();
-      expect(screen.getByText('Telebirr SuperApp')).toBeInTheDocument();
-      expect(screen.queryByText('Chapa Gateway')).not.toBeInTheDocument();
+      expect(screen.getByRole('combobox')).toBeInTheDocument();
     });
+    expect(screen.getByRole('option', { name: /Commercial Bank of Ethiopia/i })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /Telebirr SuperApp/i })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: /Chapa/i })).not.toBeInTheDocument();
 
-    // Verify Bank account details card
+    // Before selection, prompt is shown
+    expect(
+      screen.getByText('Please select a bank or mobile wallet above')
+    ).toBeInTheDocument();
+
+    // Select CBE from dropdown
+    const select = screen.getByRole('combobox');
+    fireEvent.change(select, { target: { value: 'method-cbe' } });
+
+    // Verify Bank account details card is now displayed
     expect(screen.getByText('1000123456789')).toBeInTheDocument();
-    expect(screen.getAllByText('PulseDesk Technologies PLC').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText('PulseDesk Technologies PLC')).toBeInTheDocument();
   });
 
   it('switches between monthly and yearly billing cycles', async () => {
@@ -150,13 +160,14 @@ describe('ManualPaymentModal', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText('Telebirr SuperApp')).toBeInTheDocument();
+      expect(screen.getByRole('combobox')).toBeInTheDocument();
     });
 
-    // Select Telebirr
-    fireEvent.click(screen.getByText('Telebirr SuperApp'));
+    // Select Telebirr from dropdown
+    const select = screen.getByRole('combobox');
+    fireEvent.change(select, { target: { value: 'method-telebirr' } });
 
-    // Should display Telebirr account number
+    // Should display Telebirr account number and instructions
     expect(screen.getByText('987654')).toBeInTheDocument();
     expect(screen.getByText('Pay via Telebirr merchant code 987654.')).toBeInTheDocument();
   });
@@ -203,8 +214,12 @@ describe('ManualPaymentModal', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText('Commercial Bank of Ethiopia (CBE)')).toBeInTheDocument();
+      expect(screen.getByRole('combobox')).toBeInTheDocument();
     });
+
+    // Select CBE from dropdown
+    const select = screen.getByRole('combobox');
+    fireEvent.change(select, { target: { value: 'method-cbe' } });
 
     // Fill in bank reference
     const bankRefInput = screen.getByPlaceholderText('e.g. FT261019ABCD or TB-987654321');

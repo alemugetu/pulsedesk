@@ -10,11 +10,11 @@ import {
   Building2,
   Check,
   CheckCircle2,
+  ChevronDown,
   Clock,
   Copy,
   FileCheck,
   FileUp,
-  Info,
   PhoneCall,
   ShieldCheck,
   Upload,
@@ -49,6 +49,7 @@ interface ManualPaymentModalProps {
   organizationId: string;
   plan: PlanSummary | null;
   initialMethodId?: string;
+  initialBillingCycle?: 'MONTHLY' | 'YEARLY';
 }
 
 const ALLOWED_MIME_TYPES = [
@@ -65,10 +66,12 @@ export function ManualPaymentModal({
   organizationId,
   plan,
   initialMethodId,
+  initialBillingCycle = 'MONTHLY',
 }: ManualPaymentModalProps) {
   const fileInputId = useId();
   const bankRefInputId = useId();
   const notesInputId = useId();
+  const bankSelectId = useId();
 
   const { data: methods = [], isLoading: isLoadingMethods } =
     usePaymentMethods(organizationId);
@@ -81,8 +84,17 @@ export function ManualPaymentModal({
   const [selectedMethodId, setSelectedMethodId] = useState<string>(
     initialMethodId || ''
   );
+  const [prevInitialMethodId, setPrevInitialMethodId] = useState<string | undefined>(
+    initialMethodId
+  );
+
+  if (initialMethodId !== prevInitialMethodId) {
+    setPrevInitialMethodId(initialMethodId);
+    setSelectedMethodId(initialMethodId || '');
+  }
+
   const [billingCycle, setBillingCycle] = useState<'MONTHLY' | 'YEARLY'>(
-    'MONTHLY'
+    initialBillingCycle
   );
   const [bankReference, setBankReference] = useState('');
   const [notes, setNotes] = useState('');
@@ -97,10 +109,9 @@ export function ManualPaymentModal({
 
   if (!isOpen || !plan) return null;
 
-  // Resolve active method
+  // Resolve active method based strictly on user selection or initialMethodId
   const activeMethod =
-    manualMethods.find((m) => m.id === selectedMethodId) ||
-    (manualMethods.length > 0 ? manualMethods[0] : null);
+    manualMethods.find((m) => m.id === selectedMethodId) || null;
 
   const currentMethodId = activeMethod?.id || '';
 
@@ -161,7 +172,7 @@ export function ManualPaymentModal({
     setErrorMsg(null);
 
     if (!currentMethodId) {
-      setErrorMsg('Please select a payment method/bank account.');
+      setErrorMsg('Please select a bank or payment channel from the dropdown.');
       return;
     }
 
@@ -388,102 +399,143 @@ export function ManualPaymentModal({
                 </div>
               </div>
 
-              {/* Payment Channel Selector */}
+              {/* Payment Channel Selector — Dropdown Select Style */}
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-foreground block">
-                  Select Bank / Payment Channel
+                <label
+                  htmlFor={bankSelectId}
+                  className="text-xs font-semibold text-foreground flex items-center justify-between"
+                >
+                  <span className="flex items-center gap-1.5">
+                    <Building2 className="w-3.5 h-3.5 text-primary" />
+                    Select Bank / Payment Channel
+                  </span>
+                  <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">
+                    Required
+                  </span>
                 </label>
+
                 {isLoadingMethods ? (
-                  <div className="text-xs text-muted-foreground py-2">
-                    Loading bank options...
+                  <div className="h-10 rounded-xl border border-border bg-muted/40 animate-pulse flex items-center px-3 text-xs text-muted-foreground">
+                    Loading bank & wallet channels...
                   </div>
                 ) : manualMethods.length === 0 ? (
-                  <div className="p-3 rounded-lg border border-dashed border-border text-xs text-muted-foreground text-center">
+                  <div className="p-3.5 rounded-xl border border-dashed border-border text-xs text-muted-foreground text-center">
                     No active bank transfer or Telebirr accounts available. Please contact support.
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    {manualMethods.map((m) => (
-                      <button
-                        key={m.id}
-                        type="button"
-                        onClick={() => setSelectedMethodId(m.id)}
-                        className={`p-3 rounded-lg border text-left transition-all flex items-start gap-2.5 ${
-                          currentMethodId === m.id
-                            ? 'border-primary bg-primary/10 text-foreground ring-1 ring-primary'
-                            : 'border-border/80 bg-card hover:bg-muted/40 text-muted-foreground'
-                        }`}
-                      >
-                        <div className="p-1.5 rounded-md bg-muted/60 shrink-0">
-                          {getMethodIcon(m.method_type)}
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="font-semibold text-xs text-foreground truncate">
-                            {m.name}
-                          </div>
-                          <div className="text-[11px] text-muted-foreground truncate">
-                            {m.account_name || m.method_type_display}
-                          </div>
-                        </div>
-                      </button>
-                    ))}
+                  <div className="relative">
+                    <select
+                      id={bankSelectId}
+                      value={selectedMethodId}
+                      onChange={(e) => {
+                        setSelectedMethodId(e.target.value);
+                        setErrorMsg(null);
+                      }}
+                      className="w-full h-10 px-3 pr-10 rounded-xl border border-border bg-card text-foreground text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all shadow-2xs appearance-none cursor-pointer"
+                    >
+                      <option value="">
+                        — Select Bank or Payment Channel —
+                      </option>
+                      {manualMethods.map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.name} ({m.method_type === 'TELEBIRR' ? 'Telebirr Mobile Wallet' : 'Ethiopian Bank Transfer'})
+                        </option>
+                      ))}
+                    </select>
+                    <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 text-muted-foreground">
+                      <ChevronDown className="w-4 h-4" />
+                    </div>
                   </div>
                 )}
               </div>
 
-              {/* Bank Account Details Card */}
-              {activeMethod && (
-                <div className="p-3.5 rounded-lg border border-border bg-muted/20 space-y-2">
-                  <div className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                    <Info className="w-3.5 h-3.5 text-primary" />
-                    Transfer Information — {activeMethod.name}
+              {/* Organization Account Details Card: displayed after user selects a specific bank/wallet */}
+              {activeMethod ? (
+                <div className="p-4 rounded-xl border border-primary/30 bg-primary/5 space-y-3 animate-in fade-in duration-200">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <div className="p-2 rounded-lg bg-primary/10 text-primary shrink-0">
+                        {getMethodIcon(activeMethod.method_type)}
+                      </div>
+                      <div>
+                        <span className="text-[10px] uppercase font-bold tracking-wider text-primary block">
+                          {activeMethod.method_type === 'TELEBIRR' ? 'Official Telebirr Wallet' : 'Official Ethiopian Bank Account'}
+                        </span>
+                        <h5 className="text-xs font-bold text-foreground">
+                          {activeMethod.name}
+                        </h5>
+                      </div>
+                    </div>
+                    <Badge variant="outline" className="text-[10px] font-mono uppercase">
+                      {activeMethod.code}
+                    </Badge>
                   </div>
+
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                     {activeMethod.account_name && (
-                      <div className="bg-card p-2 rounded-md border border-border/60">
-                        <span className="text-muted-foreground text-[10px] block">
-                          Account Name
+                      <div className="bg-card/90 p-2.5 rounded-lg border border-border/60">
+                        <span className="text-muted-foreground text-[10px] block font-medium">
+                          Beneficiary / Organization Name
                         </span>
-                        <span className="font-medium text-foreground">
+                        <span className="font-semibold text-foreground mt-0.5 block truncate" title={activeMethod.account_name}>
                           {activeMethod.account_name}
                         </span>
                       </div>
                     )}
+
                     {activeMethod.account_number && (
-                      <div className="bg-card p-2 rounded-md border border-border/60 flex items-center justify-between">
-                        <div>
-                          <span className="text-muted-foreground text-[10px] block">
-                            Account / Merchant ID
-                          </span>
-                          <span className="font-mono font-bold text-foreground">
+                      <div className="bg-card/90 p-2.5 rounded-lg border border-border/60 flex flex-col justify-between">
+                        <span className="text-muted-foreground text-[10px] block font-medium">
+                          {activeMethod.method_type === 'TELEBIRR'
+                            ? 'Telebirr Wallet / Merchant No.'
+                            : 'Organization Account Number'}
+                        </span>
+                        <div className="flex items-center justify-between gap-1.5 mt-0.5">
+                          <span className="font-mono font-extrabold text-sm text-foreground tracking-wide">
                             {activeMethod.account_number}
                           </span>
+                          <button
+                            type="button"
+                            onClick={() => handleCopyAccount(activeMethod.id, activeMethod.account_number)}
+                            className="inline-flex items-center gap-1 text-[11px] text-primary hover:text-primary/80 font-semibold px-2 py-0.5 rounded hover:bg-primary/10 transition-colors shrink-0"
+                            title="Copy account number"
+                          >
+                            {copiedId === activeMethod.id ? (
+                              <>
+                                <Check className="w-3.5 h-3.5 text-emerald-500" />
+                                <span className="text-emerald-600 dark:text-emerald-400 font-bold">Copied</span>
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="w-3.5 h-3.5" />
+                                <span>Copy</span>
+                              </>
+                            )}
+                          </button>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleCopyAccount(
-                              activeMethod.id,
-                              activeMethod.account_number
-                            )
-                          }
-                          className="p-1 text-muted-foreground hover:text-foreground rounded"
-                          title="Copy account number"
-                        >
-                          {copiedId === activeMethod.id ? (
-                            <Check className="w-3.5 h-3.5 text-emerald-500" />
-                          ) : (
-                            <Copy className="w-3.5 h-3.5" />
-                          )}
-                        </button>
                       </div>
                     )}
                   </div>
+
                   {activeMethod.instructions && (
-                    <div className="text-[11px] text-muted-foreground leading-relaxed pt-1">
+                    <div className="p-2.5 rounded-lg bg-card/60 border border-border/40 text-xs text-muted-foreground leading-relaxed">
+                      <span className="font-semibold text-foreground block text-[11px] mb-0.5">
+                        Payment & Deposit Instructions:
+                      </span>
                       {activeMethod.instructions}
                     </div>
                   )}
+                </div>
+              ) : (
+                /* Prompt shown when no bank or wallet is selected yet */
+                <div className="p-4 rounded-xl border border-dashed border-border/80 bg-muted/20 text-center space-y-1.5">
+                  <Building2 className="w-6 h-6 text-muted-foreground mx-auto opacity-50 mb-0.5" />
+                  <p className="text-xs font-semibold text-foreground">
+                    Please select a bank or mobile wallet above
+                  </p>
+                  <p className="text-[11px] text-muted-foreground max-w-sm mx-auto">
+                    Choose Commercial Bank of Ethiopia (CBE), Awash, or Telebirr from the dropdown to display the official organization account number and deposit instructions.
+                  </p>
                 </div>
               )}
 

@@ -15,3 +15,6 @@ export * from './components/PaymentMethodsModal';
 export * from './components/PlatformBillingLedgerCard';
 export * from './components/PaymentReviewModal';
 export * from './components/ReceiptUploadModal';
+export * from './components/PaymentMethodChoiceModal';
+export * from './components/PlatformPaymentMethodModal';
+export * from './components/PlatformPaymentMethodsCard';

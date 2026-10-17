@@ -41,6 +41,7 @@ import { CreateIncidentPage } from '../pages/app/CreateIncidentPage';
 import { OperationsCommandCenterPage } from '../features/operations/pages/OperationsCommandCenterPage';
 import { ReportsPage } from '../pages/app/ReportsPage';
 import { OrganizationSettingsPage } from '../pages/app/OrganizationSettingsPage';
+import { SubscriptionPage } from '../pages/app/SubscriptionPage';
 import { PaymentCallbackPage } from '../pages/app/PaymentCallbackPage';
 import { AuditLogsPage } from '../pages/app/AuditLogsPage';
 import { SlaPoliciesPage } from '../features/sla/pages/SlaPoliciesPage';
@@ -253,6 +254,14 @@ const protectedRoutes: RouteObject[] = [
         element: (
           <PermissionRouteGuard permission="audit_log.view">
             <AuditLogsPage />
+          </PermissionRouteGuard>
+        ),
+      },
+      {
+        path: 'subscription',
+        element: (
+          <PermissionRouteGuard permission="settings.view">
+            <SubscriptionPage />
           </PermissionRouteGuard>
         ),
       },

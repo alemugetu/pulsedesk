@@ -14,7 +14,7 @@
  * Phase 13.13: Audit Logs route enabled.
  */
 
-import { Home, Gauge, Settings, FileText, Building2, AlertTriangle, ScrollText, Shield, Siren, FolderOpen, KeyRound, Users } from 'lucide-react';
+import { Home, Gauge, Settings, FileText, Building2, AlertTriangle, ScrollText, Shield, Siren, FolderOpen, KeyRound, Users, CreditCard } from 'lucide-react';
 import type { NavigationConfig, NavigationGroup, NavigationItem } from './navigation.types';
 
 /**
@@ -61,6 +61,15 @@ const mainNavigationItems: NavigationItem[] = [
     visibility: 'authenticated',
     requiredPermission: 'member.view',
     ariaLabel: 'Navigate to team members page',
+  },
+  {
+    id: 'subscription',
+    label: 'Subscription',
+    path: '/app/subscription',
+    icon: CreditCard,
+    visibility: 'authenticated',
+    requiredPermission: 'settings.view',
+    ariaLabel: 'Navigate to subscription plans and billing',
   },
   {
     id: 'operations',
