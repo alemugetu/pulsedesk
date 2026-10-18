@@ -42,7 +42,7 @@
         <div class="notification-info">
             <p><strong>Type:</strong> {{ notification.notification_type }}</p>
             <p><strong>Severity:</strong> {{ notification.severity }}</p>
-            <p><strong>Organization:</strong> {{ organization.name }}</p>
+            <p><strong>Organization:</strong> {{ organization_name|default:organization.name|default:"PulseDesk Platform" }}</p>
             {% if notification.incident_id %}
             <p><strong>Incident ID:</strong> {{ notification.incident_id }}</p>
             {% endif %}
@@ -54,7 +54,11 @@
         <p><strong>Message:</strong></p>
         <p>{{ notification.message }}</p>
 
-        {% if incident_url %}
+        {% if action_url %}
+        <p style="text-align:center; margin: 24px 0;">
+            <a href="{{ action_url }}" class="button">View Details</a>
+        </p>
+        {% elif incident_url %}
         <p style="text-align:center; margin: 24px 0;">
             <a href="{{ incident_url }}" class="button">View Incident</a>
         </p>

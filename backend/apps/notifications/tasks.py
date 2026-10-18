@@ -176,3 +176,24 @@ def retry_failed_deliveries() -> int:
 
     logger.info(f"Retried {retried_count} failed deliveries")
     return retried_count
+
+
+@shared_task(bind=True, max_retries=3, default_retry_delay=60)
+def retry_single_delivery_task(self, delivery_id: str) -> bool:
+    """
+    Retry a specific failed notification delivery by ID.
+
+    Args:
+        delivery_id: The NotificationDelivery ID to retry.
+
+    Returns:
+        True if delivery was successful, False otherwise.
+    """
+    try:
+        delivery = NotificationDelivery.objects.select_related("notification").get(id=delivery_id)
+        delivery.increment_retry()
+        dispatcher = DeliveryDispatcher()
+        return dispatcher.deliver_single(delivery.notification, delivery.channel)
+    except NotificationDelivery.DoesNotExist:
+        logger.error(f"NotificationDelivery {delivery_id} not found for retry")
+        return False

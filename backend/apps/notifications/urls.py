@@ -6,12 +6,12 @@ from . import views
 app_name = "notifications"
 
 router = DefaultRouter()
-router.register(r"", views.NotificationViewSet, basename="notification")
 router.register(
     r"preferences",
     views.NotificationPreferenceViewSet,
     basename="notificationpreference",
 )
+router.register(r"", views.NotificationViewSet, basename="notification")
 
 urlpatterns = [
     path("", include(router.urls)),

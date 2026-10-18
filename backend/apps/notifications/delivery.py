@@ -133,15 +133,23 @@ class EmailDeliveryAdapter(DeliveryAdapter):
             "/"
         )
 
+        metadata = notification.metadata or {}
+        action_url = metadata.get("action_url")
+        if action_url and action_url.startswith("/"):
+            action_url = f"{frontend_url}{action_url}"
+
         context = {
             "notification": notification,
             "recipient": notification.recipient,
             "organization": notification.organization,
+            "organization_name": notification.organization.name if notification.organization else "PulseDesk Platform",
             "backend_url": backend_url,
             "frontend_url": frontend_url,
             "severity": notification.severity,
             "title": notification.title,
             "message": notification.message,
+            "metadata": metadata,
+            "action_url": action_url,
             "incident_id": notification.incident_id,
             "escalation_event_id": notification.escalation_event_id,
         }

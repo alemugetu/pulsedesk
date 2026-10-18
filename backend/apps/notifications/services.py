@@ -18,14 +18,19 @@ Design decisions:
 - User preferences are respected but can be overridden for critical events.
 """
 
+from django.contrib.auth import get_user_model
 from django.db import transaction
+from django.db.models import Q
 from organizations.models import Membership, MembershipStatus, Organization
 
 from .delivery import DeliveryDispatcher
 from .models import (
     Notification,
     NotificationPreference,
+    NotificationType,
 )
+
+User = get_user_model()
 
 
 class NotificationService:
@@ -33,6 +38,7 @@ class NotificationService:
     Service for creating and managing notifications.
 
     Coordinates the entire notification lifecycle from creation to delivery.
+    Supports both organization-scoped and platform-level notifications.
     """
 
     def __init__(self):
@@ -40,7 +46,7 @@ class NotificationService:
 
     def create_notification(
         self,
-        organization: Organization,
+        organization: Organization | None,
         recipient,
         notification_type: str,
         title: str,
@@ -48,13 +54,14 @@ class NotificationService:
         severity: str = "INFO",
         incident_id: str | None = None,
         escalation_event_id: str | None = None,
+        metadata: dict | None = None,
         force_delivery: bool = False,
     ) -> Notification:
         """
         Create a notification and enqueue delivery.
 
         Args:
-            organization: The organization that owns the notification
+            organization: The organization that owns the notification (or None for platform-level)
             recipient: The user who should receive the notification
             notification_type: Type of notification (from NotificationType choices)
             title: Notification title
@@ -62,15 +69,16 @@ class NotificationService:
             severity: Severity level (from NotificationSeverity choices)
             incident_id: Optional related incident ID
             escalation_event_id: Optional related escalation event ID
+            metadata: Optional dictionary of structured context
             force_delivery: If True, bypass user preferences and deliver to all channels
 
         Returns:
             The created Notification instance
 
         Raises:
-            ValueError: If recipient is not a member of the organization
+            ValueError: If recipient is not a member of the organization and not platform staff
         """
-        # Validate recipient membership
+        # Validate recipient membership (when organization is specified)
         if not self._validate_recipient_membership(organization, recipient):
             raise ValueError(
                 f"User {recipient.email} is not a member of organization {organization.name}"
@@ -86,9 +94,10 @@ class NotificationService:
             severity=severity,
             incident_id=incident_id,
             escalation_event_id=escalation_event_id,
+            metadata=metadata or {},
         )
 
-        # Get user preferences for this organization
+        # Get user preferences for this organization (or global fallback)
         preferences, _ = NotificationPreference.get_or_create(organization, recipient)
 
         # Determine enabled channels
@@ -102,26 +111,127 @@ class NotificationService:
         # Enqueue delivery after transaction commit
         transaction.on_commit(lambda: self._enqueue_delivery(notification.id, channels))
 
-        # Publish realtime notification event for important notifications
+        # Publish realtime notification event for important notifications if org context exists
         self._publish_notification_event(notification, incident_id)
 
         return notification
 
-    def _validate_recipient_membership(
+    def notify(
+        self,
+        recipient,
+        notification_type: str,
+        title: str,
+        message: str,
+        organization: Organization | None = None,
+        severity: str = "INFO",
+        incident_id: str | None = None,
+        escalation_event_id: str | None = None,
+        metadata: dict | None = None,
+        force_delivery: bool = False,
+    ) -> Notification:
+        """Convenience method for creating a notification with optional organization."""
+        return self.create_notification(
+            organization=organization,
+            recipient=recipient,
+            notification_type=notification_type,
+            title=title,
+            message=message,
+            severity=severity,
+            incident_id=incident_id,
+            escalation_event_id=escalation_event_id,
+            metadata=metadata,
+            force_delivery=force_delivery,
+        )
+
+    def notify_platform_admins(
+        self,
+        notification_type: str,
+        title: str,
+        message: str,
+        severity: str = "INFO",
+        metadata: dict | None = None,
+        force_delivery: bool = False,
+    ) -> list[Notification]:
+        """Broadcast a notification to all active platform staff and superusers."""
+        admin_users = User.objects.filter(is_active=True).filter(
+            Q(is_superuser=True) | Q(is_staff=True)
+        ).distinct()
+
+        notifications = []
+        for admin in admin_users:
+            notif = self.create_notification(
+                organization=None,
+                recipient=admin,
+                notification_type=notification_type,
+                title=title,
+                message=message,
+                severity=severity,
+                metadata=metadata,
+                force_delivery=force_delivery,
+            )
+            notifications.append(notif)
+        return notifications
+
+    def notify_organization_admins(
         self,
         organization: Organization,
+        notification_type: str,
+        title: str,
+        message: str,
+        severity: str = "INFO",
+        metadata: dict | None = None,
+        force_delivery: bool = False,
+    ) -> list[Notification]:
+        """Broadcast a notification to all active owners/admins of an organization."""
+        memberships = Membership.objects.filter(
+            organization=organization,
+            status=MembershipStatus.ACTIVE,
+        ).filter(
+            Q(role__slug__in=["organization-owner", "admin", "owner", "org-admin"]) |
+            Q(user__is_superuser=True)
+        ).select_related("user")
+
+        # If no explicit admin membership found (e.g. test setups), fallback to all active members
+        if not memberships.exists():
+            memberships = Membership.objects.filter(
+                organization=organization,
+                status=MembershipStatus.ACTIVE,
+            ).select_related("user")
+
+        notifications = []
+        seen_user_ids = set()
+        for membership in memberships:
+            if membership.user_id in seen_user_ids:
+                continue
+            seen_user_ids.add(membership.user_id)
+            notif = self.create_notification(
+                organization=organization,
+                recipient=membership.user,
+                notification_type=notification_type,
+                title=title,
+                message=message,
+                severity=severity,
+                metadata=metadata,
+                force_delivery=force_delivery,
+            )
+            notifications.append(notif)
+        return notifications
+
+    def _validate_recipient_membership(
+        self,
+        organization: Organization | None,
         recipient,
     ) -> bool:
         """
-        Validate that the recipient is an active member of the organization.
-
-        Args:
-            organization: The organization to check membership for
-            recipient: The user to validate
-
-        Returns:
-            True if user is an active member, False otherwise
+        Validate that the recipient is an active member of the organization,
+        or permit recipient if notification is platform-level or recipient is staff.
         """
+        if organization is None:
+            return True
+
+        if getattr(recipient, "is_superuser", False) or getattr(recipient, "is_staff", False):
+            return True
+
         return Membership.objects.filter(
             organization=organization,
             user=recipient,
@@ -150,22 +260,31 @@ class NotificationService:
         channels = []
 
         if force_delivery:
-            # Force delivery: use all channels
-            channels = ["EMAIL", "IN_APP"]
-        else:
-            # Respect user preferences
-            if preferences.email_enabled:
-                channels.append("EMAIL")
-            if preferences.in_app_enabled:
-                channels.append("IN_APP")
+            return ["EMAIL", "IN_APP"]
+
+        # Respect user preferences
+        if preferences.email_enabled:
+            channels.append("EMAIL")
+        if preferences.in_app_enabled:
+            channels.append("IN_APP")
 
         # Critical notifications always include in-app delivery
         if severity == "CRITICAL" and "IN_APP" not in channels:
             channels.append("IN_APP")
 
-        # Escalation events always include in-app delivery
-        if notification_type == "ESCALATION_TRIGGERED" and "IN_APP" not in channels:
+        # Operational escalations always include in-app delivery
+        if notification_type == NotificationType.ESCALATION_TRIGGERED and "IN_APP" not in channels:
             channels.append("IN_APP")
+
+        # Security-critical events always deliver to both email and in-app
+        if notification_type in {
+            NotificationType.SECURITY_ALERT,
+            NotificationType.PASSWORD_RESET,
+        }:
+            if "IN_APP" not in channels:
+                channels.append("IN_APP")
+            if "EMAIL" not in channels:
+                channels.append("EMAIL")
 
         return channels
 

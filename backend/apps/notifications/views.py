@@ -37,7 +37,23 @@ from .serializers import (
                 name="notification_type",
                 description="Filter by notification type",
                 type=str,
-                enum=["SLA_WARNING", "SLA_BREACH", "ESCALATION_TRIGGERED"],
+                enum=[
+                    "SLA_WARNING",
+                    "SLA_BREACH",
+                    "ESCALATION_TRIGGERED",
+                    "INCIDENT_ASSIGNED",
+                    "WELCOME",
+                    "USER_INVITATION",
+                    "PASSWORD_RESET",
+                    "SECURITY_ALERT",
+                    "SUBSCRIPTION_ACTIVATED",
+                    "SUBSCRIPTION_UPGRADED",
+                    "PAYMENT_RECEIVED",
+                    "PAYMENT_REJECTED",
+                    "PAYMENT_REVIEW_REQUIRED",
+                    "ORGANIZATION_STATUS_CHANGED",
+                    "SYSTEM_ANNOUNCEMENT",
+                ],
                 required=False,
             ),
             OpenApiParameter(
@@ -45,6 +61,12 @@ from .serializers import (
                 description="Filter by severity",
                 type=str,
                 enum=["INFO", "WARNING", "CRITICAL"],
+                required=False,
+            ),
+            OpenApiParameter(
+                name="organization_id",
+                description="Filter by organization UUID or 'platform' for system notifications",
+                type=str,
                 required=False,
             ),
         ],
@@ -94,7 +116,7 @@ class NotificationViewSet(ModelViewSet):
         Get notifications for the authenticated user.
 
         Enforces user-level isolation - users can only see their own notifications.
-        Also supports filtering by unread status, notification type, and severity.
+        Also supports filtering by unread status, notification type, severity, and organization.
         """
         user = self.request.user
         queryset = Notification.objects.filter(recipient=user)
@@ -113,6 +135,14 @@ class NotificationViewSet(ModelViewSet):
         severity = self.request.query_params.get("severity")
         if severity:
             queryset = queryset.filter(severity=severity)
+
+        # Filter by organization
+        org_id = self.request.query_params.get("organization_id") or self.request.query_params.get("organization")
+        if org_id:
+            if org_id.lower() in ["null", "none", "platform"]:
+                queryset = queryset.filter(organization__isnull=True)
+            else:
+                queryset = queryset.filter(organization_id=org_id)
 
         return queryset.select_related("organization").order_by("-created_at")
 
