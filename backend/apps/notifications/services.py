@@ -56,6 +56,7 @@ class NotificationService:
         escalation_event_id: str | None = None,
         metadata: dict | None = None,
         force_delivery: bool = False,
+        channels: list[str] | None = None,
     ) -> Notification:
         """
         Create a notification and enqueue delivery.
@@ -71,6 +72,7 @@ class NotificationService:
             escalation_event_id: Optional related escalation event ID
             metadata: Optional dictionary of structured context
             force_delivery: If True, bypass user preferences and deliver to all channels
+            channels: Optional explicit list of delivery channels (bypasses preference lookup)
 
         Returns:
             The created Notification instance
@@ -97,27 +99,30 @@ class NotificationService:
             metadata=metadata or {},
         )
 
-        # Get user preferences for this organization (or global fallback)
-        preferences, _ = NotificationPreference.get_or_create(organization, recipient)
-
         # Determine enabled channels
-        channels = self._determine_channels(
-            preferences,
-            notification_type,
-            severity,
-            force_delivery,
-        )
+        if channels is not None:
+            delivery_channels = list(channels)
+        else:
+            # Get user preferences for this organization (or global fallback)
+            preferences, _ = NotificationPreference.get_or_create(organization, recipient)
+            delivery_channels = self._determine_channels(
+                preferences,
+                notification_type,
+                severity,
+                force_delivery,
+            )
 
         # Enqueue delivery after transaction commit
-        transaction.on_commit(lambda: self._enqueue_delivery(notification.id, channels))
+        transaction.on_commit(lambda: self._enqueue_delivery(notification.id, delivery_channels))
 
         # Publish realtime notification event for important notifications if org context exists
         self._publish_notification_event(notification, incident_id)
 
         return notification
 
+    @classmethod
     def notify(
-        self,
+        cls,
         recipient,
         notification_type: str,
         title: str,
@@ -128,9 +133,11 @@ class NotificationService:
         escalation_event_id: str | None = None,
         metadata: dict | None = None,
         force_delivery: bool = False,
+        channels: list[str] | None = None,
     ) -> Notification:
         """Convenience method for creating a notification with optional organization."""
-        return self.create_notification(
+        service = cls()
+        return service.create_notification(
             organization=organization,
             recipient=recipient,
             notification_type=notification_type,
@@ -141,6 +148,7 @@ class NotificationService:
             escalation_event_id=escalation_event_id,
             metadata=metadata,
             force_delivery=force_delivery,
+            channels=channels,
         )
 
     def notify_platform_admins(
@@ -151,6 +159,7 @@ class NotificationService:
         severity: str = "INFO",
         metadata: dict | None = None,
         force_delivery: bool = False,
+        channels: list[str] | None = None,
     ) -> list[Notification]:
         """Broadcast a notification to all active platform staff and superusers."""
         admin_users = User.objects.filter(is_active=True).filter(
@@ -168,6 +177,7 @@ class NotificationService:
                 severity=severity,
                 metadata=metadata,
                 force_delivery=force_delivery,
+                channels=channels,
             )
             notifications.append(notif)
         return notifications
@@ -181,6 +191,7 @@ class NotificationService:
         severity: str = "INFO",
         metadata: dict | None = None,
         force_delivery: bool = False,
+        channels: list[str] | None = None,
     ) -> list[Notification]:
         """Broadcast a notification to all active owners/admins of an organization."""
         memberships = Membership.objects.filter(
@@ -213,6 +224,7 @@ class NotificationService:
                 severity=severity,
                 metadata=metadata,
                 force_delivery=force_delivery,
+                channels=channels,
             )
             notifications.append(notif)
         return notifications

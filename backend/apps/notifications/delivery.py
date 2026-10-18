@@ -299,8 +299,8 @@ class DeliveryDispatcher:
                 if success:
                     delivery.mark_as_sent()
                 else:
-                    # Adapter already marked as failed
-                    pass
+                    if delivery.status != DeliveryStatus.FAILED:
+                        delivery.mark_as_failed("Delivery failed")
 
                 results[channel] = success
 
