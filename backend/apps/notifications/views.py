@@ -5,6 +5,8 @@ from drf_spectacular.utils import (
     extend_schema,
     extend_schema_view,
 )
+from django.db.models import Q
+from django.utils import timezone
 from rest_framework.decorators import action
 from rest_framework.exceptions import MethodNotAllowed, PermissionDenied, ValidationError
 from rest_framework.permissions import IsAuthenticated
@@ -135,6 +137,51 @@ class NotificationViewSet(ModelViewSet):
         severity = self.request.query_params.get("severity")
         if severity:
             queryset = queryset.filter(severity=severity)
+
+        # Filter by category
+        category = self.request.query_params.get("category")
+        if category:
+            cat = category.strip().lower()
+            if cat in ["operations", "operational", "incidents"]:
+                queryset = queryset.filter(
+                    notification_type__in=[
+                        "SLA_WARNING",
+                        "SLA_BREACH",
+                        "ESCALATION_TRIGGERED",
+                        "INCIDENT_ASSIGNED",
+                    ]
+                )
+            elif cat in ["billing", "subscriptions"]:
+                queryset = queryset.filter(
+                    notification_type__in=[
+                        "SUBSCRIPTION_ACTIVATED",
+                        "SUBSCRIPTION_UPGRADED",
+                        "PAYMENT_RECEIVED",
+                        "PAYMENT_REJECTED",
+                        "PAYMENT_REVIEW_REQUIRED",
+                    ]
+                )
+            elif cat in ["security", "account"]:
+                queryset = queryset.filter(
+                    notification_type__in=[
+                        "WELCOME",
+                        "USER_INVITATION",
+                        "PASSWORD_RESET",
+                        "SECURITY_ALERT",
+                        "ORGANIZATION_STATUS_CHANGED",
+                    ]
+                )
+            elif cat in ["system", "announcements"]:
+                queryset = queryset.filter(
+                    notification_type__in=["SYSTEM_ANNOUNCEMENT"]
+                )
+
+        # Search by title or message
+        search = self.request.query_params.get("search")
+        if search:
+            queryset = queryset.filter(
+                Q(title__icontains=search) | Q(message__icontains=search)
+            )
 
         # Filter by organization
         org_id = self.request.query_params.get("organization_id") or self.request.query_params.get("organization")
@@ -352,7 +399,8 @@ class NotificationViewSet(ModelViewSet):
         """
         Mark all unread notifications as read for the authenticated user.
 
-        This is a bulk operation that marks all unread notifications as read.
+        Supports optional organization_id filter to scope marking read
+        to a specific organization or platform level.
         """
         user = request.user
 
@@ -361,9 +409,17 @@ class NotificationViewSet(ModelViewSet):
             recipient=user, is_read=False
         )
 
-        # Mark all as read
+        org_id = request.data.get("organization_id") or request.query_params.get("organization_id")
+        if org_id:
+            if str(org_id).lower() in ["null", "none", "platform"]:
+                unread_notifications = unread_notifications.filter(organization__isnull=True)
+            else:
+                unread_notifications = unread_notifications.filter(organization_id=org_id)
+
+        # Mark all as read with timestamp
+        now = timezone.now()
         count = unread_notifications.count()
-        unread_notifications.update(is_read=True)
+        unread_notifications.update(is_read=True, read_at=now)
 
         return Response(
             {
@@ -392,13 +448,23 @@ class NotificationViewSet(ModelViewSet):
         """
         Get the count of unread notifications for the authenticated user.
 
+        Supports optional organization_id scoping.
         Uses COUNT() for efficient query without loading all notifications.
         """
         user = request.user
 
-        unread_count = Notification.objects.filter(
+        queryset = Notification.objects.filter(
             recipient=user, is_read=False
-        ).count()
+        )
+
+        org_id = request.query_params.get("organization_id") or request.query_params.get("organization")
+        if org_id:
+            if str(org_id).lower() in ["null", "none", "platform"]:
+                queryset = queryset.filter(organization__isnull=True)
+            else:
+                queryset = queryset.filter(organization_id=org_id)
+
+        unread_count = queryset.count()
 
         return Response({"unread_count": unread_count})
 
@@ -465,6 +531,46 @@ class NotificationPreferenceViewSet(ModelViewSet):
         if self.action in ["update", "partial_update"]:
             return NotificationPreferenceUpdateSerializer
         return NotificationPreferenceSerializer
+
+    @extend_schema(
+        summary="Get or update current notification preferences",
+        description="Retrieve or update notification preferences for a specific organization or global account.",
+        responses={200: NotificationPreferenceSerializer},
+    )
+    @action(detail=False, methods=["get", "put", "patch"])
+    def current(self, request):
+        """
+        Get or update notification preferences for the active organization or global account.
+
+        Accepts ?organization_id=<uuid> or "platform"/"global"/null.
+        """
+        user = request.user
+        org_id = request.query_params.get("organization_id") or request.data.get("organization_id")
+
+        org = None
+        if org_id and str(org_id).lower() not in ["null", "none", "platform", "global", ""]:
+            from organizations.models import Organization
+
+            try:
+                org = Organization.objects.get(id=org_id)
+            except Organization.DoesNotExist:
+                return Response(
+                    {"detail": f"Organization {org_id} not found."},
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+
+        preference, _ = NotificationPreference.get_or_create(org, user)
+
+        if request.method in ["PUT", "PATCH"]:
+            serializer = NotificationPreferenceUpdateSerializer(
+                preference,
+                data=request.data,
+                partial=True,
+            )
+            serializer.is_valid(raise_exception=True)
+            serializer.save()
+
+        return Response(NotificationPreferenceSerializer(preference).data)
 
     def retrieve(self, request, *args, **kwargs):
         """

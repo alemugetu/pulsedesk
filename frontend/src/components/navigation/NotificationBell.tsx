@@ -4,12 +4,13 @@
  * Provides an accessible notification dropdown in the AppNavbar showing the
  * authenticated user's notifications with:
  * - Unread count badge with aria-live updates
- * - Filter toggle for unread only
+ * - Filter toggle for unread only and category filters (Operational, Billing, Security, System)
  * - Tenant isolation: scoped to active organization
  * - Notification severity and operational type badges
- * - Click-to-navigate directly to the related incident route (/app/incidents/:id)
+ * - Click-to-navigate directly to the related route (/app/incidents/:id, /app/subscription, etc.)
  * - Mark single / mark all as read
  * - Loading, error with retry, and empty states
+ * - Direct link to the dedicated full-screen Notification Center (/app/notifications)
  * - Keyboard navigation (Tab, Enter, Escape) and outside click closure
  */
 
@@ -26,6 +27,18 @@ import {
   ArrowUpRight,
   ExternalLink,
   RefreshCw,
+  CreditCard,
+  CheckCircle2,
+  XCircle,
+  FileClock,
+  Sparkles,
+  UserPlus,
+  KeyRound,
+  ShieldAlert,
+  Building2,
+  Megaphone,
+  Zap,
+  ChevronRight,
 } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { cn } from '../../utils/cn';
@@ -37,7 +50,12 @@ import {
 } from '../../features/notifications/hooks/useNotifications';
 import { getNotification } from '../../features/notifications/services/notificationService';
 import { useCurrentOrganization } from '../../features/organizations/context/organizationContextDef';
-import type { NotificationItem, NotificationType, NotificationSeverity } from '../../features/notifications/types/notification.types';
+import type {
+  NotificationItem,
+  NotificationType,
+  NotificationSeverity,
+  NotificationCategory,
+} from '../../features/notifications/types/notification.types';
 
 function formatRelativeTime(iso: string): string {
   if (!iso) return '';
@@ -53,36 +71,132 @@ function formatRelativeTime(iso: string): string {
   return `${days}d ago`;
 }
 
-function getNotificationTypeMeta(type: NotificationType) {
+export function getNotificationTypeMeta(type: NotificationType) {
   switch (type) {
+    // Operational
     case 'SLA_BREACH':
       return {
         label: 'SLA Breach',
+        category: 'operational' as NotificationCategory,
         icon: AlertTriangle,
         badgeClass: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-200 dark:border-rose-900',
       };
     case 'SLA_WARNING':
       return {
         label: 'SLA Warning',
+        category: 'operational' as NotificationCategory,
         icon: Clock,
         badgeClass: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-200 dark:border-amber-900',
       };
     case 'ESCALATION_TRIGGERED':
       return {
         label: 'Escalation',
+        category: 'operational' as NotificationCategory,
         icon: ArrowUpRight,
         badgeClass: 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-200 dark:border-purple-900',
       };
+    case 'INCIDENT_ASSIGNED':
+      return {
+        label: 'Incident Assigned',
+        category: 'operational' as NotificationCategory,
+        icon: AlertCircle,
+        badgeClass: 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-200 dark:border-blue-900',
+      };
+
+    // Subscriptions & Billing
+    case 'SUBSCRIPTION_ACTIVATED':
+      return {
+        label: 'Subscription Active',
+        category: 'billing' as NotificationCategory,
+        icon: CheckCircle2,
+        badgeClass: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-200 dark:border-emerald-900',
+      };
+    case 'SUBSCRIPTION_UPGRADED':
+      return {
+        label: 'Plan Upgraded',
+        category: 'billing' as NotificationCategory,
+        icon: Zap,
+        badgeClass: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-200 dark:border-indigo-900',
+      };
+    case 'PAYMENT_RECEIVED':
+      return {
+        label: 'Payment Confirmed',
+        category: 'billing' as NotificationCategory,
+        icon: CreditCard,
+        badgeClass: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-200 dark:border-emerald-900',
+      };
+    case 'PAYMENT_REJECTED':
+      return {
+        label: 'Payment Rejected',
+        category: 'billing' as NotificationCategory,
+        icon: XCircle,
+        badgeClass: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-200 dark:border-rose-900',
+      };
+    case 'PAYMENT_REVIEW_REQUIRED':
+      return {
+        label: 'Payment In Review',
+        category: 'billing' as NotificationCategory,
+        icon: FileClock,
+        badgeClass: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-200 dark:border-amber-900',
+      };
+
+    // Auth & Security
+    case 'WELCOME':
+      return {
+        label: 'Welcome',
+        category: 'security' as NotificationCategory,
+        icon: Sparkles,
+        badgeClass: 'bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-200 dark:border-sky-900',
+      };
+    case 'USER_INVITATION':
+      return {
+        label: 'Team Invitation',
+        category: 'security' as NotificationCategory,
+        icon: UserPlus,
+        badgeClass: 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-200 dark:border-blue-900',
+      };
+    case 'PASSWORD_RESET':
+      return {
+        label: 'Password Alert',
+        category: 'security' as NotificationCategory,
+        icon: KeyRound,
+        badgeClass: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-200 dark:border-amber-900',
+      };
+    case 'SECURITY_ALERT':
+      return {
+        label: 'Security Alert',
+        category: 'security' as NotificationCategory,
+        icon: ShieldAlert,
+        badgeClass: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-200 dark:border-rose-900',
+      };
+
+    // Platform & System
+    case 'ORGANIZATION_STATUS_CHANGED':
+      return {
+        label: 'Organization Status',
+        category: 'system' as NotificationCategory,
+        icon: Building2,
+        badgeClass: 'bg-violet-500/10 text-violet-600 dark:text-violet-400 border-violet-200 dark:border-violet-900',
+      };
+    case 'SYSTEM_ANNOUNCEMENT':
+      return {
+        label: 'Announcement',
+        category: 'system' as NotificationCategory,
+        icon: Megaphone,
+        badgeClass: 'bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border-cyan-200 dark:border-cyan-900',
+      };
+
     default:
       return {
         label: 'Operational Event',
+        category: 'operational' as NotificationCategory,
         icon: Bell,
         badgeClass: 'bg-primary/10 text-primary border-primary/20',
       };
   }
 }
 
-function getSeverityBadge(severity: NotificationSeverity) {
+export function getSeverityBadge(severity: NotificationSeverity) {
   switch (severity) {
     case 'CRITICAL':
       return 'bg-rose-600 text-white';
@@ -94,9 +208,36 @@ function getSeverityBadge(severity: NotificationSeverity) {
   }
 }
 
+export function getNotificationAction(notification: NotificationItem): { label: string; url?: string } {
+  if (notification.incident_id) {
+    return { label: 'Open incident', url: `/app/incidents/${notification.incident_id}` };
+  }
+  const type = notification.notification_type;
+  if (
+    type === 'SUBSCRIPTION_ACTIVATED' ||
+    type === 'SUBSCRIPTION_UPGRADED' ||
+    type === 'PAYMENT_RECEIVED' ||
+    type === 'PAYMENT_REJECTED' ||
+    type === 'PAYMENT_REVIEW_REQUIRED'
+  ) {
+    return { label: 'View subscription', url: '/app/subscription' };
+  }
+  if (type === 'USER_INVITATION') {
+    return { label: 'View members', url: '/app/members' };
+  }
+  if (type === 'PASSWORD_RESET' || type === 'SECURITY_ALERT' || type === 'WELCOME') {
+    return { label: 'Account security', url: '/app/profile' };
+  }
+  if (type === 'ORGANIZATION_STATUS_CHANGED') {
+    return { label: 'View settings', url: '/app/settings' };
+  }
+  return { label: 'View details' };
+}
+
 export function NotificationBell() {
   const [isOpen, setIsOpen] = useState(false);
   const [unreadOnly, setUnreadOnly] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState<NotificationCategory | 'all'>('all');
   const [navigatingId, setNavigatingId] = useState<string | null>(null);
 
   const containerRef = useRef<HTMLDivElement>(null);
@@ -119,14 +260,23 @@ export function NotificationBell() {
 
   const currentOrgId = currentOrg?.id ?? null;
 
-  // Tenant Isolation: Filter notifications belonging to active organization if organization field exists
+  // Tenant Isolation and Category Filtering
   const visibleNotifications = useMemo(() => {
-    if (!currentOrgId) return allNotifications;
     return allNotifications.filter((item) => {
-      if (!item.organization) return true; // If backend did not include org ID, show it
-      return item.organization === currentOrgId;
+      // Tenant Isolation
+      if (currentOrgId && item.organization && item.organization !== currentOrgId) {
+        return false;
+      }
+      // Category Filter
+      if (selectedCategory !== 'all') {
+        const meta = getNotificationTypeMeta(item.notification_type);
+        if (meta.category !== selectedCategory) {
+          return false;
+        }
+      }
+      return true;
     });
-  }, [allNotifications, currentOrgId]);
+  }, [allNotifications, currentOrgId, selectedCategory]);
 
   // Close on outside click
   useEffect(() => {
@@ -169,7 +319,7 @@ export function NotificationBell() {
     markAll.mutate();
   };
 
-  // Click on notification to navigate to the incident
+  // Click on notification to navigate
   const handleNotificationClick = useCallback(
     async (notification: NotificationItem) => {
       // 1. Mark as read immediately if not already read
@@ -177,19 +327,22 @@ export function NotificationBell() {
         markRead.mutate({ id: notification.id, read: true });
       }
 
-      // 2. Determine target incident ID
-      let targetIncidentId = notification.incident_id;
+      // 2. Check if direct action URL exists
+      const action = getNotificationAction(notification);
+      let targetUrl = action.url;
 
-      // If incident_id is not populated on list item, fetch detail from API
-      if (!targetIncidentId) {
+      // 3. Fallback: If it's an operational type without incident_id on the list item, fetch detail
+      if (!targetUrl && !notification.incident_id) {
         try {
           setNavigatingId(notification.id);
           const detail = await getNotification(notification.id);
-          targetIncidentId = detail.incident_id;
-          // Verify tenant isolation
-          if (detail.organization && currentOrgId && detail.organization !== currentOrgId) {
-            setNavigatingId(null);
-            return;
+          if (detail.incident_id) {
+            // Verify tenant isolation
+            if (detail.organization && currentOrgId && detail.organization !== currentOrgId) {
+              setNavigatingId(null);
+              return;
+            }
+            targetUrl = `/app/incidents/${detail.incident_id}`;
           }
         } catch (err) {
           console.error('Failed to fetch notification detail for navigation:', err);
@@ -198,10 +351,10 @@ export function NotificationBell() {
         }
       }
 
-      // 3. Navigate if incident reference exists
-      if (targetIncidentId) {
+      // 4. Navigate if target exists
+      if (targetUrl) {
         setIsOpen(false);
-        navigate(`/app/incidents/${targetIncidentId}`);
+        navigate(targetUrl);
       }
     },
     [currentOrgId, markRead, navigate]
@@ -276,6 +429,33 @@ export function NotificationBell() {
             </div>
           </div>
 
+          {/* Category Filter Tabs */}
+          <div className="flex items-center gap-1 px-3 py-2 border-b border-border bg-muted/20 overflow-x-auto no-scrollbar">
+            {(
+              [
+                { id: 'all', label: 'All' },
+                { id: 'operational', label: 'Operations' },
+                { id: 'billing', label: 'Billing' },
+                { id: 'security', label: 'Security' },
+                { id: 'system', label: 'System' },
+              ] as const
+            ).map((cat) => (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => setSelectedCategory(cat.id)}
+                className={cn(
+                  'px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-colors',
+                  selectedCategory === cat.id
+                    ? 'bg-primary text-primary-foreground shadow-xs'
+                    : 'text-muted-foreground hover:text-foreground hover:bg-muted'
+                )}
+              >
+                {cat.label}
+              </button>
+            ))}
+          </div>
+
           {/* Body */}
           <div className="max-h-96 overflow-y-auto divide-y divide-border">
             {isLoading && (
@@ -317,8 +497,8 @@ export function NotificationBell() {
                 </p>
                 <p className="text-xs text-muted-foreground mt-0.5">
                   {unreadOnly
-                    ? 'You have read all your incident and operational alerts.'
-                    : 'No operational notifications for this organization.'}
+                    ? 'You have read all your notifications.'
+                    : 'No notifications found for this selection.'}
                 </p>
               </div>
             )}
@@ -329,6 +509,7 @@ export function NotificationBell() {
                   const typeMeta = getNotificationTypeMeta(notification.notification_type);
                   const IconComponent = typeMeta.icon;
                   const isNavigating = navigatingId === notification.id;
+                  const action = getNotificationAction(notification);
 
                   return (
                     <li key={notification.id}>
@@ -413,8 +594,8 @@ export function NotificationBell() {
                                 </>
                               ) : (
                                 <>
-                                  <span>Open incident</span>
-                                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                                  <span>{action.label}</span>
+                                  {action.url && <ExternalLink className="h-3 w-3" aria-hidden="true" />}
                                 </>
                               )}
                             </span>
@@ -443,6 +624,21 @@ export function NotificationBell() {
                 })}
               </ul>
             )}
+          </div>
+
+          {/* Footer - Navigate to Full Page */}
+          <div className="p-2.5 border-t border-border bg-muted/30 text-center">
+            <button
+              type="button"
+              onClick={() => {
+                setIsOpen(false);
+                navigate('/app/notifications');
+              }}
+              className="inline-flex items-center justify-center gap-1.5 w-full py-1.5 px-3 text-xs font-semibold text-primary hover:text-primary/90 transition-colors rounded-lg hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              <span>View all in Notification Center</span>
+              <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
           </div>
         </div>
       )}

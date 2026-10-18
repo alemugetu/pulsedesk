@@ -51,6 +51,7 @@ import { RolesPage } from '../features/organizations/pages/RolesPage';
 import { MembersPage } from '../pages/app/MembersPage';
 import { CreateMemberPage } from '../pages/app/CreateMemberPage';
 import { ProfilePage } from '../pages/app/ProfilePage';
+import { NotificationsPage } from '../pages/app/NotificationsPage';
 import { PlatformOrganizationDetailPage } from '../pages/admin/PlatformOrganizationDetailPage';
 import { PlatformOrganizationsPage } from '../pages/admin/PlatformOrganizationsPage';
 import { PlatformAdministratorsPage } from '../pages/admin/PlatformAdministratorsPage';
@@ -59,6 +60,7 @@ import { PlatformStatusPage } from '../pages/admin/PlatformStatusPage';
 import { PlatformPlansPage } from '../pages/admin/PlatformPlansPage';
 import { PlatformPlanDetailPage } from '../pages/admin/PlatformPlanDetailPage';
 import { PlatformBillingPage } from '../pages/admin/PlatformBillingPage';
+import { PlatformNotificationsPage } from '../pages/admin/PlatformNotificationsPage';
 
 
 /**
@@ -314,6 +316,10 @@ const protectedRoutes: RouteObject[] = [
         element: <ProfilePage />,
       },
       {
+        path: 'notifications',
+        element: <NotificationsPage />,
+      },
+      {
         path: 'platform',
         element: (
           <PlatformAdminGuard>
@@ -350,6 +356,14 @@ const protectedRoutes: RouteObject[] = [
         element: (
           <PlatformAdminGuard>
             <PlatformBillingPage />
+          </PlatformAdminGuard>
+        ),
+      },
+      {
+        path: 'platform/notifications',
+        element: (
+          <PlatformAdminGuard>
+            <PlatformNotificationsPage />
           </PlatformAdminGuard>
         ),
       },

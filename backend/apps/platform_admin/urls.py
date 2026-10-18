@@ -92,5 +92,10 @@ urlpatterns = [
         "billing/",
         include("billing.platform_urls"),
     ),
+    # Platform Notifications & Delivery (Capability 05 - Phase 05D)
+    path(
+        "notifications/",
+        include("notifications.platform_urls"),
+    ),
 ]
 

@@ -111,21 +111,27 @@ class NotificationEventSerializer(BaseEventSerializer):
     def serialize_notification_event(
         notification_id: str,
         notification_type: str,
-        incident_id: str | None,
-        incident_number: str | None,
-        organization_id: str,
+        incident_id: str | None = None,
+        incident_number: str | None = None,
+        organization_id: str | None = None,
+        title: str | None = None,
+        message: str | None = None,
+        severity: str | None = None,
     ) -> dict:
         """
         Extract safe notification event data.
 
-        Includes only the information needed for dashboard notification monitoring.
+        Includes information needed for in-app notification center and real-time delivery.
         """
         return {
             "notification_id": notification_id,
             "notification_type": notification_type,
             "incident_id": incident_id,
             "incident_number": incident_number,
-            "organization_id": organization_id,
+            "organization_id": str(organization_id) if organization_id else None,
+            "title": title,
+            "message": message,
+            "severity": severity,
         }
 
 

@@ -314,17 +314,6 @@ class NotificationService:
             notification: The notification that was created
             incident_id: Optional incident ID for context
         """
-        # Only publish for important notification types
-        important_types = {
-            "SLA_BREACH",
-            "SLA_WARNING",
-            "ESCALATION_TRIGGERED",
-            "INCIDENT_ASSIGNED",
-        }
-
-        if notification.notification_type not in important_types:
-            return
-
         from realtime.services import RealtimeEventService
 
         try:
@@ -344,7 +333,11 @@ class NotificationService:
                 notification_type=notification.notification_type,
                 incident_id=incident_id,
                 incident_number=incident_number,
-                organization_id=str(notification.organization_id),
+                organization_id=str(notification.organization_id) if notification.organization_id else None,
+                recipient_id=str(notification.recipient_id),
+                title=notification.title,
+                message=notification.message,
+                severity=notification.severity,
             )
         except Exception:
             # Log error but don't fail notification creation

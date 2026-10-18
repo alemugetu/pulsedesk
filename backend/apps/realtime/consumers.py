@@ -55,6 +55,10 @@ class OperationsConsumer(AsyncWebsocketConsumer):
             # Join the organization's operations group
             await self.channel_layer.group_add(self.group_name, self.channel_name)
 
+            # Join the user-specific notifications group
+            self.user_group_name = f"user_{user.id}"
+            await self.channel_layer.group_add(self.user_group_name, self.channel_name)
+
             # Echo the offered subprotocol (if any) so the handshake completes
             # cleanly when the JWT was carried as a Sec-WebSocket-Protocol value.
             selected_subprotocol = next(
@@ -103,12 +107,16 @@ class OperationsConsumer(AsyncWebsocketConsumer):
         """
         Handle WebSocket disconnection.
 
-        Removes the client from the organization group.
+        Removes the client from the organization group and user group.
         """
         try:
             if hasattr(self, "group_name"):
                 await self.channel_layer.group_discard(
                     self.group_name, self.channel_name
+                )
+            if hasattr(self, "user_group_name"):
+                await self.channel_layer.group_discard(
+                    self.user_group_name, self.channel_name
                 )
 
                 logger.info(

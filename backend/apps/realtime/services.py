@@ -359,35 +359,52 @@ class RealtimeEventService:
     def publish_notification_created(
         notification_id: str,
         notification_type: str,
-        incident_id: str | None,
-        incident_number: str | None,
-        organization_id: str,
+        incident_id: str | None = None,
+        incident_number: str | None = None,
+        organization_id: str | None = None,
+        recipient_id: str | None = None,
+        title: str | None = None,
+        message: str | None = None,
+        severity: str | None = None,
     ) -> None:
         """
         Publish notification.created event.
 
-        Called when an important notification is created.
+        Delivers to the recipient's personal user group (user_{recipient_id})
+        and/or the organization's channel group (operations_org_{organization_id}).
         """
         if not RealtimeEventType.is_valid(RealtimeEventType.NOTIFICATION_CREATED.value):
             return
 
         notification_data = NotificationEventSerializer.serialize_notification_event(
-            notification_id,
-            notification_type,
-            incident_id,
-            incident_number,
-            str(organization_id),
+            notification_id=notification_id,
+            notification_type=notification_type,
+            incident_id=incident_id,
+            incident_number=incident_number,
+            organization_id=str(organization_id) if organization_id else None,
+            title=title,
+            message=message,
+            severity=severity,
         )
+        effective_org_id = str(organization_id) if organization_id else "global"
         event_envelope = RealtimeEventService._construct_event_envelope(
             RealtimeEventType.NOTIFICATION_CREATED.value,
-            str(organization_id),
+            effective_org_id,
             notification_data,
         )
-        group_name = RealtimeEventService._get_channel_group_name(str(organization_id))
 
-        transaction.on_commit(
-            lambda: RealtimeEventService._publish_event_sync(group_name, event_envelope)
-        )
+        def _do_publish():
+            # Publish to user-specific group if recipient is provided
+            if recipient_id:
+                user_group = f"user_{recipient_id}"
+                RealtimeEventService._publish_event_sync(user_group, event_envelope)
+
+            # Publish to organization group if organization is provided
+            if organization_id:
+                org_group = RealtimeEventService._get_channel_group_name(str(organization_id))
+                RealtimeEventService._publish_event_sync(org_group, event_envelope)
+
+        transaction.on_commit(_do_publish)
 
     @staticmethod
     def publish_comment_created(comment) -> None:
