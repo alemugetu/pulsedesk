@@ -82,3 +82,16 @@ export async function archivePlatformOrganization(
     reason,
   });
 }
+
+/**
+ * Unarchive / restore an archived organization back to active.
+ */
+export async function unarchivePlatformOrganization(
+  id: string,
+  reason: string = ''
+): Promise<PlatformOrganizationDetail> {
+  return api.post<PlatformOrganizationDetail>(`${BASE_URL}/${id}/unarchive/`, {
+    reason,
+  });
+}
+

@@ -9,7 +9,9 @@ from platform_admin.constants import (
     AUDIT_ACTION_ORG_ARCHIVED,
     AUDIT_ACTION_ORG_REACTIVATED,
     AUDIT_ACTION_ORG_SUSPENDED,
+    AUDIT_ACTION_ORG_UNARCHIVED,
 )
+
 from platform_admin.services import PlatformOrganizationService
 from rest_framework.exceptions import ValidationError
 
@@ -121,3 +123,38 @@ class PlatformOrganizationServiceTest(TestCase):
                 organization_id=self.org.id,
                 user=self.staff_user,
             )
+
+    def test_unarchive_organization(self):
+        """Unarchiving a previously archived organization restores status to ACTIVE."""
+        # First archive
+        self.org.status = OrganizationStatus.ARCHIVED
+        self.org.save()
+
+        result = PlatformOrganizationService.unarchive_organization(
+            organization_id=self.org.id,
+            user=self.staff_user,
+            reason="Contract renewed",
+        )
+        self.assertEqual(result["status"], OrganizationStatus.ACTIVE)
+        self.org.refresh_from_db()
+        self.assertEqual(self.org.status, OrganizationStatus.ACTIVE)
+
+        log = AuditLog.objects.filter(
+            organization=self.org, action=AUDIT_ACTION_ORG_UNARCHIVED
+        ).first()
+        self.assertIsNotNone(log)
+        self.assertEqual(log.actor, self.staff_user)
+        self.assertEqual(log.changes["status"]["old"], OrganizationStatus.ARCHIVED)
+        self.assertEqual(log.changes["status"]["new"], OrganizationStatus.ACTIVE)
+        self.assertEqual(log.changes["reason"], "Contract renewed")
+
+    def test_cannot_unarchive_non_archived_organization(self):
+        """Unarchiving an active or suspended organization raises ValidationError."""
+        self.assertEqual(self.org.status, OrganizationStatus.ACTIVE)
+        with self.assertRaises(ValidationError) as ctx:
+            PlatformOrganizationService.unarchive_organization(
+                organization_id=self.org.id,
+                user=self.staff_user,
+            )
+        self.assertIn("Only archived organizations", str(ctx.exception.detail))
+

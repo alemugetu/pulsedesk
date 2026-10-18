@@ -79,3 +79,17 @@ export function useArchiveOrganization() {
     },
   });
 }
+
+export function useUnarchiveOrganization() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason?: string }) =>
+      platformService.unarchivePlatformOrganization(id, reason),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: platformKeys.organizations() });
+      queryClient.invalidateQueries({ queryKey: platformKeys.detail(variables.id) });
+    },
+  });
+}
+

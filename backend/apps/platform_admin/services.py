@@ -263,6 +263,69 @@ class PlatformOrganizationService:
         detail = get_platform_organization_detail(org.id)
         return {**detail, "message": ORG_ARCHIVE_SUCCESS_MSG}
 
+    @staticmethod
+    def unarchive_organization(
+        organization_id: str | Any,
+        user: Any,
+        reason: str = "",
+        request: Any = None,
+    ) -> dict[str, Any]:
+        """
+        Restore an archived organization back to active status.
+
+        Requires platform staff authority.
+        """
+        from audit_logs.services import AuditLogService
+        from organizations.models import Organization, OrganizationStatus
+        from platform_admin.constants import (
+            AUDIT_ACTION_ORG_UNARCHIVED,
+            ORG_UNARCHIVE_SUCCESS_MSG,
+        )
+        from platform_admin.selectors import get_platform_organization_detail
+        from rest_framework.exceptions import NotFound, ValidationError
+
+        try:
+            org = Organization.objects.get(id=organization_id)
+        except (Organization.DoesNotExist, ValueError):
+            raise NotFound("Organization not found.") from None
+
+        if org.status != OrganizationStatus.ARCHIVED:
+            raise ValidationError(
+                {"detail": "Only archived organizations can be unarchived."}
+            )
+
+        old_status = org.status
+        org.status = OrganizationStatus.ACTIVE
+        org.save(update_fields=["status", "updated_at"])
+
+        clean_reason = (
+            reason.strip() if reason else "Restored from archive by platform staff"
+        )
+        AuditLogService.log(
+            organization=org,
+            action=AUDIT_ACTION_ORG_UNARCHIVED,
+            resource_type="organization",
+            resource_id=str(org.id),
+            actor=user,
+            changes={
+                "status": {"old": old_status, "new": OrganizationStatus.ACTIVE},
+                "reason": clean_reason,
+            },
+            request=request,
+        )
+
+        logger.info(
+            "Organization %s (%s) unarchived by platform staff user=%s. Reason: %s",
+            org.id,
+            org.name,
+            getattr(user, "email", "unknown"),
+            clean_reason,
+        )
+
+        detail = get_platform_organization_detail(org.id)
+        return {**detail, "message": ORG_UNARCHIVE_SUCCESS_MSG}
+
+
 
 class PlatformAdminService:
     """Service layer for platform administrator lifecycle and authority management."""

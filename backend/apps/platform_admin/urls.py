@@ -44,6 +44,12 @@ urlpatterns = [
         views.PlatformOrganizationArchiveView.as_view(),
         name="organization-archive",
     ),
+    path(
+        "organizations/<uuid:organization_id>/unarchive/",
+        views.PlatformOrganizationUnarchiveView.as_view(),
+        name="organization-unarchive",
+    ),
+
     # Platform Administrators Management (Phase 01C)
     path(
         "administrators/",

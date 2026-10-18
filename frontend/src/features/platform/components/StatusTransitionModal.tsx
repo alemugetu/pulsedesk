@@ -4,7 +4,7 @@
  */
 
 import { useState } from 'react';
-import { AlertTriangle, Archive, PauseCircle, PlayCircle, X } from 'lucide-react';
+import { AlertTriangle, Archive, ArchiveRestore, PauseCircle, PlayCircle, X } from 'lucide-react';
 import { Button } from '../../../components/ui/Button';
 import { Input } from '../../../components/ui/Input';
 
@@ -13,7 +13,7 @@ interface StatusTransitionModalProps {
   onClose: () => void;
   onConfirm: (reason: string) => Promise<void>;
   organizationName: string;
-  actionType: 'suspend' | 'reactivate' | 'archive';
+  actionType: 'suspend' | 'reactivate' | 'archive' | 'unarchive';
   isLoading?: boolean;
 }
 
@@ -58,7 +58,17 @@ export function StatusTransitionModal({
       reasonPlaceholder: 'Reason for archiving (e.g. Contract ended, customer churn)',
       requireReason: false,
     },
+    unarchive: {
+      title: 'Restore Organization from Archive',
+      icon: <ArchiveRestore className="w-6 h-6 text-sky-500" />,
+      description: `Restoring "${organizationName}" from archive will return it to Active status and immediately restore access for all active organization members.`,
+      confirmButtonText: 'Confirm Restore',
+      confirmButtonClass: 'bg-sky-600 hover:bg-sky-700 text-white',
+      reasonPlaceholder: 'Reason for restoring (e.g. Contract renewed, accidental archive)',
+      requireReason: false,
+    },
   }[actionType];
+
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

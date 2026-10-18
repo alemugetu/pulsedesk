@@ -314,6 +314,43 @@ class PlatformOrganizationArchiveView(APIView):
 
 
 @extend_schema(
+    tags=["Platform Organizations"],
+    summary="Restore an organization from archive",
+    description="Transitions an archived organization back to ACTIVE. Restores tenant access. Requires platform staff.",
+    request=PlatformOrganizationStatusActionSerializer,
+    responses={
+        200: OpenApiResponse(
+            response=PlatformOrganizationDetailSerializer,
+            description="Organization restored from archive successfully.",
+        ),
+        400: OpenApiResponse(description="Invalid state transition."),
+        401: OpenApiResponse(description="Unauthenticated request."),
+        403: OpenApiResponse(description="Platform staff authority required."),
+        404: OpenApiResponse(description="Organization not found."),
+    },
+)
+class PlatformOrganizationUnarchiveView(APIView):
+    """Action endpoint to restore an archived organization back to active status."""
+
+    permission_classes = (IsAuthenticated, IsPlatformStaff)
+
+    def post(self, request, organization_id):
+        input_serializer = PlatformOrganizationStatusActionSerializer(data=request.data)
+        input_serializer.is_valid(raise_exception=True)
+        reason = input_serializer.validated_data.get("reason", "")
+
+        result = PlatformOrganizationService.unarchive_organization(
+            organization_id=organization_id,
+            user=request.user,
+            reason=reason,
+            request=request,
+        )
+        serializer = PlatformOrganizationDetailSerializer(result)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+
+@extend_schema(
     tags=["Platform Administrators"],
     summary="List or provision platform administrators",
     description="Query platform administrators roster or provision a new staff/superuser. Restricted to Django superusers.",

@@ -55,6 +55,11 @@ class PlatformOrganizationViewsTest(APITestCase):
             "platform_admin:organization-archive",
             kwargs={"organization_id": self.org.id},
         )
+        self.unarchive_url = reverse(
+            "platform_admin:organization-unarchive",
+            kwargs={"organization_id": self.org.id},
+        )
+
 
     def _auth(self, user):
         refresh = RefreshToken.for_user(user)
@@ -134,3 +139,21 @@ class PlatformOrganizationViewsTest(APITestCase):
         )
         self.assertEqual(archive_resp.status_code, status.HTTP_200_OK)
         self.assertEqual(archive_resp.data["status"], OrganizationStatus.ARCHIVED)
+
+    def test_platform_staff_can_unarchive(self):
+        """Platform staff can unarchive a previously archived organization."""
+        self._auth(self.staff_user)
+        # First archive
+        archive_resp = self.client.post(
+            self.archive_url, {"reason": "Customer offboarded"}, format="json"
+        )
+        self.assertEqual(archive_resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(archive_resp.data["status"], OrganizationStatus.ARCHIVED)
+
+        # Unarchive
+        unarchive_resp = self.client.post(
+            self.unarchive_url, {"reason": "Customer re-subscribed"}, format="json"
+        )
+        self.assertEqual(unarchive_resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(unarchive_resp.data["status"], OrganizationStatus.ACTIVE)
+

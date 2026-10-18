@@ -8,6 +8,7 @@
 import { useState } from 'react';
 import {
   Archive,
+  ArchiveRestore,
   ArrowLeft,
   Building2,
   Calendar,
@@ -36,6 +37,7 @@ import {
   usePlatformOrganizationDetail,
   useReactivateOrganization,
   useSuspendOrganization,
+  useUnarchiveOrganization,
 } from '../../features/platform/hooks/usePlatformOrganizations';
 import {
   useAssignOrganizationPlan,
@@ -58,13 +60,14 @@ export function PlatformOrganizationDetailPage() {
   } = usePlatformOrganizationSubscription(organizationId || '');
 
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [actionType, setActionType] = useState<'suspend' | 'reactivate' | 'archive'>('suspend');
+  const [actionType, setActionType] = useState<'suspend' | 'reactivate' | 'archive' | 'unarchive'>('suspend');
 
   const [isAssignPlanModalOpen, setIsAssignPlanModalOpen] = useState(false);
 
   const suspendMutation = useSuspendOrganization();
   const reactivateMutation = useReactivateOrganization();
   const archiveMutation = useArchiveOrganization();
+  const unarchiveMutation = useUnarchiveOrganization();
   const assignPlanMutation = useAssignOrganizationPlan();
 
   const handleAssignPlan = async (payload: AssignPlanPayload) => {
@@ -75,7 +78,7 @@ export function PlatformOrganizationDetailPage() {
     });
   };
 
-  const handleOpenAction = (action: 'suspend' | 'reactivate' | 'archive') => {
+  const handleOpenAction = (action: 'suspend' | 'reactivate' | 'archive' | 'unarchive') => {
     setActionType(action);
     setIsModalOpen(true);
   };
@@ -88,6 +91,8 @@ export function PlatformOrganizationDetailPage() {
       await reactivateMutation.mutateAsync({ id: org.id, reason });
     } else if (actionType === 'archive') {
       await archiveMutation.mutateAsync({ id: org.id, reason });
+    } else if (actionType === 'unarchive') {
+      await unarchiveMutation.mutateAsync({ id: org.id, reason });
     }
   };
 
@@ -203,6 +208,16 @@ export function PlatformOrganizationDetailPage() {
                 >
                   <Archive className="w-4 h-4" />
                   <span>Archive</span>
+                </Button>
+              )}
+
+              {org.status === 'ARCHIVED' && (
+                <Button
+                  onClick={() => handleOpenAction('unarchive')}
+                  className="bg-sky-600 hover:bg-sky-700 text-white text-xs px-3 sm:px-3.5 py-1.5 flex items-center space-x-1.5"
+                >
+                  <ArchiveRestore className="w-4 h-4" />
+                  <span>Unarchive Tenant</span>
                 </Button>
               )}
             </div>
@@ -579,7 +594,8 @@ export function PlatformOrganizationDetailPage() {
           isLoading={
             suspendMutation.isPending ||
             reactivateMutation.isPending ||
-            archiveMutation.isPending
+            archiveMutation.isPending ||
+            unarchiveMutation.isPending
           }
         />
       )}

@@ -34,6 +34,7 @@ import {
   usePlatformOrganizations,
   useReactivateOrganization,
   useSuspendOrganization,
+  useUnarchiveOrganization,
 } from '../../features/platform/hooks/usePlatformOrganizations';
 import type { OrganizationStatus, PlatformOrganization } from '../../features/platform/types/platform';
 
@@ -44,7 +45,7 @@ export function PlatformOrganizationsPage() {
 
   // Modal state
   const [selectedOrg, setSelectedOrg] = useState<PlatformOrganization | null>(null);
-  const [actionType, setActionType] = useState<'suspend' | 'reactivate' | 'archive'>('suspend');
+  const [actionType, setActionType] = useState<'suspend' | 'reactivate' | 'archive' | 'unarchive'>('suspend');
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   // Queries
@@ -60,8 +61,9 @@ export function PlatformOrganizationsPage() {
   const suspendMutation = useSuspendOrganization();
   const reactivateMutation = useReactivateOrganization();
   const archiveMutation = useArchiveOrganization();
+  const unarchiveMutation = useUnarchiveOrganization();
 
-  const handleOpenAction = (org: PlatformOrganization, action: 'suspend' | 'reactivate' | 'archive') => {
+  const handleOpenAction = (org: PlatformOrganization, action: 'suspend' | 'reactivate' | 'archive' | 'unarchive') => {
     setSelectedOrg(org);
     setActionType(action);
     setIsModalOpen(true);
@@ -75,6 +77,8 @@ export function PlatformOrganizationsPage() {
       await reactivateMutation.mutateAsync({ id: selectedOrg.id, reason });
     } else if (actionType === 'archive') {
       await archiveMutation.mutateAsync({ id: selectedOrg.id, reason });
+    } else if (actionType === 'unarchive') {
+      await unarchiveMutation.mutateAsync({ id: selectedOrg.id, reason });
     }
   };
 
@@ -339,6 +343,15 @@ export function PlatformOrganizationsPage() {
                             Reactivate
                           </button>
                         )}
+                        {org.status === 'ARCHIVED' && (
+                          <button
+                            onClick={() => handleOpenAction(org, 'unarchive')}
+                            className="text-xs px-2.5 py-1 rounded bg-sky-500/10 hover:bg-sky-500/20 text-sky-600 dark:text-sky-400 border border-sky-500/30 transition-colors"
+                            title="Restore from Archive"
+                          >
+                            Unarchive
+                          </button>
+                        )}
                         <Link
                           to={`/app/platform/organizations/${org.id}`}
                           className="text-xs px-2.5 py-1 rounded bg-muted hover:bg-muted/80 text-foreground border border-border transition-colors font-medium"
@@ -459,6 +472,16 @@ export function PlatformOrganizationsPage() {
                               </button>
                             )}
 
+                            {org.status === 'ARCHIVED' && (
+                              <button
+                                onClick={() => handleOpenAction(org, 'unarchive')}
+                                className="text-xs px-2.5 py-1 rounded bg-sky-500/10 hover:bg-sky-500/20 text-sky-600 dark:text-sky-400 border border-sky-500/30 transition-colors"
+                                title="Restore from Archive"
+                              >
+                                Unarchive
+                              </button>
+                            )}
+
                             <Link
                               to={`/app/platform/organizations/${org.id}`}
                               className="text-xs px-2.5 py-1 rounded bg-muted hover:bg-muted/80 text-foreground border border-border transition-colors font-medium"
@@ -530,7 +553,8 @@ export function PlatformOrganizationsPage() {
           isLoading={
             suspendMutation.isPending ||
             reactivateMutation.isPending ||
-            archiveMutation.isPending
+            archiveMutation.isPending ||
+            unarchiveMutation.isPending
           }
         />
       )}

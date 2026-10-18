@@ -171,6 +171,37 @@ describe('Phase 01B - Platform Organizations UI', () => {
       expect(screen.getByText('Archive Organization')).toBeInTheDocument();
       expect(screen.getByText(/Archiving "Acme Corp" marks it as permanently archived/)).toBeInTheDocument();
     });
+
+    it('renders unarchive modal details correctly and calls onConfirm with reason', async () => {
+      const handleConfirm = vi.fn().mockResolvedValue(undefined);
+      const handleClose = vi.fn();
+
+      render(
+        <StatusTransitionModal
+          isOpen={true}
+          onClose={handleClose}
+          onConfirm={handleConfirm}
+          organizationName="Acme Corp"
+          actionType="unarchive"
+        />
+      );
+
+      expect(screen.getByText('Restore Organization from Archive')).toBeInTheDocument();
+      expect(
+        screen.getByText(/Restoring "Acme Corp" from archive will return it to Active status/)
+      ).toBeInTheDocument();
+
+      const input = screen.getByPlaceholderText(/Reason for restoring/);
+      fireEvent.change(input, { target: { value: 'Contract renewed' } });
+
+      const submitBtn = screen.getByRole('button', { name: 'Confirm Restore' });
+      fireEvent.click(submitBtn);
+
+      await waitFor(() => {
+        expect(handleConfirm).toHaveBeenCalledWith('Contract renewed');
+        expect(handleClose).toHaveBeenCalled();
+      });
+    });
   });
 
   describe('PlatformOrganizationsPage', () => {
@@ -244,5 +275,84 @@ describe('Phase 01B - Platform Organizations UI', () => {
         expect(screen.getAllByRole('button', { name: 'Reactivate' })[0]).toBeInTheDocument();
       });
     });
+
+    it('renders unarchive button for archived organizations and handles unarchive flow', async () => {
+      vi.mocked(platformService.getPlatformOrganizationMetrics).mockResolvedValue({
+        total: 1,
+        active: 0,
+        suspended: 0,
+        archived: 1,
+      });
+
+      vi.mocked(platformService.getPlatformOrganizations).mockResolvedValue({
+        count: 1,
+        next: null,
+        previous: null,
+        results: [
+          {
+            id: 'org-archived-1',
+            name: 'Gamma Systems',
+            slug: 'gamma-sys',
+            status: 'ARCHIVED',
+            members_count: 3,
+            incidents_count: 8,
+            owner: {
+              id: 'user-3',
+              email: 'owner@gamma.com',
+              first_name: 'Bob',
+              last_name: 'Jones',
+              full_name: 'Bob Jones',
+            },
+            created_at: '2026-09-03T00:00:00Z',
+            updated_at: '2026-09-03T00:00:00Z',
+          },
+        ],
+      });
+
+      vi.mocked(platformService.unarchivePlatformOrganization).mockResolvedValue({
+        id: 'org-archived-1',
+        name: 'Gamma Systems',
+        slug: 'gamma-sys',
+        status: 'ACTIVE',
+        members_count: 3,
+        incidents_count: 8,
+        owner: null,
+        recent_audit_logs: [],
+        created_at: '2026-09-03T00:00:00Z',
+        updated_at: '2026-09-03T00:00:00Z',
+      });
+
+      render(
+        <QueryClientProvider client={queryClient}>
+          <MemoryRouter>
+            <PlatformOrganizationsPage />
+          </MemoryRouter>
+        </QueryClientProvider>
+      );
+
+      await waitFor(() => {
+        expect(screen.getAllByText('Gamma Systems')[0]).toBeInTheDocument();
+        expect(screen.getAllByRole('button', { name: 'Unarchive' })[0]).toBeInTheDocument();
+      });
+
+      // Click Unarchive
+      fireEvent.click(screen.getAllByRole('button', { name: 'Unarchive' })[0]);
+
+      // Verify modal opens
+      expect(screen.getByText('Restore Organization from Archive')).toBeInTheDocument();
+      const input = screen.getByPlaceholderText(/Reason for restoring/);
+      fireEvent.change(input, { target: { value: 'Customer returned' } });
+
+      const confirmBtn = screen.getByRole('button', { name: 'Confirm Restore' });
+      fireEvent.click(confirmBtn);
+
+      await waitFor(() => {
+        expect(platformService.unarchivePlatformOrganization).toHaveBeenCalledWith(
+          'org-archived-1',
+          'Customer returned'
+        );
+      });
+    });
   });
+
 });

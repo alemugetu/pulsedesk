@@ -13,10 +13,13 @@ PLATFORM_SUPERUSER_REQUIRED_MSG: Final[str] = "Platform superuser authority requ
 AUDIT_ACTION_ORG_SUSPENDED: Final[str] = "organization.suspended"
 AUDIT_ACTION_ORG_REACTIVATED: Final[str] = "organization.reactivated"
 AUDIT_ACTION_ORG_ARCHIVED: Final[str] = "organization.archived"
+AUDIT_ACTION_ORG_UNARCHIVED: Final[str] = "organization.unarchived"
 
 ORG_SUSPEND_SUCCESS_MSG: Final[str] = "Organization suspended successfully."
 ORG_REACTIVATE_SUCCESS_MSG: Final[str] = "Organization reactivated successfully."
 ORG_ARCHIVE_SUCCESS_MSG: Final[str] = "Organization archived successfully."
+ORG_UNARCHIVE_SUCCESS_MSG: Final[str] = "Organization restored from archive successfully."
+
 
 # Platform administrator management actions
 AUDIT_ACTION_ADMIN_PROMOTED: Final[str] = "platform.admin_promoted"
