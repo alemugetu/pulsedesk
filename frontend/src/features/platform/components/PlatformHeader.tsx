@@ -5,7 +5,7 @@
  */
 
 import { useState } from 'react';
-import { Activity, ArrowLeft, Building2, Layers, Menu, Receipt, ShieldCheck, Users, X } from 'lucide-react';
+import { Activity, ArrowLeft, Layers, Menu, Receipt, ShieldCheck, Users, X } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { Badge } from '../../../components/ui/Badge';
 import { useAuth } from '../../auth/hooks/useAuth';
@@ -37,12 +37,6 @@ export function PlatformHeader() {
   const isStatusActive = location.pathname === '/app/platform/status';
 
   const navLinks = [
-    {
-      to: '/app/platform',
-      label: 'Organizations',
-      icon: <Building2 className="w-4 h-4 shrink-0" />,
-      isActive: isOrgsActive,
-    },
     {
       to: '/app/platform/plans',
       label: 'Plans & Pricing',
@@ -85,17 +79,25 @@ export function PlatformHeader() {
         <div className="flex items-center justify-between h-16">
           {/* Brand & Platform Tag */}
           <div className="flex items-center space-x-3 sm:space-x-4">
-            <Link to="/app/platform" className="flex items-center space-x-2" aria-label="PulseDesk Platform Admin">
-              <div className="w-9 h-9 rounded-lg bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center shadow-lg shadow-indigo-500/25 shrink-0">
-                <ShieldCheck className="w-5 h-5 text-white" />
+            <Link
+              to="/app/platform"
+              className={`flex items-center space-x-2 px-2.5 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+                isOrgsActive
+                  ? 'bg-accent text-accent-foreground border border-border font-semibold shadow-xs'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-accent/60'
+              }`}
+              aria-label="PulseDesk Platform Admin"
+            >
+              <div className="w-7 h-7 rounded-lg bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center shadow-md shadow-indigo-500/25 shrink-0 text-white">
+                <ShieldCheck className="w-4 h-4" />
               </div>
-              <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 shrink-0">
+              <span className="font-semibold tracking-tight">
                 Platform Admin
               </span>
             </Link>
 
             {/* Desktop Nav Tabs */}
-            <nav className="hidden md:flex items-center space-x-1 ml-4 lg:ml-6" aria-label="Platform navigation">
+            <nav className="hidden md:flex items-center space-x-1 ml-2 lg:ml-4" aria-label="Platform navigation">
               {navLinks.map((link) => (
                 <Link
                   key={link.to}
@@ -112,6 +114,7 @@ export function PlatformHeader() {
               ))}
             </nav>
           </div>
+
 
           {/* Right Header Area: Authority badge, Back to App, & Mobile Menu Button */}
           <div className="flex items-center space-x-2 sm:space-x-3">
@@ -188,7 +191,26 @@ export function PlatformHeader() {
 
           {/* Mobile Navigation Links */}
           <nav className="space-y-1" aria-label="Mobile platform navigation">
+            <Link
+              to="/app/platform"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className={`flex items-center space-x-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                isOrgsActive
+                  ? 'bg-primary/10 text-primary font-semibold border border-primary/20'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-accent/60'
+              }`}
+            >
+              <div
+                className={`p-1.5 rounded-md ${
+                  isOrgsActive ? 'bg-primary/20 text-primary' : 'bg-muted text-muted-foreground'
+                }`}
+              >
+                <ShieldCheck className="w-4 h-4" />
+              </div>
+              <span>Platform Admin</span>
+            </Link>
             {navLinks.map((link) => (
+
               <Link
                 key={link.to}
                 to={link.to}

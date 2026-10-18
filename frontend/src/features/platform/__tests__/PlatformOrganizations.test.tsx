@@ -65,7 +65,7 @@ describe('Phase 01B - Platform Organizations UI', () => {
 
       expect(screen.getByText('Platform Admin')).toBeInTheDocument();
       expect(screen.getByText('Superuser')).toBeInTheDocument();
-      expect(screen.getByText('Organizations')).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: /^organizations$/i })).not.toBeInTheDocument();
       expect(screen.getByText('Authority Status')).toBeInTheDocument();
       expect(screen.getByText('Back to App')).toBeInTheDocument();
     });
