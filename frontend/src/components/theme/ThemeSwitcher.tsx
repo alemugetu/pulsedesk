@@ -130,7 +130,7 @@ export function ThemeSwitcher() {
         <>
           {/* Backdrop */}
           <div
-            className="fixed inset-0 z-40"
+            className="fixed inset-0 z-[55]"
             onClick={() => {
               setIsOpen(false);
               buttonRef.current?.focus();
@@ -143,7 +143,7 @@ export function ThemeSwitcher() {
             ref={menuRef}
             onKeyDown={handleMenuKeyDown}
             className={cn(
-              'absolute right-0 top-full z-50 mt-2',
+              'absolute right-0 top-full z-[60] mt-2',
               'min-w-[140px]',
               'bg-background border border-border rounded-lg shadow-lg',
               'py-1',

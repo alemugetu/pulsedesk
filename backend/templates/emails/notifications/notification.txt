@@ -6,7 +6,7 @@ Hello {{ recipient.first_name|default:recipient.email }},
 
 Type: {{ notification.notification_type }}
 Severity: {{ notification.severity }}
-Organization: {{ organization_name|default:organization.name|default:"PulseDesk Platform" }}
+Organization: {{ organization_name|default:"PulseDesk Platform" }}
 {% if notification.incident_id %}
 Incident ID: {{ notification.incident_id }}
 {% endif %}

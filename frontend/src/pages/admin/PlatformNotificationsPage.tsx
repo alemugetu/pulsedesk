@@ -27,6 +27,7 @@ import {
   RefreshCw,
   Check,
   X,
+  AlertCircle,
 } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
@@ -98,7 +99,9 @@ export function PlatformNotificationsPage() {
   // Modal / Preview states
   const [previewTemplate, setPreviewTemplate] = useState<NotificationTemplate | null>(null);
   const [previewResult, setPreviewResult] = useState<TemplatePreviewResponse | null>(null);
+  const [previewError, setPreviewError] = useState<string | null>(null);
   const [testSendSuccess, setTestSendSuccess] = useState<string | null>(null);
+  const [testSendError, setTestSendError] = useState<string | null>(null);
   const [testSendEmail, setTestSendEmail] = useState('');
 
   // Broadcast state
@@ -122,29 +125,41 @@ export function PlatformNotificationsPage() {
   const handleOpenPreview = async (template: NotificationTemplate) => {
     setPreviewTemplate(template);
     setPreviewResult(null);
+    setPreviewError(null);
     setTestSendSuccess(null);
+    setTestSendError(null);
     try {
       const res = await previewMutation.mutateAsync({
         notificationType: template.notification_type,
         customContext: template.sample_context,
       });
       setPreviewResult(res);
-    } catch (err) {
+    } catch (err: unknown) {
       console.error('Failed to preview template:', err);
+      const errMsg = err instanceof Error ? err.message : 'Failed to render template preview.';
+      setPreviewError(errMsg);
     }
   };
 
   const handleSendTest = async (template: NotificationTemplate) => {
     setTestSendSuccess(null);
+    setTestSendError(null);
     try {
       const res = await testSendMutation.mutateAsync({
         notificationType: template.notification_type,
         targetEmail: testSendEmail.trim() || undefined,
       });
-      setTestSendSuccess(res.message);
-      setTimeout(() => setTestSendSuccess(null), 5000);
-    } catch (err) {
+      const typedRes = res as { message: string; email_status?: string; email_error?: string };
+      if (typedRes.email_status === 'FAILED') {
+        setTestSendError(typedRes.message || typedRes.email_error || 'Email delivery failed.');
+      } else {
+        setTestSendSuccess(typedRes.message);
+        setTimeout(() => setTestSendSuccess(null), 6000);
+      }
+    } catch (err: unknown) {
       console.error('Failed to send test:', err);
+      const errMsg = err instanceof Error ? err.message : 'Failed to send test notification.';
+      setTestSendError(errMsg);
     }
   };
 
@@ -616,6 +631,14 @@ export function PlatformNotificationsPage() {
                           />
                         </div>
                       </div>
+                    ) : previewError ? (
+                      <div className="p-4 rounded-xl border border-destructive/20 bg-destructive/5 text-destructive text-sm flex items-start gap-2">
+                        <AlertCircle className="h-5 w-5 shrink-0 mt-0.5" />
+                        <div>
+                          <p className="font-semibold">Unable to load preview</p>
+                          <p className="text-xs mt-1 text-muted-foreground">{previewError}</p>
+                        </div>
+                      </div>
                     ) : (
                       <p className="text-sm text-muted-foreground">No preview data rendered.</p>
                     )}
@@ -626,7 +649,7 @@ export function PlatformNotificationsPage() {
                         Send Test Delivery
                       </h4>
                       <p className="text-xs text-muted-foreground">
-                        Trigger a real test delivery to your staff email or specified inbox to verify SMTP and WebSocket delivery.
+                        Trigger a real test delivery to verify email and in-app pipelines. For Resend sandbox, enter verified email <code className="text-primary font-mono text-[11px]">alemugetu78@gmail.com</code>.
                       </p>
 
                       <div className="flex items-center gap-2">
@@ -634,7 +657,7 @@ export function PlatformNotificationsPage() {
                           type="email"
                           value={testSendEmail}
                           onChange={(e) => setTestSendEmail(e.target.value)}
-                          placeholder="Target email (leave blank for staff user)..."
+                          placeholder="Target email (e.g. alemugetu78@gmail.com)..."
                           className="flex-1 px-3 py-1.5 text-xs bg-background border border-border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                         />
                         <Button
@@ -657,6 +680,13 @@ export function PlatformNotificationsPage() {
                         <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
                           <Check className="h-4 w-4" aria-hidden="true" />
                           <span>{testSendSuccess}</span>
+                        </div>
+                      )}
+
+                      {testSendError && (
+                        <div className="flex items-start gap-1.5 text-xs font-semibold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 p-2.5 rounded-lg border border-rose-200 dark:border-rose-800">
+                          <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
+                          <span>{testSendError}</span>
                         </div>
                       )}
                     </div>

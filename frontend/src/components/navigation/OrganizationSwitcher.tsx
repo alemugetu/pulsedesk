@@ -161,7 +161,7 @@ export function OrganizationSwitcher() {
           className={cn(
             'absolute left-0 top-full mt-2 w-72 rounded-md border border-border bg-card shadow-lg',
             'animate-in fade-in slide-in-from-top-1',
-            'z-50'
+            'z-[60]'
           )}
           role="menu"
           aria-orientation="vertical"

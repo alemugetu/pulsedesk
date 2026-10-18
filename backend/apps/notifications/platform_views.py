@@ -8,12 +8,14 @@ Provides platform-level controls for:
 - Platform-wide system announcements and broadcasts
 """
 
+import logging
 from typing import Any
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db.models import Count, Q
 from django.template.loader import render_to_string
+from django.utils import timezone
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import generics, permissions, status
 from rest_framework.pagination import PageNumberPagination
@@ -22,7 +24,7 @@ from rest_framework.views import APIView
 
 from platform_admin.permissions import IsPlatformStaff
 
-from .delivery import EmailDeliveryAdapter
+from .delivery import DeliveryDispatcher, EmailDeliveryAdapter
 from .models import (
     DeliveryChannel,
     DeliveryStatus,
@@ -326,6 +328,26 @@ TEMPLATES_CATALOG = [
         "sample_context": {"title": "Incident Escalated to Tier 2", "message": "Escalated automatically by policy."},
     },
     {
+        "notification_type": "INCIDENT_ASSIGNED",
+        "name": "Incident Assignment",
+        "category": "operational",
+        "description": "Sent to a responder when an incident is assigned to them.",
+        "subject_template": "{title} - PulseDesk",
+        "template_prefix": "notification",
+        "supported_channels": ["EMAIL", "IN_APP"],
+        "sample_context": {"title": "Assigned: Major API Outage INC-102", "message": "You have been assigned as lead responder for INC-102.", "action_url": "http://localhost:5173/app/incidents"},
+    },
+    {
+        "notification_type": "ORGANIZATION_STATUS_CHANGED",
+        "name": "Organization Status Change",
+        "category": "system",
+        "description": "Sent to organization members when organization status is suspended, reactivated, or archived.",
+        "subject_template": "{title} - PulseDesk",
+        "template_prefix": "organization_status_changed",
+        "supported_channels": ["EMAIL", "IN_APP"],
+        "sample_context": {"title": "Organization Status Updated to Active", "message": "Your organization workspace status has been restored to active.", "organization_name": "Alpha Corp"},
+    },
+    {
         "notification_type": "SYSTEM_ANNOUNCEMENT",
         "name": "Platform Announcement",
         "category": "system",
@@ -336,6 +358,8 @@ TEMPLATES_CATALOG = [
         "sample_context": {"title": "Scheduled Maintenance", "message": "Maintenance on Sunday 02:00 UTC."},
     },
 ]
+
+logger = logging.getLogger(__name__)
 
 
 class PlatformNotificationTemplateListView(APIView):
@@ -377,36 +401,61 @@ class PlatformNotificationTemplatePreviewView(APIView):
 
         # Find matching template catalog entry
         template_entry = next((t for t in TEMPLATES_CATALOG if t["notification_type"] == ntype), None)
-        prefix = template_entry["template_prefix"] if template_entry else "notification"
+        adapter = EmailDeliveryAdapter()
+        prefix = template_entry["template_prefix"] if template_entry else adapter._get_template_prefix(ntype)
 
-        # Construct dummy notification for rendering
+        # Baseline sample context merged with custom context
+        full_context = dict(template_entry.get("sample_context", {})) if template_entry else {}
+        full_context.update(custom_context)
+
+        # Construct dummy notification with realistic defaults for rendering
         user = request.user
         recipient_user = User(
-            email=custom_context.get("email") or user.email,
-            first_name=custom_context.get("name") or getattr(user, "first_name", ""),
+            email=full_context.get("email") or user.email,
+            first_name=full_context.get("name") or getattr(user, "first_name", "") or "Alex",
         )
+
+        default_metadata = {
+            "name": recipient_user.first_name,
+            "organization_name": full_context.get("organization_name") or "PulseDesk Platform",
+            "action_url": full_context.get("action_url") or "http://localhost:5173/app",
+            "incident_url": full_context.get("incident_url") or "http://localhost:5173/app/incidents",
+            "plan_name": full_context.get("plan_name") or "Enterprise Plan",
+            "billing_cycle": full_context.get("billing_cycle") or "monthly",
+            "amount": full_context.get("amount") or "4,500.00",
+            "currency": full_context.get("currency") or "ETB",
+            "channel": full_context.get("channel") or "Telebirr",
+            "transaction_ref": full_context.get("transaction_ref") or "TX-890214",
+            "rejection_reason": full_context.get("rejection_reason") or "Verification completed by administrator.",
+        }
+        for k, v in default_metadata.items():
+            if k not in full_context:
+                full_context[k] = v
+
         notification = Notification(
             recipient=recipient_user,
             notification_type=ntype,
-            title=custom_context.get("title") or (template_entry["name"] if template_entry else "Sample Title"),
-            message=custom_context.get("message") or "This is a preview of the notification message content.",
-            severity=custom_context.get("severity") or NotificationSeverity.INFO,
-            metadata=custom_context,
+            title=full_context.get("title") or (template_entry["name"] if template_entry else f"Notification: {ntype}"),
+            message=full_context.get("message") or "This is a preview of the notification message content.",
+            severity=full_context.get("severity") or NotificationSeverity.INFO,
+            metadata=full_context,
+            created_at=timezone.now(),
         )
 
-        adapter = EmailDeliveryAdapter()
         context = adapter._build_email_context(notification)
-        context.update(custom_context)
+        context.update(full_context)
 
         subject = adapter._build_email_subject(notification)
         try:
             html_content = render_to_string(f"emails/notifications/{prefix}.html", context)
-        except Exception:
+        except Exception as e:
+            logger.warning("Template HTML render exception for %s: %s", prefix, e)
             html_content = f"<html><body><h2>{notification.title}</h2><p>{notification.message}</p></body></html>"
 
         try:
             text_content = render_to_string(f"emails/notifications/{prefix}.txt", context)
-        except Exception:
+        except Exception as e:
+            logger.warning("Template TXT render exception for %s: %s", prefix, e)
             text_content = f"{notification.title}\n\n{notification.message}"
 
         resp_data = {
@@ -440,10 +489,21 @@ class PlatformNotificationTemplateTestSendView(APIView):
         channels = serializer.validated_data.get("channels") or ["EMAIL", "IN_APP"]
 
         recipient = request.user
-        if target_email and target_email != request.user.email:
-            target_user = User.objects.filter(email=target_email).first()
+        if target_email and target_email.strip():
+            clean_email = target_email.strip().lower()
+            target_user = User.objects.filter(email__iexact=clean_email).first()
             if target_user:
                 recipient = target_user
+            else:
+                username_part = clean_email.split("@")[0]
+                recipient, _ = User.objects.get_or_create(
+                    email=clean_email,
+                    defaults={
+                        "username": username_part[:30],
+                        "first_name": username_part.title(),
+                        "is_active": True,
+                    },
+                )
 
         template_entry = next((t for t in TEMPLATES_CATALOG if t["notification_type"] == ntype), None)
         title = f"[Test Delivery] {template_entry['name'] if template_entry else ntype}"
@@ -459,11 +519,35 @@ class PlatformNotificationTemplateTestSendView(APIView):
             metadata={"is_test": True, "dispatched_by": request.user.email},
         )
 
+        # Dispatch delivery synchronously so that the platform admin receives instant verification
+        dispatcher = DeliveryDispatcher()
+        delivery_results = dispatcher.deliver(notification, channels)
+
+        email_success = delivery_results.get(DeliveryChannel.EMAIL) if DeliveryChannel.EMAIL in channels else None
+        email_error = None
+        if email_success is False:
+            email_del = NotificationDelivery.objects.filter(
+                notification=notification, channel=DeliveryChannel.EMAIL
+            ).first()
+            if email_del and email_del.error_message:
+                email_error = email_del.error_message
+
+        if email_error:
+            if "only send testing emails to your own email address" in email_error or "validation_error" in email_error:
+                msg = f"In-App delivered. Note: Resend test sandbox only allows sending to your account email (alemugetu78@gmail.com). Error: {email_error}"
+            else:
+                msg = f"In-App delivered, but Email delivery to {recipient.email} failed: {email_error}"
+        else:
+            msg = f"Test notification for {ntype} delivered successfully to {recipient.email} via {', '.join(channels)}."
+
         return Response(
             {
-                "message": f"Test notification for {ntype} dispatched to {recipient.email}.",
+                "message": msg,
                 "notification_id": str(notification.id),
                 "channels": channels,
+                "email_status": "SENT" if email_success else ("FAILED" if email_success is False else "SKIPPED"),
+                "email_error": email_error,
+                "recipient_email": recipient.email,
             }
         )
 

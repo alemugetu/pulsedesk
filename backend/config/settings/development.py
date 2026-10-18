@@ -110,6 +110,10 @@ if "rediss://" in CELERY_BROKER_URL or "rediss://" in CELERY_RESULT_BACKEND:
     CELERY_REDIS_BACKEND_USE_SSL = {"ssl_cert_reqs": ssl.CERT_NONE}
     CELERY_BROKER_USE_SSL = {"ssl_cert_reqs": ssl.CERT_NONE}
 
+# Eager execution for seamless local development without standalone Celery worker
+CELERY_TASK_ALWAYS_EAGER = env.bool("CELERY_TASK_ALWAYS_EAGER", default=True)
+CELERY_TASK_EAGER_PROPAGATES = True
+
 # ---------------------------------------------------------------------------
 # Channels — local Redis channel layer
 # Reuses the same Redis instance as Celery for development.

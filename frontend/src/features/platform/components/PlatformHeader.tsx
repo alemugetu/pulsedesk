@@ -82,7 +82,7 @@ export function PlatformHeader() {
   ];
 
   return (
-    <header className="sticky top-0 z-40 bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/60 border-b border-border text-foreground shadow-xs">
+    <header className="sticky top-0 z-20 bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/60 border-b border-border text-foreground shadow-xs">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           {/* Brand & Platform Tag */}

@@ -386,7 +386,7 @@ export function NotificationBell() {
 
       {isOpen && (
         <div
-          className="absolute right-0 top-full mt-2 w-88 sm:w-96 rounded-xl border border-border bg-card shadow-2xl z-50 overflow-hidden focus:outline-none"
+          className="absolute right-0 top-full mt-2 w-88 sm:w-96 rounded-xl border border-border bg-card shadow-2xl z-[60] overflow-hidden focus:outline-none"
           role="dialog"
           aria-label="Notification Center"
           tabIndex={-1}

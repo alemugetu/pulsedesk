@@ -66,7 +66,7 @@ return (
       />
 
       {/* Main Layout Container */}
-      <div className="flex min-h-0 flex-1 overflow-hidden">
+      <div className="flex min-h-0 flex-1 overflow-hidden relative z-0">
         {/* Desktop Sidebar */}
         <Sidebar isCollapsed={isSidebarCollapsed} />
 
