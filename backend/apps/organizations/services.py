@@ -499,6 +499,17 @@ class OrganizationService:
 
             verification_token = email_verification_token_generator.make_token(user)
             EmailService.send_verification_email(user, verification_token)
+        else:
+            try:
+                from notifications.events import send_user_invitation
+
+                inviter_user = actor_membership.user if actor_membership else None
+                role_str = role.name if role else "Member"
+                send_user_invitation(
+                    user, organization, inviter=inviter_user, role_name=role_str
+                )
+            except Exception:
+                pass
 
         # Audit log
         from audit_logs.models import AuditAction

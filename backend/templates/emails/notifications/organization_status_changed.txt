@@ -1,0 +1,21 @@
+{{ notification.title }} - PulseDesk
+
+Hello {{ recipient.first_name|default:recipient.email }},
+
+{{ notification.message }}
+
+Organization Status Details:
+- Organization: {{ organization_name }}
+- Updated Status: {{ metadata.status }}
+{% if metadata.reason %}- Reason: {{ metadata.reason }}
+{% endif %}- Timestamp: {{ notification.created_at|date:"Y-m-d H:i:s T" }}
+
+Go to PulseDesk Dashboard:
+{{ action_url|default:frontend_url }}
+
+Best regards,
+The PulseDesk Platform Team
+
+---
+© {% now "Y" %} PulseDesk Inc. All rights reserved.
+This lifecycle notice was sent to {{ recipient.email }}.

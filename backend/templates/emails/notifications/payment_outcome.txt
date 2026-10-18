@@ -1,0 +1,36 @@
+{{ notification.title }} - PulseDesk Billing
+
+Hello {{ recipient.first_name|default:recipient.email }},
+
+{{ notification.message }}
+
+{% if notification.notification_type == "PAYMENT_RECEIVED" or metadata.status == "SETTLED" or metadata.status == "SUCCESSFUL" %}
+Payment Receipt:
+- Organization: {{ organization_name }}
+- Transaction Reference: {{ metadata.transaction_ref }}
+- Amount: {{ metadata.currency }} {{ metadata.amount }}
+{% if metadata.channel %}- Payment Channel: {{ metadata.channel }}
+{% endif %}- Status: Paid & Settled
+- Date: {{ notification.created_at|date:"Y-m-d H:i:s T" }}
+
+View Invoices & Subscription:
+{{ action_url|default:frontend_url }}/app/subscription
+{% else %}
+Payment Review Outcome: Rejected
+- Reason: {{ metadata.rejection_reason|default:"The submitted payment slip or transaction reference could not be verified." }}
+- Organization: {{ organization_name }}
+- Transaction Reference: {{ metadata.transaction_ref }}
+- Amount: {{ metadata.currency }} {{ metadata.amount }}
+{% if metadata.channel %}- Payment Channel: {{ metadata.channel }}
+{% endif %}- Status: Rejected
+
+Resubmit Payment Proof:
+{{ action_url|default:frontend_url }}/app/subscription
+{% endif %}
+
+Best regards,
+The PulseDesk Billing Team
+
+---
+© {% now "Y" %} PulseDesk Inc. All rights reserved.
+This notice was sent to {{ recipient.email }}.

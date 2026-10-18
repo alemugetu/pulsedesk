@@ -19,10 +19,14 @@ DEFAULT_FROM_EMAIL = "PulseDesk Test <test@pulsedesk.io>"
 # ---------------------------------------------------------------------------
 # Celery — deterministic in-process execution (no real Redis required)
 # ---------------------------------------------------------------------------
+import os
+
 CELERY_TASK_ALWAYS_EAGER = True
 CELERY_TASK_EAGER_PROPAGATES = True
 CELERY_BROKER_URL = "memory://"
 CELERY_RESULT_BACKEND = "cache+memory://"
+os.environ["CELERY_BROKER_URL"] = "memory://"
+os.environ["CELERY_RESULT_BACKEND"] = "cache+memory://"
 
 # ---------------------------------------------------------------------------
 # Channels — in-memory channel layer for testing

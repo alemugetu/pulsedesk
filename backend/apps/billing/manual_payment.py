@@ -185,6 +185,20 @@ class ManualPaymentService:
             update_fields.append("updated_at")
             tx.save(update_fields=update_fields)
 
+        if receipt_file:
+            try:
+                from notifications.events import send_payment_review_alert
+
+                send_payment_review_alert(
+                    organization=organization,
+                    transaction_ref=tx.tx_ref,
+                    amount=tx.amount,
+                    currency=tx.currency,
+                    channel=getattr(config, "name", None) or tx.payment_method_name,
+                )
+            except Exception:
+                pass
+
         logger.info(
             "Manual payment initiated: tx_ref=%s method=%s bank_ref=%s org=%s",
             tx.tx_ref,
@@ -272,4 +286,18 @@ class ManualPaymentService:
             tx.tx_ref,
             actor,
         )
+
+        try:
+            from notifications.events import send_payment_review_alert
+
+            send_payment_review_alert(
+                organization=organization,
+                transaction_ref=tx.tx_ref,
+                amount=tx.amount,
+                currency=tx.currency,
+                channel=tx.payment_method_name,
+            )
+        except Exception:
+            pass
+
         return tx

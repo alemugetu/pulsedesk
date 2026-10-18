@@ -1,0 +1,25 @@
+You've been invited to join {{ organization_name }} on PulseDesk!
+
+Hello {{ recipient.first_name|default:recipient.email }},
+
+You have been invited to join {{ organization_name }} on PulseDesk to collaborate on incident operations, customer response, and SLA workflows.
+
+Invitation Details:
+- Organization: {{ organization_name }}
+{% if metadata.role_name %}- Assigned Role: {{ metadata.role_name }}
+{% endif %}{% if metadata.inviter_email %}- Invited by: {{ metadata.inviter_email }}
+{% endif %}
+
+{{ notification.message }}
+
+Accept Invitation & Join Team:
+{{ action_url|default:frontend_url }}
+
+If you already have a PulseDesk account with this email, log in to accept. If not, follow the link to activate your account.
+
+Best regards,
+The PulseDesk Team
+
+---
+© {% now "Y" %} PulseDesk Inc. All rights reserved.
+This invitation was sent to {{ recipient.email }}.

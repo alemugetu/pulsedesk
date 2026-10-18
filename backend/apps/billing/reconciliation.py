@@ -126,6 +126,23 @@ class PaymentReconciliationService:
             settled_tx.amount,
             settled_tx.currency,
         )
+
+        try:
+            from notifications.events import send_payment_outcome_notification
+
+            recipient = settled_tx.initiated_by
+            if recipient:
+                send_payment_outcome_notification(
+                    organization=settled_tx.organization,
+                    recipient=recipient,
+                    transaction_ref=settled_tx.tx_ref,
+                    status="SETTLED",
+                    amount=settled_tx.amount,
+                    currency=settled_tx.currency,
+                )
+        except Exception:
+            pass
+
         return settled_tx
 
     @classmethod
@@ -210,6 +227,24 @@ class PaymentReconciliationService:
             rejected_tx.tx_ref,
             rejection_reason,
         )
+
+        try:
+            from notifications.events import send_payment_outcome_notification
+
+            recipient = rejected_tx.initiated_by
+            if recipient:
+                send_payment_outcome_notification(
+                    organization=rejected_tx.organization,
+                    recipient=recipient,
+                    transaction_ref=rejected_tx.tx_ref,
+                    status="REJECTED",
+                    amount=rejected_tx.amount,
+                    currency=rejected_tx.currency,
+                    rejection_reason=rejection_reason.strip(),
+                )
+        except Exception:
+            pass
+
         return rejected_tx
 
     @classmethod

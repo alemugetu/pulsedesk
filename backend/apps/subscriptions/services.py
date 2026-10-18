@@ -318,6 +318,24 @@ class SubscriptionService:
             sub_status,
             getattr(operator, "email", "system"),
         )
+
+        try:
+            from notifications.events import send_subscription_notification
+            from notifications.models import NotificationType
+
+            ntype = (
+                NotificationType.SUBSCRIPTION_UPGRADED
+                if (not is_new and old_plan_name != plan.name)
+                else NotificationType.SUBSCRIPTION_ACTIVATED
+            )
+            send_subscription_notification(
+                organization=organization,
+                event_type=ntype,
+                plan_name=plan.name,
+            )
+        except Exception:
+            pass
+
         return subscription
 
     @classmethod

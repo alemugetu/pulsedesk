@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Security Alert - PulseDesk</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            line-height: 1.6; color: #1e293b; max-width: 600px; margin: 0 auto; padding: 24px 16px;
+            background-color: #f8fafc;
+        }
+        .container { background: #ffffff; border-radius: 12px; padding: 36px; box-shadow: 0 4px 12px rgba(0,0,0,0.06); border: 1px solid #e2e8f0; }
+        .header { text-align: center; padding-bottom: 24px; border-bottom: 1px solid #e2e8f0; }
+        .logo { font-size: 26px; font-weight: 800; color: #dc2626; letter-spacing: -0.5px; }
+        .content { padding: 24px 0; }
+        .alert-banner {
+            background: #fef2f2; border: 1px solid #fecaca; border-left: 4px solid #dc2626;
+            border-radius: 8px; padding: 18px; margin: 20px 0; color: #991b1b;
+        }
+        .alert-banner strong { font-size: 15px; }
+        .details-card {
+            background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;
+            padding: 18px; margin: 20px 0;
+        }
+        .details-card p { margin: 6px 0; }
+        .details-card strong { color: #0f172a; }
+        .button-wrapper { text-align: center; margin: 28px 0; }
+        .button {
+            display: inline-block; background: #dc2626; color: #ffffff !important;
+            padding: 14px 32px; text-decoration: none; border-radius: 8px; font-weight: 600;
+        }
+        .footer {
+            text-align: center; padding-top: 24px; border-top: 1px solid #e2e8f0;
+            font-size: 12px; color: #64748b;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <div class="logo">PulseDesk Security</div>
+    </div>
+
+    <div class="content">
+        <h2 style="margin-top: 0; color: #991b1b;">{{ notification.title }}</h2>
+        <p>Hello {{ recipient.first_name|default:recipient.email }},</p>
+
+        <div class="alert-banner">
+            <strong>Security event detected on your account.</strong>
+            <p style="margin: 8px 0 0 0;">{{ notification.message }}</p>
+        </div>
+
+        <div class="details-card">
+            <p><strong>Action / Event:</strong> {{ metadata.action|default:notification.title }}</p>
+            {% if metadata.ip_address %}
+            <p><strong>IP Address:</strong> {{ metadata.ip_address }}</p>
+            {% endif %}
+            <p><strong>Timestamp:</strong> {{ notification.created_at|date:"Y-m-d H:i:s T" }}</p>
+            {% if metadata.details %}
+            <p><strong>Details:</strong> {{ metadata.details }}</p>
+            {% endif %}
+        </div>
+
+        <p><strong>Was this you?</strong></p>
+        <p>If you performed this action, no further steps are required and you can safely ignore this alert. If you did NOT authorize this activity, please immediately secure your account and reset your password.</p>
+
+        <div class="button-wrapper">
+            <a href="{{ action_url|default:frontend_url }}/reset-password" class="button">Secure Your Account</a>
+        </div>
+
+        <p>Best regards,<br>The PulseDesk Security Team</p>
+    </div>
+
+    <div class="footer">
+        <p>&copy; {% now "Y" %} PulseDesk Inc. All rights reserved.</p>
+        <p>This is an automated critical security alert sent to {{ recipient.email }}.</p>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,22 @@
+Welcome to PulseDesk!
+
+Hello {{ recipient.first_name|default:recipient.email }},
+
+Thank you for creating your account on PulseDesk. Your platform is ready for unified operational observability, multi-tenant incident management, and customer communication.
+
+Quick start checklist:
+- Complete your profile and notification settings
+- Join or create an organization to collaborate with your team
+- Configure alerts for SLA warnings and operational escalations
+
+{{ notification.message }}
+
+Log in to PulseDesk:
+{{ action_url|default:frontend_url }}
+
+Best regards,
+The PulseDesk Team
+
+---
+© {% now "Y" %} PulseDesk Inc. All rights reserved.
+This is an automated notification sent to {{ recipient.email }}.

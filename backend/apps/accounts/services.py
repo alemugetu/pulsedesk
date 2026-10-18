@@ -157,6 +157,14 @@ class AuthService:
         user.email_verified_at = timezone.now()
         user.save(update_fields=["email_verified_at"])
 
+        # Send welcome notification email now that the user's account is verified
+        try:
+            from notifications.events import send_welcome_notification
+
+            send_welcome_notification(user)
+        except Exception:
+            pass
+
     @staticmethod
     def resend_verification_email(user) -> str:
         """
@@ -224,3 +232,10 @@ class AuthService:
 
         user.set_password(new_password)
         user.save(update_fields=["password"])
+
+        try:
+            from notifications.events import send_password_reset_alert
+
+            send_password_reset_alert(user)
+        except Exception:
+            pass

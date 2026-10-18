@@ -78,8 +78,8 @@ class NotificationService:
         Raises:
             ValueError: If recipient is not a member of the organization and not platform staff
         """
-        # Validate recipient membership (when organization is specified)
-        if not self._validate_recipient_membership(organization, recipient):
+        # Validate recipient membership (when organization is specified, except for user invitations)
+        if notification_type != NotificationType.USER_INVITATION and not self._validate_recipient_membership(organization, recipient):
             raise ValueError(
                 f"User {recipient.email} is not a member of organization {organization.name}"
             )

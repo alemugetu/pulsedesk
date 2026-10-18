@@ -1,0 +1,25 @@
+[SECURITY ALERT] {{ notification.title }} - PulseDesk
+
+Hello {{ recipient.first_name|default:recipient.email }},
+
+A security event was detected on your PulseDesk account:
+{{ notification.message }}
+
+Event Details:
+- Action / Event: {{ metadata.action|default:notification.title }}
+{% if metadata.ip_address %}- IP Address: {{ metadata.ip_address }}
+{% endif %}- Timestamp: {{ notification.created_at|date:"Y-m-d H:i:s T" }}
+{% if metadata.details %}- Details: {{ metadata.details }}
+{% endif %}
+
+Was this you?
+If you performed this action, no further steps are required.
+If you did NOT authorize this activity, please immediately secure your account and reset your password:
+{{ action_url|default:frontend_url }}/reset-password
+
+Best regards,
+The PulseDesk Security Team
+
+---
+© {% now "Y" %} PulseDesk Inc. All rights reserved.
+This is an automated critical security alert sent to {{ recipient.email }}.

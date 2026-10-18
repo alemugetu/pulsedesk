@@ -98,6 +98,40 @@ def send_welcome_notification(user, organization: Organization | None = None) ->
     return dispatch_notification_event(event)  # type: ignore[return-value]
 
 
+def send_user_invitation(
+    user,
+    organization: Organization,
+    inviter=None,
+    role_name: str | None = None,
+    action_url: str | None = None,
+) -> Notification:
+    """Send an invitation email to a user to join an organization."""
+    inviter_email = getattr(inviter, "email", str(inviter)) if inviter else "An organization administrator"
+    role_str = role_name or "Member"
+    title = f"Invitation to join {organization.name}"
+    message = (
+        f"{inviter_email} has invited you to join organization {organization.name} as {role_str}."
+    )
+    metadata = {
+        "organization_id": str(organization.id),
+        "organization_name": organization.name,
+        "inviter_email": inviter_email,
+        "role_name": role_str,
+        "action_url": action_url or f"/app/accept-invite?org={organization.id}",
+    }
+    event = NotificationEvent(
+        event_type=NotificationType.USER_INVITATION,
+        recipient=user,
+        organization=organization,
+        title=title,
+        message=message,
+        severity=NotificationSeverity.INFO,
+        metadata=metadata,
+        force_delivery=True,
+    )
+    return dispatch_notification_event(event)  # type: ignore[return-value]
+
+
 def send_security_alert(
     user,
     action: str,

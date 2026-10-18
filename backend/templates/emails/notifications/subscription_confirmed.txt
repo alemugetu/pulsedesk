@@ -1,0 +1,27 @@
+Subscription Confirmed - PulseDesk
+
+Hello {{ recipient.first_name|default:recipient.email }},
+
+{{ notification.message }}
+
+Subscription Details:
+- Organization: {{ organization_name }}
+{% if metadata.plan_name %}- Subscription Plan: {{ metadata.plan_name }}
+{% endif %}{% if metadata.billing_cycle %}- Billing Interval: {{ metadata.billing_cycle|title }}
+{% endif %}- Status: Active
+
+What's included in your subscription:
+- Team collaboration with configured agent seats
+- Custom SLA policies & automated breach escalation
+- Comprehensive operations dashboard & real-time analytics
+- Priority support & audit trail monitoring
+
+Manage Subscription:
+{{ action_url|default:frontend_url }}/app/subscription
+
+Best regards,
+The PulseDesk Team
+
+---
+© {% now "Y" %} PulseDesk Inc. All rights reserved.
+This is an automated subscription confirmation sent to {{ recipient.email }}.

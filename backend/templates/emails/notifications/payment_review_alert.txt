@@ -1,0 +1,22 @@
+[ACTION REQUIRED] Manual Payment Review: {{ organization_name }} - PulseDesk
+
+Hello {{ recipient.first_name|default:recipient.email }},
+
+{{ notification.message }}
+
+Transaction Verification Details:
+- Organization: {{ organization_name }}
+- Transaction Reference: {{ metadata.transaction_ref }}
+- Amount: {{ metadata.currency }} {{ metadata.amount }}
+{% if metadata.channel %}- Channel: {{ metadata.channel }}
+{% endif %}- Submitted: {{ notification.created_at|date:"Y-m-d H:i:s T" }}
+
+Please verify against the platform statement and process approval/rejection:
+{{ action_url|default:backend_url }}
+
+Best regards,
+PulseDesk Automated Systems
+
+---
+© {% now "Y" %} PulseDesk Inc. All rights reserved.
+Dispatched to Platform Staff member {{ recipient.email }}.
