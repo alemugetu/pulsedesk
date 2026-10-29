@@ -1,5 +1,6 @@
 from django.contrib.auth import get_user_model
 from django.test import TestCase
+
 from organizations.models import Membership, MembershipStatus, Organization
 from organizations.selectors import (
     get_active_membership,

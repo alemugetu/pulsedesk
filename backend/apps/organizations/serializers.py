@@ -1,5 +1,7 @@
 from typing import ClassVar
 
+from rest_framework import serializers
+
 from organizations.models import (
     Membership,
     MembershipStatus,
@@ -8,7 +10,6 @@ from organizations.models import (
     Role,
 )
 from organizations.services import OrganizationService, RBACService
-from rest_framework import serializers
 
 # ---------------------------------------------------------------------------
 # Organization serializers
@@ -131,9 +132,7 @@ class RoleUpdateSerializer(serializers.Serializer):
     """Write serializer for updating a custom role."""
 
     name = serializers.CharField(max_length=255, trim_whitespace=True, required=False)
-    description = serializers.CharField(
-        max_length=1000, required=False, allow_blank=True
-    )
+    description = serializers.CharField(max_length=1000, required=False, allow_blank=True)
     permissions = serializers.ListField(
         child=serializers.CharField(),
         required=False,
@@ -250,6 +249,7 @@ class MembershipCreateSerializer(serializers.Serializer):
 
     def validate(self, attrs):
         from django.contrib.auth import get_user_model
+
         from organizations.selectors import get_role_by_id
 
         User = get_user_model()
@@ -323,4 +323,3 @@ class MembershipStatusUpdateSerializer(serializers.Serializer):
             status=validated_data["status"],
             actor_membership=actor_membership,
         )
-

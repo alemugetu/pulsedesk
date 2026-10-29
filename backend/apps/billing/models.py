@@ -14,10 +14,11 @@ import os
 import uuid
 from typing import ClassVar
 
-from common.models import BaseModel
 from django.conf import settings
 from django.db import models
 from django.utils import timezone
+
+from common.models import BaseModel
 from organizations.models import Organization
 from subscriptions.models import BillingCycle, Plan, Subscription
 

@@ -2,9 +2,10 @@
 
 from django.contrib.auth import get_user_model
 from django.urls import reverse
-from organizations.models import Membership, MembershipStatus, Organization
 from rest_framework import status
 from rest_framework.test import APITestCase
+
+from organizations.models import Membership, MembershipStatus, Organization
 from rest_framework_simplejwt.tokens import RefreshToken
 from subscriptions.models import BillingCycle, PlanStatus, SubscriptionStatus
 from subscriptions.services import PlanService
@@ -153,9 +154,7 @@ class PlatformSubscriptionViewsTest(APITestCase):
         self._auth(self.staff_user)
         # Add 6 more members -> total 7 members
         for i in range(6):
-            u = User.objects.create_user(
-                email=f"overflow{i}@gamma.test", password="Password123!"
-            )
+            u = User.objects.create_user(email=f"overflow{i}@gamma.test", password="Password123!")
             Membership.objects.create(
                 organization=self.org,
                 user=u,

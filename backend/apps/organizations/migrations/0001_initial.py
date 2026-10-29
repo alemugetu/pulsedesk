@@ -51,9 +51,7 @@ class Migration(migrations.Migration):
                 "db_table": "organizations",
                 "indexes": [
                     models.Index(fields=["slug"], name="organizatio_slug_5b8b37_idx"),
-                    models.Index(
-                        fields=["status"], name="organizatio_status_195db0_idx"
-                    ),
+                    models.Index(fields=["status"], name="organizatio_status_195db0_idx"),
                 ],
             },
         ),
@@ -109,9 +107,7 @@ class Migration(migrations.Migration):
                         fields=["organization", "status"],
                         name="organizatio_organiz_33b363_idx",
                     ),
-                    models.Index(
-                        fields=["user", "status"], name="organizatio_user_id_d04e52_idx"
-                    ),
+                    models.Index(fields=["user", "status"], name="organizatio_user_id_d04e52_idx"),
                 ],
                 "constraints": [
                     models.UniqueConstraint(

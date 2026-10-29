@@ -11,12 +11,13 @@ Validates:
 """
 
 from django.contrib.auth import get_user_model
+from rest_framework import status
+from rest_framework.test import APITestCase
+
 from incidents.models import IncidentStatus
 from incidents.services import ALLOWED_TRANSITIONS, IncidentService
 from organizations.models import Membership, MembershipStatus
 from organizations.services import OrganizationService
-from rest_framework import status
-from rest_framework.test import APITestCase
 
 User = get_user_model()
 
@@ -25,22 +26,14 @@ class WorkflowValidTransitionsTest(APITestCase):
     """Test that the full valid lifecycle can be traversed."""
 
     def setUp(self):
-        self.owner = User.objects.create_user(
-            email="owner@workflow.test", password="Password123!"
-        )
-        self.org = OrganizationService.create_organization(
-            user=self.owner, name="Workflow Org"
-        )
-        self.incident = IncidentService.create_incident(
-            self.org, self.owner, "DB is down"
-        )
+        self.owner = User.objects.create_user(email="owner@workflow.test", password="Password123!")
+        self.org = OrganizationService.create_organization(user=self.owner, name="Workflow Org")
+        self.incident = IncidentService.create_incident(self.org, self.owner, "DB is down")
         self.client.force_authenticate(user=self.owner)
         self.url = f"/api/v1/organizations/{self.org.id}/incidents/{self.incident.id}/"
 
     def test_open_to_acknowledged(self):
-        res = self.client.patch(
-            self.url, {"status": IncidentStatus.ACKNOWLEDGED}, format="json"
-        )
+        res = self.client.patch(self.url, {"status": IncidentStatus.ACKNOWLEDGED}, format="json")
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         self.assertEqual(res.data["status"], IncidentStatus.ACKNOWLEDGED)
         self.assertIsNone(res.data["resolved_at"])
@@ -64,9 +57,7 @@ class WorkflowValidTransitionsTest(APITestCase):
     def test_resolved_at_set_on_resolved(self):
         for s in [IncidentStatus.ACKNOWLEDGED, IncidentStatus.IN_PROGRESS]:
             self.client.patch(self.url, {"status": s}, format="json")
-        res = self.client.patch(
-            self.url, {"status": IncidentStatus.RESOLVED}, format="json"
-        )
+        res = self.client.patch(self.url, {"status": IncidentStatus.RESOLVED}, format="json")
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         self.assertIsNotNone(res.data["resolved_at"])
 
@@ -79,9 +70,7 @@ class WorkflowValidTransitionsTest(APITestCase):
             self.client.patch(self.url, {"status": s}, format="json")
 
         # Already RESOLVED from loop — patch again to CLOSED
-        closed_res = self.client.patch(
-            self.url, {"status": IncidentStatus.CLOSED}, format="json"
-        )
+        closed_res = self.client.patch(self.url, {"status": IncidentStatus.CLOSED}, format="json")
         self.assertEqual(closed_res.status_code, status.HTTP_200_OK)
         # resolved_at must be preserved (not cleared when moving to CLOSED)
         self.assertIsNotNone(closed_res.data["resolved_at"])
@@ -102,9 +91,7 @@ class WorkflowValidTransitionsTest(APITestCase):
 
     def test_same_status_is_idempotent(self):
         """Sending same status as current must succeed silently."""
-        res = self.client.patch(
-            self.url, {"status": IncidentStatus.OPEN}, format="json"
-        )
+        res = self.client.patch(self.url, {"status": IncidentStatus.OPEN}, format="json")
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         self.assertEqual(res.data["status"], IncidentStatus.OPEN)
 
@@ -113,9 +100,7 @@ class WorkflowInvalidTransitionsTest(APITestCase):
     """Test that every invalid transition is rejected."""
 
     def setUp(self):
-        self.owner = User.objects.create_user(
-            email="owner2@workflow.test", password="Password123!"
-        )
+        self.owner = User.objects.create_user(email="owner2@workflow.test", password="Password123!")
         self.org = OrganizationService.create_organization(
             user=self.owner, name="Invalid Workflow Org"
         )
@@ -129,17 +114,13 @@ class WorkflowInvalidTransitionsTest(APITestCase):
 
     def test_open_to_resolved_rejected(self):
         inc = self._make_incident()
-        res = self.client.patch(
-            self._url(inc), {"status": IncidentStatus.RESOLVED}, format="json"
-        )
+        res = self.client.patch(self._url(inc), {"status": IncidentStatus.RESOLVED}, format="json")
         self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertIn("status", res.data)
 
     def test_open_to_closed_rejected(self):
         inc = self._make_incident()
-        res = self.client.patch(
-            self._url(inc), {"status": IncidentStatus.CLOSED}, format="json"
-        )
+        res = self.client.patch(self._url(inc), {"status": IncidentStatus.CLOSED}, format="json")
         self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_open_to_in_progress_rejected(self):
@@ -171,9 +152,7 @@ class WorkflowInvalidTransitionsTest(APITestCase):
             IncidentStatus.RESOLVED,
         ]:
             self.client.patch(url, {"status": s}, format="json")
-        res = self.client.patch(
-            url, {"status": IncidentStatus.IN_PROGRESS}, format="json"
-        )
+        res = self.client.patch(url, {"status": IncidentStatus.IN_PROGRESS}, format="json")
         self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_acknowledged_to_resolved_rejected(self):
@@ -226,9 +205,7 @@ class WorkflowRBACTest(APITestCase):
         owner = User.objects.create_user(
             email=f"owner-{role_slug}@rbac.test", password="Password123!"
         )
-        org = OrganizationService.create_organization(
-            user=owner, name=f"Org {role_slug}"
-        )
+        org = OrganizationService.create_organization(user=owner, name=f"Org {role_slug}")
         user = User.objects.create_user(
             email=f"user-{role_slug}@rbac.test", password="Password123!"
         )
@@ -250,9 +227,7 @@ class WorkflowRBACTest(APITestCase):
         # Viewer tries to resolve
         self.client.force_authenticate(user=viewer)
         res = self.client.patch(url, {"status": IncidentStatus.RESOLVED}, format="json")
-        self.assertIn(
-            res.status_code, [status.HTTP_400_BAD_REQUEST, status.HTTP_403_FORBIDDEN]
-        )
+        self.assertIn(res.status_code, [status.HTTP_400_BAD_REQUEST, status.HTTP_403_FORBIDDEN])
 
     def test_viewer_cannot_close(self):
         org, owner, viewer, incident = self._make_org_with_role("viewer")
@@ -267,15 +242,11 @@ class WorkflowRBACTest(APITestCase):
 
         self.client.force_authenticate(user=viewer)
         res = self.client.patch(url, {"status": IncidentStatus.CLOSED}, format="json")
-        self.assertIn(
-            res.status_code, [status.HTTP_400_BAD_REQUEST, status.HTTP_403_FORBIDDEN]
-        )
+        self.assertIn(res.status_code, [status.HTTP_400_BAD_REQUEST, status.HTTP_403_FORBIDDEN])
 
     def test_agent_can_acknowledge(self):
         org, _, agent, incident = self._make_org_with_role("agent")
         self.client.force_authenticate(user=agent)
         url = f"/api/v1/organizations/{org.id}/incidents/{incident.id}/"
-        res = self.client.patch(
-            url, {"status": IncidentStatus.ACKNOWLEDGED}, format="json"
-        )
+        res = self.client.patch(url, {"status": IncidentStatus.ACKNOWLEDGED}, format="json")
         self.assertEqual(res.status_code, status.HTTP_200_OK)

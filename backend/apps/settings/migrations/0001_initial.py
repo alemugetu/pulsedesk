@@ -22,9 +22,7 @@ def backfill_settings_for_existing_organizations(apps, schema_editor):
     Organization = apps.get_model("organizations", "Organization")
     OrganizationSettings = apps.get_model("settings", "OrganizationSettings")
 
-    existing_org_ids = set(
-        OrganizationSettings.objects.values_list("organization_id", flat=True)
-    )
+    existing_org_ids = set(OrganizationSettings.objects.values_list("organization_id", flat=True))
     missing = Organization.objects.exclude(id__in=existing_org_ids)
 
     to_create = [
@@ -164,9 +162,7 @@ class Migration(migrations.Migration):
                 "verbose_name_plural": "Organization Settings",
                 "db_table": "organization_settings",
                 "indexes": [
-                    models.Index(
-                        fields=["organization"], name="organizatio_organiz_423e61_idx"
-                    )
+                    models.Index(fields=["organization"], name="organizatio_organiz_423e61_idx")
                 ],
             },
         ),

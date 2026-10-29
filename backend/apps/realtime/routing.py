@@ -5,6 +5,7 @@ Defines the WebSocket URL patterns for the operations dashboard.
 """
 
 from django.urls import re_path
+
 from realtime.consumers import OperationsConsumer
 
 websocket_urlpatterns = [

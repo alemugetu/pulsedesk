@@ -47,9 +47,7 @@ def search_users(query: str):
         QuerySet of matching users
     """
     return User.objects.filter(
-        Q(email__icontains=query)
-        | Q(first_name__icontains=query)
-        | Q(last_name__icontains=query)
+        Q(email__icontains=query) | Q(first_name__icontains=query) | Q(last_name__icontains=query)
     )
 
 

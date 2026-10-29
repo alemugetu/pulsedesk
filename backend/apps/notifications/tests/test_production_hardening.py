@@ -9,13 +9,12 @@ Rigorously verifies:
 5. Tenant vs Platform Broadcast Scope Guarantees
 """
 
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from rest_framework import status
 from rest_framework.test import APIClient
-from rest_framework_simplejwt.tokens import RefreshToken
 
 from notifications.delivery import DeliveryDispatcher
 from notifications.models import (
@@ -63,7 +62,9 @@ class ProductionHardeningTests(TestCase):
         )
 
         # Memberships
-        Membership.objects.create(organization=self.org_alpha, user=self.user_alpha, status="ACTIVE")
+        Membership.objects.create(
+            organization=self.org_alpha, user=self.user_alpha, status="ACTIVE"
+        )
         Membership.objects.create(organization=self.org_beta, user=self.user_beta, status="ACTIVE")
 
         # Alpha Notifications
@@ -202,7 +203,9 @@ class ProductionHardeningTests(TestCase):
                 res = self.client.get(url)
             else:
                 res = self.client.post(url, {}, format="json")
-            self.assertEqual(res.status_code, status.HTTP_401_UNAUTHORIZED, f"Failed for {method} {url}")
+            self.assertEqual(
+                res.status_code, status.HTTP_401_UNAUTHORIZED, f"Failed for {method} {url}"
+            )
 
     def test_regular_user_cannot_access_platform_admin_endpoints(self):
         """Tenant users cannot access platform delivery controls."""
@@ -220,7 +223,9 @@ class ProductionHardeningTests(TestCase):
                 res = self.client.get(url)
             else:
                 res = self.client.post(url, {}, format="json")
-            self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN, f"Failed for {method} {url}")
+            self.assertEqual(
+                res.status_code, status.HTTP_403_FORBIDDEN, f"Failed for {method} {url}"
+            )
 
     # =========================================================================
     # 3. Delivery Idempotency & Duplicate Prevention
@@ -300,8 +305,12 @@ class ProductionHardeningTests(TestCase):
             self.assertFalse(results["EMAIL"])
             self.assertTrue(results["IN_APP"])
 
-        email_del = NotificationDelivery.objects.get(notification=self.notif_alpha_1, channel="EMAIL")
-        in_app_del = NotificationDelivery.objects.get(notification=self.notif_alpha_1, channel="IN_APP")
+        email_del = NotificationDelivery.objects.get(
+            notification=self.notif_alpha_1, channel="EMAIL"
+        )
+        in_app_del = NotificationDelivery.objects.get(
+            notification=self.notif_alpha_1, channel="IN_APP"
+        )
 
         self.assertEqual(email_del.status, DeliveryStatus.FAILED)
         self.assertEqual(in_app_del.status, DeliveryStatus.SENT)
@@ -371,5 +380,6 @@ class ProductionHardeningTests(TestCase):
 
 class unittest_any:
     """Helper to match any argument in mock assertion."""
+
     def __eq__(self, other):
         return True

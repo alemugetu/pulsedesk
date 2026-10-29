@@ -1,20 +1,17 @@
 from django.contrib.auth import get_user_model
-from incidents.services import CategoryService
-from organizations.services import OrganizationService
 from rest_framework import status
 from rest_framework.test import APITestCase
+
+from incidents.services import CategoryService
+from organizations.services import OrganizationService
 
 User = get_user_model()
 
 
 class IncidentCategoryAPITest(APITestCase):
     def setUp(self):
-        self.owner = User.objects.create_user(
-            email="owner@example.com", password="Password123!"
-        )
-        self.org = OrganizationService.create_organization(
-            user=self.owner, name="Acme Corp"
-        )
+        self.owner = User.objects.create_user(email="owner@example.com", password="Password123!")
+        self.org = OrganizationService.create_organization(user=self.owner, name="Acme Corp")
         self.client.force_authenticate(user=self.owner)
 
     def test_list_and_create_categories(self):
@@ -39,9 +36,7 @@ class IncidentCategoryAPITest(APITestCase):
         self.assertEqual(len(response.data), 1)
 
     def test_patch_category(self):
-        category = CategoryService.create_category(
-            organization=self.org, name="Network"
-        )
+        category = CategoryService.create_category(organization=self.org, name="Network")
         url = f"/api/v1/organizations/{self.org.id}/incident-categories/{category.id}/"
 
         response = self.client.patch(

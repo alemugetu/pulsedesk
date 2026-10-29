@@ -16,6 +16,11 @@ import logging
 import os
 from typing import Any
 
+from django.core.exceptions import ValidationError
+from django.core.files.uploadedfile import UploadedFile
+from django.db import transaction
+from django.utils import timezone
+
 from audit_logs.models import AuditAction
 from audit_logs.services import AuditLogService
 from billing.models import (
@@ -24,10 +29,6 @@ from billing.models import (
     PaymentTransactionStatus,
 )
 from billing.services import BillingService, PaymentMethodConfigService
-from django.core.exceptions import ValidationError
-from django.core.files.uploadedfile import UploadedFile
-from django.db import transaction
-from django.utils import timezone
 from organizations.models import Organization
 from subscriptions.models import BillingCycle, Plan
 
@@ -158,13 +159,15 @@ class ManualPaymentService:
             tx.receipt_content_type = getattr(receipt_file, "content_type", "")
             tx.receipt_size = getattr(receipt_file, "size", 0)
             tx.receipt_uploaded_at = now
-            update_fields.extend([
-                "receipt_file",
-                "receipt_original_name",
-                "receipt_content_type",
-                "receipt_size",
-                "receipt_uploaded_at",
-            ])
+            update_fields.extend(
+                [
+                    "receipt_file",
+                    "receipt_original_name",
+                    "receipt_content_type",
+                    "receipt_size",
+                    "receipt_uploaded_at",
+                ]
+            )
 
             AuditLogService.log(
                 organization=organization,

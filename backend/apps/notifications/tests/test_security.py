@@ -9,8 +9,10 @@ Tests:
 - Multi-tenant delivery isolation
 """
 
-from accounts.models import User
 from django.test import TestCase
+from rest_framework.test import APIClient
+
+from accounts.models import User
 from notifications.models import (
     Notification,
     NotificationPreference,
@@ -18,7 +20,6 @@ from notifications.models import (
     NotificationType,
 )
 from organizations.models import Membership, Organization
-from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
 
@@ -160,9 +161,7 @@ class MultiTenantSecurityTest(TestCase):
         client.credentials(HTTP_AUTHORIZATION=f"Bearer {refresh.access_token}")
 
         # User A should not be able to access Org B preference detail
-        response = client.get(
-            f"/api/v1/notifications/preferences/{self.preference_b.id}/"
-        )
+        response = client.get(f"/api/v1/notifications/preferences/{self.preference_b.id}/")
         self.assertEqual(response.status_code, 404)
 
     def test_cross_tenant_preference_update_prevention(self):

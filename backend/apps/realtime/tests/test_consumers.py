@@ -3,6 +3,7 @@ Tests for WebSocket consumers.
 """
 
 from django.test import TestCase
+
 from realtime.routing import websocket_urlpatterns
 
 

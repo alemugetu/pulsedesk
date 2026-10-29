@@ -13,9 +13,10 @@ Design decisions:
 
 from typing import ClassVar
 
+from rest_framework import serializers
+
 from attachments.models import Attachment
 from drf_spectacular.utils import extend_schema_field
-from rest_framework import serializers
 
 
 class AttachmentSerializer(serializers.ModelSerializer):

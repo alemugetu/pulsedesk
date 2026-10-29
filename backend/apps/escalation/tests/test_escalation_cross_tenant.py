@@ -10,13 +10,14 @@ Validates:
 """
 
 from django.contrib.auth import get_user_model
+from rest_framework import status
+from rest_framework.test import APITestCase
+
 from escalation.models import EscalationTargetType
 from escalation.services import EscalationPolicyService, EscalationValidationError
 from incidents.models import IncidentPriority
 from incidents.services import IncidentService
 from organizations.services import OrganizationService
-from rest_framework import status
-from rest_framework.test import APITestCase
 
 User = get_user_model()
 
@@ -27,18 +28,14 @@ class EscalationCrossTenantTest(APITestCase):
         self.user_a = User.objects.create_user(
             email="usera@cross-esc.test", password="Password123!"
         )
-        self.org_a = OrganizationService.create_organization(
-            user=self.user_a, name="Esc Org A"
-        )
+        self.org_a = OrganizationService.create_organization(user=self.user_a, name="Esc Org A")
         self.membership_a = self.user_a.memberships.get(organization=self.org_a)
 
         # Org B
         self.user_b = User.objects.create_user(
             email="userb@cross-esc.test", password="Password123!"
         )
-        self.org_b = OrganizationService.create_organization(
-            user=self.user_b, name="Esc Org B"
-        )
+        self.org_b = OrganizationService.create_organization(user=self.user_b, name="Esc Org B")
         self.membership_b = self.user_b.memberships.get(organization=self.org_b)
 
         # Policy A
@@ -79,16 +76,12 @@ class EscalationCrossTenantTest(APITestCase):
 
     def test_user_a_cannot_list_org_b_policies(self):
         self.client.force_authenticate(user=self.user_a)
-        res = self.client.get(
-            f"/api/v1/organizations/{self.org_b.id}/escalation-policies/"
-        )
+        res = self.client.get(f"/api/v1/organizations/{self.org_b.id}/escalation-policies/")
         self.assertEqual(res.status_code, status.HTTP_404_NOT_FOUND)
 
     def test_user_b_cannot_list_org_a_policies(self):
         self.client.force_authenticate(user=self.user_b)
-        res = self.client.get(
-            f"/api/v1/organizations/{self.org_a.id}/escalation-policies/"
-        )
+        res = self.client.get(f"/api/v1/organizations/{self.org_a.id}/escalation-policies/")
         self.assertEqual(res.status_code, status.HTTP_404_NOT_FOUND)
 
     # ---------------------------------------------------------------
@@ -206,8 +199,7 @@ class EscalationCrossTenantTest(APITestCase):
         )
         self.client.force_authenticate(user=self.user_b)
         res = self.client.get(
-            f"/api/v1/organizations/{self.org_a.id}"
-            f"/incidents/{incident_a.id}/escalations/"
+            f"/api/v1/organizations/{self.org_a.id}" f"/incidents/{incident_a.id}/escalations/"
         )
         self.assertEqual(res.status_code, status.HTTP_404_NOT_FOUND)
 

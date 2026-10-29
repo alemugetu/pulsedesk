@@ -76,9 +76,7 @@ class Migration(migrations.Migration):
                         name="comments_inciden_d59373_idx",
                     ),
                     models.Index(fields=["author"], name="comments_author__25752a_idx"),
-                    models.Index(
-                        fields=["is_internal"], name="comments_is_inte_ba17c4_idx"
-                    ),
+                    models.Index(fields=["is_internal"], name="comments_is_inte_ba17c4_idx"),
                 ],
             },
         ),

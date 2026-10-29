@@ -7,6 +7,7 @@ Tests for database aggregation selectors.
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.utils import timezone as django_timezone
+
 from incidents.models import (
     Incident,
     IncidentCategory,

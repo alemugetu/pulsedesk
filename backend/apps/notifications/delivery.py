@@ -38,9 +38,7 @@ class DeliveryAdapter(ABC):
     """
 
     @abstractmethod
-    def deliver(
-        self, notification: Notification, delivery: NotificationDelivery
-    ) -> bool:
+    def deliver(self, notification: Notification, delivery: NotificationDelivery) -> bool:
         """
         Deliver a notification through this channel.
 
@@ -67,9 +65,7 @@ class EmailDeliveryAdapter(DeliveryAdapter):
     def get_channel(self) -> str:
         return "EMAIL"
 
-    def deliver(
-        self, notification: Notification, delivery: NotificationDelivery
-    ) -> bool:
+    def deliver(self, notification: Notification, delivery: NotificationDelivery) -> bool:
         """
         Deliver notification via email.
 
@@ -159,12 +155,8 @@ class EmailDeliveryAdapter(DeliveryAdapter):
 
     def _build_email_context(self, notification: Notification) -> dict:
         """Build context dictionary for email templates."""
-        frontend_url = getattr(settings, "FRONTEND_URL", "http://localhost:5173").rstrip(
-            "/"
-        )
-        backend_url = getattr(settings, "BACKEND_URL", "http://127.0.0.1:8000").rstrip(
-            "/"
-        )
+        frontend_url = getattr(settings, "FRONTEND_URL", "http://localhost:5173").rstrip("/")
+        backend_url = getattr(settings, "BACKEND_URL", "http://127.0.0.1:8000").rstrip("/")
 
         metadata = notification.metadata or {}
         action_url = metadata.get("action_url")
@@ -175,7 +167,11 @@ class EmailDeliveryAdapter(DeliveryAdapter):
             "notification": notification,
             "recipient": notification.recipient,
             "organization": notification.organization,
-            "organization_name": notification.organization.name if notification.organization else "PulseDesk Platform",
+            "organization_name": (
+                notification.organization.name
+                if notification.organization
+                else "PulseDesk Platform"
+            ),
             "backend_url": backend_url,
             "frontend_url": frontend_url,
             "severity": notification.severity,
@@ -189,9 +185,7 @@ class EmailDeliveryAdapter(DeliveryAdapter):
 
         # Add incident URL if incident is referenced
         if notification.incident_id:
-            context["incident_url"] = (
-                f"{frontend_url}/incidents/{notification.incident_id}"
-            )
+            context["incident_url"] = f"{frontend_url}/incidents/{notification.incident_id}"
 
         return context
 
@@ -207,9 +201,7 @@ class InAppDeliveryAdapter(DeliveryAdapter):
     def get_channel(self) -> str:
         return "IN_APP"
 
-    def deliver(
-        self, notification: Notification, delivery: NotificationDelivery
-    ) -> bool:
+    def deliver(self, notification: Notification, delivery: NotificationDelivery) -> bool:
         """
         Deliver notification via in-app storage.
 
@@ -257,9 +249,7 @@ class DeliveryDispatcher:
         """Register a new delivery adapter for a channel."""
         self._adapters[channel] = adapter
 
-    def deliver(
-        self, notification: Notification, channels: list[str]
-    ) -> dict[str, bool]:
+    def deliver(self, notification: Notification, channels: list[str]) -> dict[str, bool]:
         """
         Deliver a notification through multiple channels.
 

@@ -10,6 +10,12 @@ URL hierarchy (all under /api/v1/organizations/<organization_id>/):
 
 from typing import ClassVar
 
+from rest_framework import status
+from rest_framework.exceptions import NotFound, PermissionDenied
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
 from drf_spectacular.utils import (
     OpenApiParameter,
     OpenApiResponse,
@@ -17,11 +23,6 @@ from drf_spectacular.utils import (
 )
 from organizations.permissions import IsOrganizationMember
 from organizations.selectors import user_has_permission
-from rest_framework import status
-from rest_framework.exceptions import NotFound, PermissionDenied
-from rest_framework.permissions import IsAuthenticated
-from rest_framework.response import Response
-from rest_framework.views import APIView
 from sla.models import SLATarget
 from sla.selectors import get_sla_policies, get_sla_policy
 from sla.serializers import (
@@ -102,8 +103,7 @@ class SLAPolicyListCreateView(APIView):
     @extend_schema(
         summary="Create SLA policy",
         description=(
-            "Create a new SLA policy for the organization. "
-            "Requires sla.manage permission."
+            "Create a new SLA policy for the organization. " "Requires sla.manage permission."
         ),
         parameters=[_ORG_ID_PARAM],
         request=SLAPolicyCreateSerializer,
@@ -230,9 +230,7 @@ class SLATargetListCreateView(APIView):
             raise PermissionDenied("You do not have permission to view SLA policies.")
         policy = self._get_policy_or_404(request, policy_id)
         targets = policy.targets.all().order_by("priority")
-        return Response(
-            SLATargetSerializer(targets, many=True).data, status=status.HTTP_200_OK
-        )
+        return Response(SLATargetSerializer(targets, many=True).data, status=status.HTTP_200_OK)
 
     @extend_schema(
         summary="Create SLA target",
@@ -264,9 +262,7 @@ class SLATargetListCreateView(APIView):
             response_time_minutes=data["response_time_minutes"],
             resolution_time_minutes=data["resolution_time_minutes"],
         )
-        return Response(
-            SLATargetSerializer(target).data, status=status.HTTP_201_CREATED
-        )
+        return Response(SLATargetSerializer(target).data, status=status.HTTP_201_CREATED)
 
 
 @extend_schema(tags=["SLA Targets"])

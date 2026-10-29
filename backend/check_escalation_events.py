@@ -1,17 +1,18 @@
 #!/usr/bin/env python
 import os
+
 import django
 
-os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings.development')
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings.development")
 django.setup()
 
-from escalation.models import IncidentEscalation, EscalationEvent
+from escalation.models import EscalationEvent, IncidentEscalation
 from incidents.models import Incident
 
-incident = Incident.objects.filter(incident_number='INC-000002').first()
+incident = Incident.objects.filter(incident_number="INC-000002").first()
 if incident:
     print(f"Incident: {incident.incident_number}")
-    
+
     escalations = IncidentEscalation.objects.filter(incident=incident)
     print(f"\nIncident Escalations: {escalations.count()}")
     for esc in escalations:
@@ -20,7 +21,7 @@ if incident:
         print(f"  Status: {esc.status}")
         print(f"  Current Level: {esc.current_level}")
         print(f"  Started At: {esc.started_at}")
-        
+
         events = EscalationEvent.objects.filter(incident_escalation=esc)
         print(f"\n  Escalation Events: {events.count()}")
         for event in events:

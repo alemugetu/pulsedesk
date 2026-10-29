@@ -333,9 +333,7 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name="escalationlevel",
-            index=models.Index(
-                fields=["policy", "level"], name="escalation__policy__35f64d_idx"
-            ),
+            index=models.Index(fields=["policy", "level"], name="escalation__policy__35f64d_idx"),
         ),
         migrations.AddConstraint(
             model_name="escalationlevel",
@@ -358,15 +356,11 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name="incidentescalation",
-            index=models.Index(
-                fields=["incident"], name="incident_es_inciden_a51d51_idx"
-            ),
+            index=models.Index(fields=["incident"], name="incident_es_inciden_a51d51_idx"),
         ),
         migrations.AddIndex(
             model_name="incidentescalation",
-            index=models.Index(
-                fields=["policy"], name="incident_es_policy__bc5282_idx"
-            ),
+            index=models.Index(fields=["policy"], name="incident_es_policy__bc5282_idx"),
         ),
         migrations.AddIndex(
             model_name="incidentescalation",
@@ -400,9 +394,7 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name="escalationevent",
-            index=models.Index(
-                fields=["triggered_at"], name="escalation__trigger_25c081_idx"
-            ),
+            index=models.Index(fields=["triggered_at"], name="escalation__trigger_25c081_idx"),
         ),
         migrations.AddConstraint(
             model_name="escalationevent",

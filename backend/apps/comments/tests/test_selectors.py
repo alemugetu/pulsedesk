@@ -1,7 +1,8 @@
-from comments.selectors import get_comment, get_comments
-from comments.services import CommentService
 from django.contrib.auth import get_user_model
 from django.test import TestCase
+
+from comments.selectors import get_comment, get_comments
+from comments.services import CommentService
 from incidents.services import IncidentService
 from organizations.services import OrganizationService
 
@@ -10,12 +11,8 @@ User = get_user_model()
 
 class CommentSelectorTest(TestCase):
     def setUp(self):
-        self.user = User.objects.create_user(
-            email="owner@example.com", password="Password123!"
-        )
-        self.org = OrganizationService.create_organization(
-            user=self.user, name="Acme Corp"
-        )
+        self.user = User.objects.create_user(email="owner@example.com", password="Password123!")
+        self.org = OrganizationService.create_organization(user=self.user, name="Acme Corp")
         self.incident = IncidentService.create_incident(
             organization=self.org,
             reporter_user=self.user,
@@ -80,12 +77,8 @@ class CommentSelectorTest(TestCase):
         )
 
         # Create another organization and incident
-        other_user = User.objects.create_user(
-            email="other@example.com", password="Password123!"
-        )
-        other_org = OrganizationService.create_organization(
-            user=other_user, name="Other Corp"
-        )
+        other_user = User.objects.create_user(email="other@example.com", password="Password123!")
+        other_org = OrganizationService.create_organization(user=other_user, name="Other Corp")
         other_incident = IncidentService.create_incident(
             organization=other_org,
             reporter_user=other_user,

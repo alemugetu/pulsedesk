@@ -5,8 +5,9 @@ These serializers convert domain information into safe WebSocket payloads
 without exposing sensitive internal data or entire model instances.
 """
 
-from incidents.models import Incident
 from rest_framework import serializers
+
+from incidents.models import Incident
 
 
 class BaseEventSerializer(serializers.Serializer):
@@ -156,9 +157,7 @@ class CommentEventSerializer(BaseEventSerializer):
             "author_email": comment.author.email,
             "body": comment.body,
             "is_internal": comment.is_internal,
-            "mentioned_user_ids": [
-                str(user.id) for user in comment.mentioned_users.all()
-            ],
+            "mentioned_user_ids": [str(user.id) for user in comment.mentioned_users.all()],
             "created_at": comment.created_at.isoformat(),
             "updated_at": comment.updated_at.isoformat(),
         }

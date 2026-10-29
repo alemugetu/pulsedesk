@@ -33,10 +33,7 @@ class TestWebSocketErrors(TestCase):
 class TestExtractBearerToken(TestCase):
     """Test JWT extraction from WebSocket connection scope."""
 
-    SAMOA_JWT = (
-        "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ0ZXN0In0."
-        "dGVzdC1zaWduYXR1cmU"
-    )
+    SAMOA_JWT = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ0ZXN0In0." "dGVzdC1zaWduYXR1cmU"
 
     def _scope(self, headers=None, subprotocols=None, query_string=b""):
         return {
@@ -58,7 +55,7 @@ class TestExtractBearerToken(TestCase):
     def test_header_authorization_wins(self):
         """The Authorization header is always preferred."""
         scope = self._scope(
-            headers=[("AUTHORIZATION".encode(), f"Bearer {self.SAMOA_JWT}".encode())],
+            headers=[(b"AUTHORIZATION", f"Bearer {self.SAMOA_JWT}".encode())],
             subprotocols=[f"{SUBPROTOCOL_AUTH_PREFIX}other-token"],
             query_string=b"token=query-token",
         )
@@ -66,9 +63,7 @@ class TestExtractBearerToken(TestCase):
 
     def test_header_without_bearer_prefix_ignored(self):
         """An Authorization header without 'Bearer' yields no token."""
-        scope = self._scope(
-            headers=[("AUTHORIZATION".encode(), self.SAMOA_JWT.encode())]
-        )
+        scope = self._scope(headers=[(b"AUTHORIZATION", self.SAMOA_JWT.encode())])
         self.assertIsNone(extract_bearer_token(scope))
 
     def test_subprotocol_enabled(self):
@@ -85,9 +80,7 @@ class TestExtractBearerToken(TestCase):
 
     def test_unrelated_subprotocols_ignored(self):
         """Only the PulseDesk subprotocol carries the token."""
-        scope = self._scope(
-            subprotocols=["graphql-ws", "superchat"]
-        )
+        scope = self._scope(subprotocols=["graphql-ws", "superchat"])
         with override_settings(REALTIME_ALLOW_SUBPROTOCOL_AUTH=True):
             self.assertIsNone(extract_bearer_token(scope))
 
@@ -134,15 +127,14 @@ class TestWebSocketAuthorizationLogic(TestCase):
         from organizations.services import OrganizationService
 
         # This should not raise an error
-        membership = OrganizationService.validate_organization_access(
-            self.user, self.organization
-        )
+        membership = OrganizationService.validate_organization_access(self.user, self.organization)
         self.assertEqual(membership.id, self.membership.id)
 
     def test_non_member_denied_access(self):
         """Test that non-members are denied access."""
-        from organizations.services import OrganizationService
         from rest_framework.exceptions import ValidationError
+
+        from organizations.services import OrganizationService
 
         with self.assertRaises(ValidationError) as context:
             OrganizationService.validate_organization_access(self.user, self.other_org)
@@ -150,15 +142,14 @@ class TestWebSocketAuthorizationLogic(TestCase):
 
     def test_suspended_member_denied_access(self):
         """Test that suspended members are denied access."""
-        from organizations.services import OrganizationService
         from rest_framework.exceptions import ValidationError
+
+        from organizations.services import OrganizationService
 
         # Suspend the membership
         self.membership.status = "SUSPENDED"
         self.membership.save()
 
         with self.assertRaises(ValidationError) as context:
-            OrganizationService.validate_organization_access(
-                self.user, self.organization
-            )
+            OrganizationService.validate_organization_access(self.user, self.organization)
         self.assertEqual(context.exception.code, "membership_suspended")

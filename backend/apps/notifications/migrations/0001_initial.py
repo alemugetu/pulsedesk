@@ -251,15 +251,11 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name="notification",
-            index=models.Index(
-                fields=["organization"], name="notificatio_organiz_cfd0ba_idx"
-            ),
+            index=models.Index(fields=["organization"], name="notificatio_organiz_cfd0ba_idx"),
         ),
         migrations.AddIndex(
             model_name="notification",
-            index=models.Index(
-                fields=["recipient"], name="notificatio_recipie_1dd18d_idx"
-            ),
+            index=models.Index(fields=["recipient"], name="notificatio_recipie_1dd18d_idx"),
         ),
         migrations.AddIndex(
             model_name="notification",
@@ -283,21 +279,15 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name="notification",
-            index=models.Index(
-                fields=["notification_type"], name="notificatio_notific_19df93_idx"
-            ),
+            index=models.Index(fields=["notification_type"], name="notificatio_notific_19df93_idx"),
         ),
         migrations.AddIndex(
             model_name="notification",
-            index=models.Index(
-                fields=["severity"], name="notificatio_severit_1aebd6_idx"
-            ),
+            index=models.Index(fields=["severity"], name="notificatio_severit_1aebd6_idx"),
         ),
         migrations.AddIndex(
             model_name="notification",
-            index=models.Index(
-                fields=["created_at"], name="notificatio_created_e4c995_idx"
-            ),
+            index=models.Index(fields=["created_at"], name="notificatio_created_e4c995_idx"),
         ),
         migrations.AddIndex(
             model_name="notification",
@@ -308,21 +298,15 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name="notification",
-            index=models.Index(
-                fields=["organization", "created_at"], name="notif_org_created_idx"
-            ),
+            index=models.Index(fields=["organization", "created_at"], name="notif_org_created_idx"),
         ),
         migrations.AddIndex(
             model_name="notificationdelivery",
-            index=models.Index(
-                fields=["notification"], name="notificatio_notific_9901ae_idx"
-            ),
+            index=models.Index(fields=["notification"], name="notificatio_notific_9901ae_idx"),
         ),
         migrations.AddIndex(
             model_name="notificationdelivery",
-            index=models.Index(
-                fields=["channel"], name="notificatio_channel_b52ae2_idx"
-            ),
+            index=models.Index(fields=["channel"], name="notificatio_channel_b52ae2_idx"),
         ),
         migrations.AddIndex(
             model_name="notificationdelivery",

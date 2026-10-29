@@ -21,21 +21,7 @@ Design:
 import logging
 from typing import ClassVar
 
-from attachments.permissions import (
-    CanUploadAttachment,
-    CanViewIncidentAttachments,
-)
-from attachments.selectors import get_attachment, get_attachments
-from attachments.serializers import AttachmentSerializer, AttachmentUploadSerializer
-from attachments.services import AttachmentService, AttachmentValidationError
 from django.http import FileResponse
-from drf_spectacular.utils import (
-    OpenApiParameter,
-    OpenApiResponse,
-    extend_schema,
-)
-from incidents.selectors import get_incident
-from organizations.permissions import IsOrganizationMember
 from rest_framework import status
 from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.pagination import PageNumberPagination
@@ -43,6 +29,21 @@ from rest_framework.parsers import JSONParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
+
+from attachments.permissions import (
+    CanUploadAttachment,
+    CanViewIncidentAttachments,
+)
+from attachments.selectors import get_attachment, get_attachments
+from attachments.serializers import AttachmentSerializer, AttachmentUploadSerializer
+from attachments.services import AttachmentService, AttachmentValidationError
+from drf_spectacular.utils import (
+    OpenApiParameter,
+    OpenApiResponse,
+    extend_schema,
+)
+from incidents.selectors import get_incident
+from organizations.permissions import IsOrganizationMember
 
 logger = logging.getLogger(__name__)
 
@@ -154,14 +155,10 @@ class AttachmentListCreateView(APIView):
         paginator = self.pagination_class()
         page = paginator.paginate_queryset(attachments_qs, request, view=self)
         if page is not None:
-            serializer = AttachmentSerializer(
-                page, many=True, context={"request": request}
-            )
+            serializer = AttachmentSerializer(page, many=True, context={"request": request})
             return paginator.get_paginated_response(serializer.data)
 
-        serializer = AttachmentSerializer(
-            attachments_qs, many=True, context={"request": request}
-        )
+        serializer = AttachmentSerializer(attachments_qs, many=True, context={"request": request})
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     @extend_schema(

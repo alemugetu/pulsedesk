@@ -1,7 +1,8 @@
 """Platform-level URL patterns for Billing & Payment Administration."""
 
-from billing import views
 from django.urls import path
+
+from billing import views
 
 app_name = "platform_billing"
 

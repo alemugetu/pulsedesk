@@ -9,6 +9,7 @@ import logging
 from typing import Any
 
 from django.utils import timezone
+
 from organizations.models import MembershipStatus, Organization
 from subscriptions.exceptions import (
     EntitlementLimitExceeded,
@@ -31,11 +32,7 @@ class EntitlementService:
         organization: Organization,
     ) -> Subscription | None:
         """Retrieve the subscription associated with an organization, or None."""
-        return (
-            Subscription.objects.select_related("plan")
-            .filter(organization=organization)
-            .first()
-        )
+        return Subscription.objects.select_related("plan").filter(organization=organization).first()
 
     @classmethod
     def get_active_plan(cls, organization: Organization) -> Plan | None:
@@ -62,9 +59,7 @@ class EntitlementService:
 
         max_agents = plan.max_agents if plan else 0
         is_unlimited_seats = max_agents == 0
-        remaining_seats = (
-            None if is_unlimited_seats else max(0, max_agents - active_members_count)
-        )
+        remaining_seats = None if is_unlimited_seats else max(0, max_agents - active_members_count)
         is_seat_limit_reached = (
             False if is_unlimited_seats else (active_members_count >= max_agents)
         )
@@ -91,9 +86,7 @@ class EntitlementService:
         if plan and plan.feature_flags:
             default_features.update(plan.feature_flags)
 
-        is_sub_active = (
-            subscription.is_active_or_trialing if subscription else (plan is not None)
-        )
+        is_sub_active = subscription.is_active_or_trialing if subscription else (plan is not None)
 
         sub_info = None
         if subscription:
@@ -105,14 +98,10 @@ class EntitlementService:
                 "days_remaining_in_trial": subscription.days_remaining_in_trial,
                 "billing_cycle": subscription.billing_cycle,
                 "trial_start": (
-                    subscription.trial_start.isoformat()
-                    if subscription.trial_start
-                    else None
+                    subscription.trial_start.isoformat() if subscription.trial_start else None
                 ),
                 "trial_end": (
-                    subscription.trial_end.isoformat()
-                    if subscription.trial_end
-                    else None
+                    subscription.trial_end.isoformat() if subscription.trial_end else None
                 ),
                 "current_period_start": (
                     subscription.current_period_start.isoformat()
@@ -126,9 +115,7 @@ class EntitlementService:
                 ),
                 "cancel_at_period_end": subscription.cancel_at_period_end,
                 "canceled_at": (
-                    subscription.canceled_at.isoformat()
-                    if subscription.canceled_at
-                    else None
+                    subscription.canceled_at.isoformat() if subscription.canceled_at else None
                 ),
             }
 

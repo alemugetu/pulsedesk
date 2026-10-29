@@ -1,5 +1,6 @@
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError as DjangoValidationError
+
 from organizations.models import (
     Membership,
     MembershipStatus,

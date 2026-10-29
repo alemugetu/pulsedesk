@@ -19,6 +19,7 @@ confidence.
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
 from django.test import TestCase
+
 from organizations.services import OrganizationService
 from sla.models import SLAPolicy
 
@@ -26,9 +27,7 @@ User = get_user_model()
 
 
 def _make_org(label: str):
-    user = User.objects.create_user(
-        email=f"{label}@dbconstraint.test", password="Password123!"
-    )
+    user = User.objects.create_user(email=f"{label}@dbconstraint.test", password="Password123!")
     org = OrganizationService.create_organization(user=user, name=f"Org {label}")
     return org
 
@@ -87,9 +86,7 @@ class SLAPartialUniqueIndexTest(TestCase):
             is_active=True,
             is_default=False,
         )
-        self.assertEqual(
-            SLAPolicy.objects.filter(organization=self.org, is_active=True).count(), 2
-        )
+        self.assertEqual(SLAPolicy.objects.filter(organization=self.org, is_active=True).count(), 2)
 
     def test_two_inactive_default_policies_allowed(self):
         """
@@ -143,9 +140,7 @@ class SLAPartialUniqueIndexTest(TestCase):
             1,
         )
         self.assertEqual(
-            SLAPolicy.objects.filter(
-                organization=org_b, is_active=True, is_default=True
-            ).count(),
+            SLAPolicy.objects.filter(organization=org_b, is_active=True, is_default=True).count(),
             1,
         )
 

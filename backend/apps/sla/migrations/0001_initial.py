@@ -195,21 +195,15 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name="incidentsla",
-            index=models.Index(
-                fields=["incident"], name="incident_sl_inciden_0ea521_idx"
-            ),
+            index=models.Index(fields=["incident"], name="incident_sl_inciden_0ea521_idx"),
         ),
         migrations.AddIndex(
             model_name="incidentsla",
-            index=models.Index(
-                fields=["policy"], name="incident_sl_policy__f44f07_idx"
-            ),
+            index=models.Index(fields=["policy"], name="incident_sl_policy__f44f07_idx"),
         ),
         migrations.AddIndex(
             model_name="incidentsla",
-            index=models.Index(
-                fields=["response_deadline"], name="incident_sl_respons_29ca2a_idx"
-            ),
+            index=models.Index(fields=["response_deadline"], name="incident_sl_respons_29ca2a_idx"),
         ),
         migrations.AddIndex(
             model_name="incidentsla",

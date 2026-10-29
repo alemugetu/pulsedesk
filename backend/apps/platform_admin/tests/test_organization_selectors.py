@@ -2,6 +2,8 @@
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
+from rest_framework.exceptions import NotFound
+
 from organizations.models import OrganizationStatus
 from organizations.services import OrganizationService
 from platform_admin.selectors import (
@@ -10,7 +12,6 @@ from platform_admin.selectors import (
     get_platform_organization_owner,
     list_platform_organizations,
 )
-from rest_framework.exceptions import NotFound
 
 User = get_user_model()
 
@@ -33,9 +34,7 @@ class PlatformOrganizationSelectorsTest(TestCase):
         )
 
         self.org1 = OrganizationService.create_organization(self.owner1, "Alpha Tech")
-        self.org2 = OrganizationService.create_organization(
-            self.owner2, "Beta Solutions"
-        )
+        self.org2 = OrganizationService.create_organization(self.owner2, "Beta Solutions")
         self.org3 = OrganizationService.create_organization(self.owner1, "Gamma Corp")
         self.org3.status = OrganizationStatus.SUSPENDED
         self.org3.save()

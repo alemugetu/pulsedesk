@@ -1,20 +1,17 @@
 from django.contrib.auth import get_user_model
-from incidents.services import CategoryService, IncidentService
-from organizations.services import OrganizationService
 from rest_framework import status
 from rest_framework.test import APITestCase
+
+from incidents.services import CategoryService, IncidentService
+from organizations.services import OrganizationService
 
 User = get_user_model()
 
 
 class IncidentRetrievalTest(APITestCase):
     def setUp(self):
-        self.owner = User.objects.create_user(
-            email="owner@example.com", password="Password123!"
-        )
-        self.org = OrganizationService.create_organization(
-            user=self.owner, name="Acme Corp"
-        )
+        self.owner = User.objects.create_user(email="owner@example.com", password="Password123!")
+        self.org = OrganizationService.create_organization(user=self.owner, name="Acme Corp")
         self.cat1 = CategoryService.create_category(self.org, "Infra")
         self.cat2 = CategoryService.create_category(self.org, "Apps")
 

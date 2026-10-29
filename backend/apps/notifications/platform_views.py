@@ -9,19 +9,17 @@ Provides platform-level controls for:
 """
 
 import logging
-from typing import Any
 
-from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.db.models import Count, Q
+from django.db.models import Q
 from django.template.loader import render_to_string
 from django.utils import timezone
-from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import generics, permissions, status
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from drf_spectacular.utils import OpenApiParameter, extend_schema
 from platform_admin.permissions import IsPlatformStaff
 
 from .delivery import DeliveryDispatcher, EmailDeliveryAdapter
@@ -43,7 +41,7 @@ from .serializers import (
     PlatformBroadcastSerializer,
 )
 from .services import NotificationService
-from .tasks import deliver_notification_task, retry_failed_deliveries, retry_single_delivery_task
+from .tasks import retry_failed_deliveries, retry_single_delivery_task
 
 User = get_user_model()
 
@@ -67,22 +65,44 @@ class PlatformNotificationDeliveryListView(generics.ListAPIView):
         summary="List notification deliveries",
         description="Filter delivery records by channel, status, organization, type, or recipient.",
         parameters=[
-            OpenApiParameter(name="status", description="Filter by status (PENDING, SENT, FAILED)", required=False, type=str),
-            OpenApiParameter(name="channel", description="Filter by channel (EMAIL, IN_APP)", required=False, type=str),
-            OpenApiParameter(name="organization_id", description="Filter by organization UUID", required=False, type=str),
-            OpenApiParameter(name="notification_type", description="Filter by notification type", required=False, type=str),
-            OpenApiParameter(name="search", description="Search recipient email or notification title", required=False, type=str),
+            OpenApiParameter(
+                name="status",
+                description="Filter by status (PENDING, SENT, FAILED)",
+                required=False,
+                type=str,
+            ),
+            OpenApiParameter(
+                name="channel",
+                description="Filter by channel (EMAIL, IN_APP)",
+                required=False,
+                type=str,
+            ),
+            OpenApiParameter(
+                name="organization_id",
+                description="Filter by organization UUID",
+                required=False,
+                type=str,
+            ),
+            OpenApiParameter(
+                name="notification_type",
+                description="Filter by notification type",
+                required=False,
+                type=str,
+            ),
+            OpenApiParameter(
+                name="search",
+                description="Search recipient email or notification title",
+                required=False,
+                type=str,
+            ),
         ],
     )
     def get_queryset(self):
-        queryset = (
-            NotificationDelivery.objects.select_related(
-                "notification",
-                "notification__recipient",
-                "notification__organization",
-            )
-            .order_by("-created_at")
-        )
+        queryset = NotificationDelivery.objects.select_related(
+            "notification",
+            "notification__recipient",
+            "notification__organization",
+        ).order_by("-created_at")
 
         status_param = self.request.query_params.get("status")
         if status_param:
@@ -135,12 +155,20 @@ class PlatformNotificationDeliveryMetricsView(APIView):
         success_rate = round((sent / total * 100.0), 2) if total > 0 else 100.0
 
         email_total = NotificationDelivery.objects.filter(channel=DeliveryChannel.EMAIL).count()
-        email_sent = NotificationDelivery.objects.filter(channel=DeliveryChannel.EMAIL, status=DeliveryStatus.SENT).count()
-        email_failed = NotificationDelivery.objects.filter(channel=DeliveryChannel.EMAIL, status=DeliveryStatus.FAILED).count()
+        email_sent = NotificationDelivery.objects.filter(
+            channel=DeliveryChannel.EMAIL, status=DeliveryStatus.SENT
+        ).count()
+        email_failed = NotificationDelivery.objects.filter(
+            channel=DeliveryChannel.EMAIL, status=DeliveryStatus.FAILED
+        ).count()
 
         in_app_total = NotificationDelivery.objects.filter(channel=DeliveryChannel.IN_APP).count()
-        in_app_sent = NotificationDelivery.objects.filter(channel=DeliveryChannel.IN_APP, status=DeliveryStatus.SENT).count()
-        in_app_failed = NotificationDelivery.objects.filter(channel=DeliveryChannel.IN_APP, status=DeliveryStatus.FAILED).count()
+        in_app_sent = NotificationDelivery.objects.filter(
+            channel=DeliveryChannel.IN_APP, status=DeliveryStatus.SENT
+        ).count()
+        in_app_failed = NotificationDelivery.objects.filter(
+            channel=DeliveryChannel.IN_APP, status=DeliveryStatus.FAILED
+        ).count()
 
         data = {
             "total_deliveries": total,
@@ -171,15 +199,27 @@ class PlatformNotificationDeliveryRetryView(APIView):
     @extend_schema(
         summary="Retry failed deliveries",
         description="Manually retry a specific delivery or all eligible failed deliveries.",
-        request={"application/json": {"type": "object", "properties": {"delivery_id": {"type": "string"}}}},
-        responses={200: {"type": "object", "properties": {"message": {"type": "string"}, "retried_count": {"type": "integer"}}}},
+        request={
+            "application/json": {
+                "type": "object",
+                "properties": {"delivery_id": {"type": "string"}},
+            }
+        },
+        responses={
+            200: {
+                "type": "object",
+                "properties": {"message": {"type": "string"}, "retried_count": {"type": "integer"}},
+            }
+        },
     )
     def post(self, request):
         delivery_id = request.data.get("delivery_id")
 
         if delivery_id:
             try:
-                delivery = NotificationDelivery.objects.select_related("notification").get(id=delivery_id)
+                delivery = NotificationDelivery.objects.select_related("notification").get(
+                    id=delivery_id
+                )
             except NotificationDelivery.DoesNotExist:
                 return Response(
                     {"detail": f"Delivery {delivery_id} not found."},
@@ -225,7 +265,10 @@ TEMPLATES_CATALOG = [
         "subject_template": "Invitation to join {organization_name} on PulseDesk",
         "template_prefix": "user_invitation",
         "supported_channels": ["EMAIL", "IN_APP"],
-        "sample_context": {"organization_name": "Alpha Corp", "action_url": "http://localhost:5173/accept-invite"},
+        "sample_context": {
+            "organization_name": "Alpha Corp",
+            "action_url": "http://localhost:5173/accept-invite",
+        },
     },
     {
         "notification_type": "PASSWORD_RESET",
@@ -245,7 +288,10 @@ TEMPLATES_CATALOG = [
         "subject_template": "[Security Alert] {title} - PulseDesk",
         "template_prefix": "security_alert",
         "supported_channels": ["EMAIL", "IN_APP"],
-        "sample_context": {"title": "Unrecognized Login Detected", "message": "Login from new device detected."},
+        "sample_context": {
+            "title": "Unrecognized Login Detected",
+            "message": "Login from new device detected.",
+        },
     },
     {
         "notification_type": "SUBSCRIPTION_ACTIVATED",
@@ -255,7 +301,10 @@ TEMPLATES_CATALOG = [
         "subject_template": "{title} - PulseDesk",
         "template_prefix": "subscription_confirmed",
         "supported_channels": ["EMAIL", "IN_APP"],
-        "sample_context": {"title": "Subscription Activated", "message": "Professional Plan active."},
+        "sample_context": {
+            "title": "Subscription Activated",
+            "message": "Professional Plan active.",
+        },
     },
     {
         "notification_type": "SUBSCRIPTION_UPGRADED",
@@ -265,7 +314,10 @@ TEMPLATES_CATALOG = [
         "subject_template": "{title} - PulseDesk",
         "template_prefix": "subscription_confirmed",
         "supported_channels": ["EMAIL", "IN_APP"],
-        "sample_context": {"title": "Plan Upgraded to Enterprise", "message": "Your upgrade is complete."},
+        "sample_context": {
+            "title": "Plan Upgraded to Enterprise",
+            "message": "Your upgrade is complete.",
+        },
     },
     {
         "notification_type": "PAYMENT_RECEIVED",
@@ -275,7 +327,10 @@ TEMPLATES_CATALOG = [
         "subject_template": "{title} - PulseDesk",
         "template_prefix": "payment_outcome",
         "supported_channels": ["EMAIL", "IN_APP"],
-        "sample_context": {"title": "Payment Received: ETB 4,500", "message": "Payment processed successfully."},
+        "sample_context": {
+            "title": "Payment Received: ETB 4,500",
+            "message": "Payment processed successfully.",
+        },
     },
     {
         "notification_type": "PAYMENT_REJECTED",
@@ -285,7 +340,10 @@ TEMPLATES_CATALOG = [
         "subject_template": "{title} - PulseDesk",
         "template_prefix": "payment_outcome",
         "supported_channels": ["EMAIL", "IN_APP"],
-        "sample_context": {"title": "Payment Rejected", "message": "Unable to verify transaction slip."},
+        "sample_context": {
+            "title": "Payment Rejected",
+            "message": "Unable to verify transaction slip.",
+        },
     },
     {
         "notification_type": "PAYMENT_REVIEW_REQUIRED",
@@ -295,7 +353,10 @@ TEMPLATES_CATALOG = [
         "subject_template": "[Action Required] {title} - PulseDesk",
         "template_prefix": "payment_review_alert",
         "supported_channels": ["EMAIL", "IN_APP"],
-        "sample_context": {"title": "New Payment Awaiting Review", "message": "Receipt uploaded for review."},
+        "sample_context": {
+            "title": "New Payment Awaiting Review",
+            "message": "Receipt uploaded for review.",
+        },
     },
     {
         "notification_type": "SLA_WARNING",
@@ -305,7 +366,10 @@ TEMPLATES_CATALOG = [
         "subject_template": "[WARNING] {title} - PulseDesk",
         "template_prefix": "sla_warning",
         "supported_channels": ["EMAIL", "IN_APP"],
-        "sample_context": {"title": "SLA Warning: Payment Gateway", "message": "15 minutes until breach."},
+        "sample_context": {
+            "title": "SLA Warning: Payment Gateway",
+            "message": "15 minutes until breach.",
+        },
     },
     {
         "notification_type": "SLA_BREACH",
@@ -315,7 +379,10 @@ TEMPLATES_CATALOG = [
         "subject_template": "[CRITICAL] {title} - PulseDesk",
         "template_prefix": "sla_breach",
         "supported_channels": ["EMAIL", "IN_APP"],
-        "sample_context": {"title": "SLA Breached: Database Deadlock", "message": "Target exceeded by 10 mins."},
+        "sample_context": {
+            "title": "SLA Breached: Database Deadlock",
+            "message": "Target exceeded by 10 mins.",
+        },
     },
     {
         "notification_type": "ESCALATION_TRIGGERED",
@@ -325,7 +392,10 @@ TEMPLATES_CATALOG = [
         "subject_template": "[CRITICAL] {title} - PulseDesk",
         "template_prefix": "escalation_triggered",
         "supported_channels": ["EMAIL", "IN_APP"],
-        "sample_context": {"title": "Incident Escalated to Tier 2", "message": "Escalated automatically by policy."},
+        "sample_context": {
+            "title": "Incident Escalated to Tier 2",
+            "message": "Escalated automatically by policy.",
+        },
     },
     {
         "notification_type": "INCIDENT_ASSIGNED",
@@ -335,7 +405,11 @@ TEMPLATES_CATALOG = [
         "subject_template": "{title} - PulseDesk",
         "template_prefix": "notification",
         "supported_channels": ["EMAIL", "IN_APP"],
-        "sample_context": {"title": "Assigned: Major API Outage INC-102", "message": "You have been assigned as lead responder for INC-102.", "action_url": "http://localhost:5173/app/incidents"},
+        "sample_context": {
+            "title": "Assigned: Major API Outage INC-102",
+            "message": "You have been assigned as lead responder for INC-102.",
+            "action_url": "http://localhost:5173/app/incidents",
+        },
     },
     {
         "notification_type": "ORGANIZATION_STATUS_CHANGED",
@@ -345,7 +419,11 @@ TEMPLATES_CATALOG = [
         "subject_template": "{title} - PulseDesk",
         "template_prefix": "organization_status_changed",
         "supported_channels": ["EMAIL", "IN_APP"],
-        "sample_context": {"title": "Organization Status Updated to Active", "message": "Your organization workspace status has been restored to active.", "organization_name": "Alpha Corp"},
+        "sample_context": {
+            "title": "Organization Status Updated to Active",
+            "message": "Your organization workspace status has been restored to active.",
+            "organization_name": "Alpha Corp",
+        },
     },
     {
         "notification_type": "SYSTEM_ANNOUNCEMENT",
@@ -355,7 +433,10 @@ TEMPLATES_CATALOG = [
         "subject_template": "{title} - PulseDesk",
         "template_prefix": "notification",
         "supported_channels": ["EMAIL", "IN_APP"],
-        "sample_context": {"title": "Scheduled Maintenance", "message": "Maintenance on Sunday 02:00 UTC."},
+        "sample_context": {
+            "title": "Scheduled Maintenance",
+            "message": "Maintenance on Sunday 02:00 UTC.",
+        },
     },
 ]
 
@@ -400,9 +481,15 @@ class PlatformNotificationTemplatePreviewView(APIView):
         custom_context = serializer.validated_data.get("custom_context") or {}
 
         # Find matching template catalog entry
-        template_entry = next((t for t in TEMPLATES_CATALOG if t["notification_type"] == ntype), None)
+        template_entry = next(
+            (t for t in TEMPLATES_CATALOG if t["notification_type"] == ntype), None
+        )
         adapter = EmailDeliveryAdapter()
-        prefix = template_entry["template_prefix"] if template_entry else adapter._get_template_prefix(ntype)
+        prefix = (
+            template_entry["template_prefix"]
+            if template_entry
+            else adapter._get_template_prefix(ntype)
+        )
 
         # Baseline sample context merged with custom context
         full_context = dict(template_entry.get("sample_context", {})) if template_entry else {}
@@ -419,14 +506,16 @@ class PlatformNotificationTemplatePreviewView(APIView):
             "name": recipient_user.first_name,
             "organization_name": full_context.get("organization_name") or "PulseDesk Platform",
             "action_url": full_context.get("action_url") or "http://localhost:5173/app",
-            "incident_url": full_context.get("incident_url") or "http://localhost:5173/app/incidents",
+            "incident_url": full_context.get("incident_url")
+            or "http://localhost:5173/app/incidents",
             "plan_name": full_context.get("plan_name") or "Enterprise Plan",
             "billing_cycle": full_context.get("billing_cycle") or "monthly",
             "amount": full_context.get("amount") or "4,500.00",
             "currency": full_context.get("currency") or "ETB",
             "channel": full_context.get("channel") or "Telebirr",
             "transaction_ref": full_context.get("transaction_ref") or "TX-890214",
-            "rejection_reason": full_context.get("rejection_reason") or "Verification completed by administrator.",
+            "rejection_reason": full_context.get("rejection_reason")
+            or "Verification completed by administrator.",
         }
         for k, v in default_metadata.items():
             if k not in full_context:
@@ -435,8 +524,10 @@ class PlatformNotificationTemplatePreviewView(APIView):
         notification = Notification(
             recipient=recipient_user,
             notification_type=ntype,
-            title=full_context.get("title") or (template_entry["name"] if template_entry else f"Notification: {ntype}"),
-            message=full_context.get("message") or "This is a preview of the notification message content.",
+            title=full_context.get("title")
+            or (template_entry["name"] if template_entry else f"Notification: {ntype}"),
+            message=full_context.get("message")
+            or "This is a preview of the notification message content.",
             severity=full_context.get("severity") or NotificationSeverity.INFO,
             metadata=full_context,
             created_at=timezone.now(),
@@ -478,7 +569,15 @@ class PlatformNotificationTemplateTestSendView(APIView):
         summary="Send test notification",
         description="Verify delivery pipelines by triggering a test notification.",
         request=NotificationTemplateTestSendSerializer,
-        responses={200: {"type": "object", "properties": {"message": {"type": "string"}, "notification_id": {"type": "string"}}}},
+        responses={
+            200: {
+                "type": "object",
+                "properties": {
+                    "message": {"type": "string"},
+                    "notification_id": {"type": "string"},
+                },
+            }
+        },
     )
     def post(self, request):
         serializer = NotificationTemplateTestSendSerializer(data=request.data)
@@ -505,9 +604,13 @@ class PlatformNotificationTemplateTestSendView(APIView):
                     },
                 )
 
-        template_entry = next((t for t in TEMPLATES_CATALOG if t["notification_type"] == ntype), None)
+        template_entry = next(
+            (t for t in TEMPLATES_CATALOG if t["notification_type"] == ntype), None
+        )
         title = f"[Test Delivery] {template_entry['name'] if template_entry else ntype}"
-        message = f"This is a verified test delivery dispatched by platform admin {request.user.email}."
+        message = (
+            f"This is a verified test delivery dispatched by platform admin {request.user.email}."
+        )
 
         notification = NotificationService.notify(
             recipient=recipient,
@@ -523,7 +626,11 @@ class PlatformNotificationTemplateTestSendView(APIView):
         dispatcher = DeliveryDispatcher()
         delivery_results = dispatcher.deliver(notification, channels)
 
-        email_success = delivery_results.get(DeliveryChannel.EMAIL) if DeliveryChannel.EMAIL in channels else None
+        email_success = (
+            delivery_results.get(DeliveryChannel.EMAIL)
+            if DeliveryChannel.EMAIL in channels
+            else None
+        )
         email_error = None
         if email_success is False:
             email_del = NotificationDelivery.objects.filter(
@@ -533,7 +640,10 @@ class PlatformNotificationTemplateTestSendView(APIView):
                 email_error = email_del.error_message
 
         if email_error:
-            if "only send testing emails to your own email address" in email_error or "validation_error" in email_error:
+            if (
+                "only send testing emails to your own email address" in email_error
+                or "validation_error" in email_error
+            ):
                 msg = f"In-App delivered. Note: Resend test sandbox only allows sending to your account email (alemugetu78@gmail.com). Error: {email_error}"
             else:
                 msg = f"In-App delivered, but Email delivery to {recipient.email} failed: {email_error}"
@@ -545,7 +655,9 @@ class PlatformNotificationTemplateTestSendView(APIView):
                 "message": msg,
                 "notification_id": str(notification.id),
                 "channels": channels,
-                "email_status": "SENT" if email_success else ("FAILED" if email_success is False else "SKIPPED"),
+                "email_status": (
+                    "SENT" if email_success else ("FAILED" if email_success is False else "SKIPPED")
+                ),
                 "email_error": email_error,
                 "recipient_email": recipient.email,
             }
@@ -563,7 +675,15 @@ class PlatformNotificationBroadcastView(APIView):
         summary="Broadcast system notification",
         description="Send an announcement to all platform users or all members of an organization.",
         request=PlatformBroadcastSerializer,
-        responses={200: {"type": "object", "properties": {"message": {"type": "string"}, "recipients_count": {"type": "integer"}}}},
+        responses={
+            200: {
+                "type": "object",
+                "properties": {
+                    "message": {"type": "string"},
+                    "recipients_count": {"type": "integer"},
+                },
+            }
+        },
     )
     def post(self, request):
         serializer = PlatformBroadcastSerializer(data=request.data)
@@ -585,7 +705,9 @@ class PlatformNotificationBroadcastView(APIView):
 
             try:
                 org = Organization.objects.get(id=org_id)
-                users = User.objects.filter(memberships__organization=org, is_active=True).distinct()
+                users = User.objects.filter(
+                    memberships__organization=org, is_active=True
+                ).distinct()
             except Organization.DoesNotExist:
                 return Response(
                     {"detail": f"Organization {org_id} not found."},

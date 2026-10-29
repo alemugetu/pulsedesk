@@ -1,5 +1,11 @@
 from typing import ClassVar
 
+from rest_framework import status
+from rest_framework.generics import RetrieveAPIView
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
 from drf_spectacular.utils import (
     OpenApiExample,
     OpenApiParameter,
@@ -27,11 +33,6 @@ from organizations.serializers import (
     RoleSerializer,
     RoleUpdateSerializer,
 )
-from rest_framework import status
-from rest_framework.generics import RetrieveAPIView
-from rest_framework.permissions import IsAuthenticated
-from rest_framework.response import Response
-from rest_framework.views import APIView
 
 _ORG_ID_PARAMETER = OpenApiParameter(
     name="organization_id",
@@ -126,9 +127,7 @@ class OrganizationListCreateView(APIView):
         ),
         responses={
             200: OrganizationSerializer(many=True),
-            401: OpenApiResponse(
-                description="Authentication credentials not provided."
-            ),
+            401: OpenApiResponse(description="Authentication credentials not provided."),
         },
         examples=[
             OpenApiExample(
@@ -181,9 +180,7 @@ class OrganizationListCreateView(APIView):
                     ),
                 ],
             ),
-            401: OpenApiResponse(
-                description="Authentication credentials not provided."
-            ),
+            401: OpenApiResponse(description="Authentication credentials not provided."),
         },
         examples=[
             OpenApiExample(
@@ -238,9 +235,7 @@ class OrganizationListCreateView(APIView):
         200: OrganizationSerializer,
         401: OpenApiResponse(description="Authentication credentials not provided."),
         403: OpenApiResponse(description="Membership is suspended or removed."),
-        404: OpenApiResponse(
-            description="Organization not found or user is not a member."
-        ),
+        404: OpenApiResponse(description="Organization not found or user is not a member."),
     },
 )
 class OrganizationDetailView(RetrieveAPIView):
@@ -282,9 +277,7 @@ class OrganizationDetailView(RetrieveAPIView):
                 "or missing `member.view` permission."
             )
         ),
-        404: OpenApiResponse(
-            description="Organization not found or user is not a member."
-        ),
+        404: OpenApiResponse(description="Organization not found or user is not a member."),
     },
     examples=[
         OpenApiExample(
@@ -364,6 +357,7 @@ class OrganizationMemberListView(APIView):
                 membership = serializer.save()
             except Exception as exc:
                 from rest_framework.exceptions import ValidationError
+
                 from subscriptions.exceptions import EntitlementLimitExceeded
 
                 if isinstance(exc, EntitlementLimitExceeded):
@@ -411,17 +405,13 @@ class MembershipDetailView(APIView):
             )
         membership = self._get_membership_or_404(request, membership_id)
         if membership is None:
-            return Response(
-                {"detail": "Membership not found."}, status=status.HTTP_404_NOT_FOUND
-            )
+            return Response({"detail": "Membership not found."}, status=status.HTTP_404_NOT_FOUND)
         return Response(MembershipSerializer(membership).data)
 
     def patch(self, request, organization_id, membership_id):
         membership = self._get_membership_or_404(request, membership_id)
         if membership is None:
-            return Response(
-                {"detail": "Membership not found."}, status=status.HTTP_404_NOT_FOUND
-            )
+            return Response({"detail": "Membership not found."}, status=status.HTTP_404_NOT_FOUND)
 
         serializer = MembershipStatusUpdateSerializer(
             membership,
@@ -434,6 +424,7 @@ class MembershipDetailView(APIView):
                 updated = serializer.save()
             except Exception as exc:
                 from rest_framework.exceptions import ValidationError
+
                 from subscriptions.exceptions import EntitlementLimitExceeded
 
                 if isinstance(exc, EntitlementLimitExceeded):
@@ -454,9 +445,7 @@ class MembershipDetailView(APIView):
     def delete(self, request, organization_id, membership_id):
         membership = self._get_membership_or_404(request, membership_id)
         if membership is None:
-            return Response(
-                {"detail": "Membership not found."}, status=status.HTTP_404_NOT_FOUND
-            )
+            return Response({"detail": "Membership not found."}, status=status.HTTP_404_NOT_FOUND)
 
         try:
             from organizations.services import OrganizationService
@@ -593,16 +582,12 @@ class RoleListCreateView(APIView):
                     OpenApiExample(
                         "Duplicate role name",
                         value={
-                            "name": [
-                                "A role with this name already exists in this organization."
-                            ]
+                            "name": ["A role with this name already exists in this organization."]
                         },
                     ),
                     OpenApiExample(
                         "Unknown permission",
-                        value={
-                            "permissions": ["Unknown permissions: ['incidents.view']"]
-                        },
+                        value={"permissions": ["Unknown permissions: ['incidents.view']"]},
                     ),
                 ],
             ),
@@ -704,9 +689,7 @@ class RoleDetailView(APIView):
             )
         role = self._get_role_or_404(request, role_id)
         if role is None:
-            return Response(
-                {"detail": "Role not found."}, status=status.HTTP_404_NOT_FOUND
-            )
+            return Response({"detail": "Role not found."}, status=status.HTTP_404_NOT_FOUND)
         return Response(RoleSerializer(role).data)
 
     @extend_schema(
@@ -752,9 +735,7 @@ class RoleDetailView(APIView):
     def patch(self, request, organization_id, role_id):
         role = self._get_role_or_404(request, role_id)
         if role is None:
-            return Response(
-                {"detail": "Role not found."}, status=status.HTTP_404_NOT_FOUND
-            )
+            return Response({"detail": "Role not found."}, status=status.HTTP_404_NOT_FOUND)
 
         serializer = RoleUpdateSerializer(
             role,
@@ -802,9 +783,7 @@ class RoleDetailView(APIView):
     def delete(self, request, organization_id, role_id):
         role = self._get_role_or_404(request, role_id)
         if role is None:
-            return Response(
-                {"detail": "Role not found."}, status=status.HTTP_404_NOT_FOUND
-            )
+            return Response({"detail": "Role not found."}, status=status.HTTP_404_NOT_FOUND)
 
         try:
             from organizations.services import RBACService
@@ -869,9 +848,7 @@ class RoleDetailView(APIView):
                 ),
                 OpenApiExample(
                     "Owner escalation blocked",
-                    value={
-                        "detail": "Only the organization owner can assign the owner role."
-                    },
+                    value={"detail": "Only the organization owner can assign the owner role."},
                 ),
                 OpenApiExample(
                     "Sole owner protected",

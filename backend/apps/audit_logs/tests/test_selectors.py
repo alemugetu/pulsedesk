@@ -22,15 +22,16 @@ Covers:
 import uuid
 from datetime import timedelta
 
+from django.contrib.auth import get_user_model
+from django.test import TestCase
+from django.utils import timezone
+
 from audit_logs.models import AuditAction, AuditLog
 from audit_logs.selectors import (
     get_audit_log,
     get_audit_logs,
     get_resource_audit_logs,
 )
-from django.contrib.auth import get_user_model
-from django.test import TestCase
-from django.utils import timezone
 from organizations.services import OrganizationService
 
 User = get_user_model()
@@ -61,9 +62,7 @@ def _make_log(
 class GetAuditLogsTest(TestCase):
     def setUp(self):
         self.user = _make_user("owner@example.com")
-        self.org = OrganizationService.create_organization(
-            user=self.user, name="Acme Corp"
-        )
+        self.org = OrganizationService.create_organization(user=self.user, name="Acme Corp")
         self.other_user = _make_user("other@example.com")
         self.other_org = OrganizationService.create_organization(
             user=self.other_user, name="Other Corp"
@@ -192,9 +191,7 @@ class GetAuditLogsTest(TestCase):
 class GetAuditLogTest(TestCase):
     def setUp(self):
         self.user = _make_user("owner@example.com")
-        self.org = OrganizationService.create_organization(
-            user=self.user, name="Acme Corp"
-        )
+        self.org = OrganizationService.create_organization(user=self.user, name="Acme Corp")
         self.other_user = _make_user("other@example.com")
         self.other_org = OrganizationService.create_organization(
             user=self.other_user, name="Other Corp"
@@ -227,9 +224,7 @@ class GetAuditLogTest(TestCase):
 class GetResourceAuditLogsTest(TestCase):
     def setUp(self):
         self.user = _make_user("owner@example.com")
-        self.org = OrganizationService.create_organization(
-            user=self.user, name="Acme Corp"
-        )
+        self.org = OrganizationService.create_organization(user=self.user, name="Acme Corp")
 
     def test_returns_only_records_for_that_resource(self):
         rid_a = str(uuid.uuid4())
@@ -242,9 +237,7 @@ class GetResourceAuditLogsTest(TestCase):
 
     def test_cross_tenant_isolation(self):
         other_user = _make_user("other@example.com")
-        other_org = OrganizationService.create_organization(
-            user=other_user, name="Other Corp"
-        )
+        other_org = OrganizationService.create_organization(user=other_user, name="Other Corp")
         rid = str(uuid.uuid4())
         _make_log(other_org, other_user, resource_type="incident", resource_id=rid)
         qs = get_resource_audit_logs(self.org, "incident", rid)

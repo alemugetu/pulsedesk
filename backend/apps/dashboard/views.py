@@ -1,7 +1,5 @@
 from typing import ClassVar
 
-from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
-from organizations.permissions import IsOrganizationMember
 from rest_framework import status
 from rest_framework.filters import OrderingFilter
 from rest_framework.generics import ListAPIView
@@ -9,6 +7,9 @@ from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
+
+from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
+from organizations.permissions import IsOrganizationMember
 
 from .permissions import CanViewDashboard
 from .selectors import (
@@ -211,9 +212,7 @@ class DashboardIncidentListView(ListAPIView):
                 description="Filter by escalation status.",
             ),
             OpenApiParameter(name="page", type=int, description="Page number."),
-            OpenApiParameter(
-                name="page_size", type=int, description="Items per page (max 500)."
-            ),
+            OpenApiParameter(name="page_size", type=int, description="Items per page (max 500)."),
             OpenApiParameter(
                 name="ordering",
                 type=str,

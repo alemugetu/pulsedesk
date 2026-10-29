@@ -9,9 +9,10 @@ Covers:
 - Changes dict matches the before/after delta
 """
 
-from audit_logs.models import AuditAction, AuditLog
 from django.contrib.auth import get_user_model
 from django.test import TestCase
+
+from audit_logs.models import AuditAction, AuditLog
 from organizations.models import Organization
 from settings.models import OrganizationSettings
 from settings.services import OrganizationSettingsService

@@ -10,6 +10,10 @@ import uuid
 from datetime import datetime, timedelta
 from typing import Any
 
+from django.core.exceptions import ValidationError
+from django.db import transaction
+from django.utils import timezone
+
 from audit_logs.models import AuditAction
 from audit_logs.services import AuditLogService
 from billing.models import (
@@ -21,9 +25,6 @@ from billing.models import (
     PaymentTransactionStatus,
     PaymentType,
 )
-from django.core.exceptions import ValidationError
-from django.db import transaction
-from django.utils import timezone
 from organizations.models import Organization
 from subscriptions.models import BillingCycle, Plan, Subscription
 from subscriptions.services import SubscriptionService
@@ -193,7 +194,10 @@ class BillingService:
                 f"Transaction '{transaction_obj.tx_ref}' is already settled and cannot be modified."
             )
 
-        if transaction_obj.status == new_status and new_status == PaymentTransactionStatus.SUCCESSFUL:
+        if (
+            transaction_obj.status == new_status
+            and new_status == PaymentTransactionStatus.SUCCESSFUL
+        ):
             # Already settled, idempotent return
             return transaction_obj
 
@@ -377,9 +381,7 @@ class PaymentMethodConfigService:
     @staticmethod
     def list_active_configs():
         """Retrieve all currently active payment methods ordered for customer checkout."""
-        return PaymentMethodConfig.objects.filter(is_active=True).order_by(
-            "display_order", "name"
-        )
+        return PaymentMethodConfig.objects.filter(is_active=True).order_by("display_order", "name")
 
     @staticmethod
     def list_all_configs():

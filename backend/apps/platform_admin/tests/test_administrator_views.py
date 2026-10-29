@@ -2,9 +2,10 @@
 
 from django.contrib.auth import get_user_model
 from django.urls import reverse
-from organizations.services import OrganizationService
 from rest_framework import status
 from rest_framework.test import APITestCase
+
+from organizations.services import OrganizationService
 from rest_framework_simplejwt.tokens import RefreshToken
 
 User = get_user_model()
@@ -138,9 +139,7 @@ class PlatformAdministratorViewsTest(APITestCase):
         self._auth(self.super1)
 
         # Update role to superuser
-        patch_resp = self.client.patch(
-            self.detail_url, {"is_superuser": True}, format="json"
-        )
+        patch_resp = self.client.patch(self.detail_url, {"is_superuser": True}, format="json")
         self.assertEqual(patch_resp.status_code, status.HTTP_200_OK)
         self.assertTrue(patch_resp.data["is_superuser"])
 

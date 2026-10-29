@@ -1,9 +1,10 @@
 from typing import ClassVar
 
-from common.models import BaseModel
 from django.conf import settings
 from django.db import models
 from django.utils.text import slugify
+
+from common.models import BaseModel
 
 
 class OrganizationStatus(models.TextChoices):
@@ -136,9 +137,7 @@ class RolePermission(BaseModel):
     Enforces uniqueness at the database level.
     """
 
-    role = models.ForeignKey(
-        Role, on_delete=models.CASCADE, related_name="role_permissions"
-    )
+    role = models.ForeignKey(Role, on_delete=models.CASCADE, related_name="role_permissions")
     permission = models.ForeignKey(
         Permission, on_delete=models.CASCADE, related_name="role_permissions"
     )

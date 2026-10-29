@@ -1,5 +1,11 @@
 """Views for platform administration foundation."""
 
+from rest_framework import status
+from rest_framework.pagination import PageNumberPagination
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
 from platform_admin.permissions import IsPlatformStaff, IsPlatformSuperuser
 from platform_admin.selectors import (
@@ -28,11 +34,6 @@ from platform_admin.services import (
     PlatformHealthService,
     PlatformOrganizationService,
 )
-from rest_framework import status
-from rest_framework.pagination import PageNumberPagination
-from rest_framework.permissions import IsAuthenticated
-from rest_framework.response import Response
-from rest_framework.views import APIView
 
 
 @extend_schema(
@@ -146,9 +147,7 @@ class PlatformOrganizationListView(APIView):
         org_status = request.query_params.get("status")
         ordering = request.query_params.get("ordering", "-created_at")
 
-        qs = list_platform_organizations(
-            search=search, status=org_status, ordering=ordering
-        )
+        qs = list_platform_organizations(search=search, status=org_status, ordering=ordering)
 
         paginator = PlatformOrganizationPagination()
         page = paginator.paginate_queryset(qs, request)
@@ -347,7 +346,6 @@ class PlatformOrganizationUnarchiveView(APIView):
         )
         serializer = PlatformOrganizationDetailSerializer(result)
         return Response(serializer.data, status=status.HTTP_200_OK)
-
 
 
 @extend_schema(

@@ -20,9 +20,10 @@ Design decisions:
 
 from typing import ClassVar
 
-from common.models import BaseModel
 from django.conf import settings
 from django.db import models
+
+from common.models import BaseModel
 from organizations.models import Organization
 
 # ---------------------------------------------------------------------------
@@ -348,22 +349,28 @@ class NotificationPreference(BaseModel):
             preference = cls.objects.filter(organization=organization, user=user).first()
             if preference:
                 return preference, False
-            return cls.objects.create(
-                organization=organization,
-                user=user,
-                email_enabled=True,
-                in_app_enabled=True,
-            ), True
+            return (
+                cls.objects.create(
+                    organization=organization,
+                    user=user,
+                    email_enabled=True,
+                    in_app_enabled=True,
+                ),
+                True,
+            )
 
         preference = cls.objects.filter(organization__isnull=True, user=user).first()
         if preference:
             return preference, False
-        return cls.objects.create(
-            organization=None,
-            user=user,
-            email_enabled=True,
-            in_app_enabled=True,
-        ), True
+        return (
+            cls.objects.create(
+                organization=None,
+                user=user,
+                email_enabled=True,
+                in_app_enabled=True,
+            ),
+            True,
+        )
 
     def is_channel_enabled(self, channel: str, notification_type: str | None = None) -> bool:
         """Check if a specific channel is enabled."""

@@ -17,11 +17,12 @@ import logging
 from decimal import Decimal
 from typing import Any
 
+from django.conf import settings
+from django.core.exceptions import ValidationError
+
 import requests
 from billing.models import PaymentTransaction, PaymentTransactionStatus
 from billing.services import BillingService
-from django.conf import settings
-from django.core.exceptions import ValidationError
 
 logger = logging.getLogger(__name__)
 
@@ -37,7 +38,9 @@ class ChapaAPIError(Exception):
                     flat_errors.append(f"{field}: {', '.join(str(e) for e in errs)}")
                 else:
                     flat_errors.append(f"{field}: {errs}")
-            formatted_message = "; ".join(flat_errors) if flat_errors else "Payment gateway validation error."
+            formatted_message = (
+                "; ".join(flat_errors) if flat_errors else "Payment gateway validation error."
+            )
         else:
             formatted_message = str(message)
 
@@ -57,7 +60,11 @@ class ChapaClient:
         timeout: int = 15,
     ) -> None:
         self.secret_key = secret_key or getattr(settings, "CHAPA_SECRET_KEY", "")
-        base_url = api_url or getattr(settings, "CHAPA_API_URL", "https://api.chapa.co/v1") or "https://api.chapa.co/v1"
+        base_url = (
+            api_url
+            or getattr(settings, "CHAPA_API_URL", "https://api.chapa.co/v1")
+            or "https://api.chapa.co/v1"
+        )
         self.api_url = str(base_url).rstrip("/")
         self.timeout = timeout
 
@@ -122,14 +129,14 @@ class ChapaClient:
         try:
             data = response.json()
         except ValueError as exc:
-            logger.error("Chapa returned invalid JSON (status=%s): %s", response.status_code, response.text)
+            logger.error(
+                "Chapa returned invalid JSON (status=%s): %s", response.status_code, response.text
+            )
             raise ChapaAPIError("Payment gateway returned an invalid response.") from exc
 
         if response.status_code != 200 or data.get("status") != "success":
             message = data.get("message") or "Chapa payment initialization failed."
-            logger.warning(
-                "Chapa initialize error (status=%s): %s", response.status_code, data
-            )
+            logger.warning("Chapa initialize error (status=%s): %s", response.status_code, data)
             raise ChapaAPIError(message, status_code=response.status_code, response_data=data)
 
         return data.get("data", {})
@@ -154,11 +161,18 @@ class ChapaClient:
         try:
             data = response.json()
         except ValueError as exc:
-            logger.error("Chapa verify returned invalid JSON (status=%s): %s", response.status_code, response.text)
+            logger.error(
+                "Chapa verify returned invalid JSON (status=%s): %s",
+                response.status_code,
+                response.text,
+            )
             raise ChapaAPIError("Payment gateway returned invalid verification data.") from exc
 
         if response.status_code != 200:
-            message = data.get("message") or f"Chapa verification failed with code {response.status_code}."
+            message = (
+                data.get("message")
+                or f"Chapa verification failed with code {response.status_code}."
+            )
             logger.warning("Chapa verify error (status=%s): %s", response.status_code, data)
             raise ChapaAPIError(message, status_code=response.status_code, response_data=data)
 
@@ -176,7 +190,11 @@ class ChapaClient:
         if not signature_header:
             return False
 
-        secret = secret_key or getattr(settings, "CHAPA_WEBHOOK_SECRET", "") or getattr(settings, "CHAPA_SECRET_KEY", "")
+        secret = (
+            secret_key
+            or getattr(settings, "CHAPA_WEBHOOK_SECRET", "")
+            or getattr(settings, "CHAPA_SECRET_KEY", "")
+        )
         if not secret:
             logger.warning("No Chapa webhook secret configured for signature validation.")
             return False
@@ -211,8 +229,14 @@ class ChapaService:
             raise ValidationError(f"Transaction '{transaction.tx_ref}' is already settled.")
 
         frontend_base = getattr(settings, "FRONTEND_BASE_URL", "http://localhost:5173").rstrip("/")
-        ret_url = return_url or f"{frontend_base}/app/billing/payment-callback?tx_ref={transaction.tx_ref}&org_id={transaction.organization.id}"
-        cb_url = callback_url or f"{getattr(settings, 'BACKEND_BASE_URL', 'http://localhost:8000').rstrip('/')}/api/v1/billing/webhooks/chapa/"
+        ret_url = (
+            return_url
+            or f"{frontend_base}/app/billing/payment-callback?tx_ref={transaction.tx_ref}&org_id={transaction.organization.id}"
+        )
+        cb_url = (
+            callback_url
+            or f"{getattr(settings, 'BACKEND_BASE_URL', 'http://localhost:8000').rstrip('/')}/api/v1/billing/webhooks/chapa/"
+        )
 
         # Ensure email passes Chapa's validation (replace .test/.local development domains)
         user_email = (getattr(user, "email", "") or "").strip()
@@ -222,7 +246,11 @@ class ChapaService:
                 user_email = f"{local_part}@pulsedesk.com"
         email = user_email or f"billing-{transaction.organization.slug[:10]}@pulsedesk.com"
 
-        first_name = (getattr(user, "first_name", "") or "").strip() or transaction.organization.name or "PulseDesk"
+        first_name = (
+            (getattr(user, "first_name", "") or "").strip()
+            or transaction.organization.name
+            or "PulseDesk"
+        )
         last_name = (getattr(user, "last_name", "") or "").strip() or "Customer"
 
         # Chapa imposes a strict max 16-character limit on customization.title
@@ -294,9 +322,7 @@ class ChapaService:
             # Amount verification to prevent underpayment/tampering
             verified_amount = Decimal(str(data.get("amount", "0")))
             if abs(verified_amount - transaction.amount) > Decimal("0.01"):
-                err_msg = (
-                    f"Amount mismatch for {tx_ref}: expected {transaction.amount}, got {verified_amount}"
-                )
+                err_msg = f"Amount mismatch for {tx_ref}: expected {transaction.amount}, got {verified_amount}"
                 logger.error(err_msg)
                 BillingService.transition_status(
                     transaction_obj=transaction,
@@ -316,7 +342,10 @@ class ChapaService:
                 actor=actor,
                 gateway_reference=gateway_ref,
                 notes="Verified via Chapa API server-side",
-                metadata_update={"chapa_verify_raw": data, "payment_method": data.get("payment_method")},
+                metadata_update={
+                    "chapa_verify_raw": data,
+                    "payment_method": data.get("payment_method"),
+                },
                 request=request,
             )
             logger.info("Chapa payment verified and settled successfully for tx_ref=%s", tx_ref)
@@ -337,7 +366,9 @@ class ChapaService:
 
         else:
             # Still pending on Chapa side
-            logger.info("Chapa payment tx_ref=%s is in intermediate state '%s'.", tx_ref, status_val)
+            logger.info(
+                "Chapa payment tx_ref=%s is in intermediate state '%s'.", tx_ref, status_val
+            )
             return transaction
 
     @classmethod

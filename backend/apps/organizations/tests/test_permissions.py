@@ -1,8 +1,9 @@
 from django.contrib.auth import get_user_model
 from django.test import TestCase
+from rest_framework.test import APIRequestFactory
+
 from organizations.permissions import IsOrganizationMember
 from organizations.services import OrganizationService
-from rest_framework.test import APIRequestFactory
 
 User = get_user_model()
 

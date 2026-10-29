@@ -6,9 +6,10 @@ Tests for RBAC permission checks on report endpoints.
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
+from rest_framework.test import APIClient
+
 from organizations.models import Membership, MembershipStatus, Role
 from organizations.services import OrganizationService, RBACService
-from rest_framework.test import APIClient
 
 User = get_user_model()
 
@@ -69,9 +70,7 @@ class OrganizationMembershipTests(TestCase):
             ),
             name="Other Organization",
         )
-        response = self.api_client.get(
-            f"/api/v1/organizations/{other_org.id}/reports/summary/"
-        )
+        response = self.api_client.get(f"/api/v1/organizations/{other_org.id}/reports/summary/")
         self.assertEqual(response.status_code, 404)
 
 
@@ -170,9 +169,7 @@ class CrossTenantIsolationTests(TestCase):
         )
         RBACService.seed_system_roles(self.organization)
         # Update existing membership to agent role (created by OrganizationService)
-        membership = Membership.objects.get(
-            user=self.user, organization=self.organization
-        )
+        membership = Membership.objects.get(user=self.user, organization=self.organization)
         membership.role = Role.objects.get(organization=self.organization, slug="agent")
         membership.save()
 
@@ -185,12 +182,8 @@ class CrossTenantIsolationTests(TestCase):
         )
         RBACService.seed_system_roles(self.other_org)
         # Update existing membership to agent role (created by OrganizationService)
-        other_membership = Membership.objects.get(
-            user=self.other_user, organization=self.other_org
-        )
-        other_membership.role = Role.objects.get(
-            organization=self.other_org, slug="agent"
-        )
+        other_membership = Membership.objects.get(user=self.other_user, organization=self.other_org)
+        other_membership.role = Role.objects.get(organization=self.other_org, slug="agent")
         other_membership.save()
 
         self.api_client = APIClient()
@@ -243,9 +236,7 @@ class IDORPreventionTests(TestCase):
         )
         RBACService.seed_system_roles(self.organization)
         # Update existing membership to agent role (created by OrganizationService)
-        membership = Membership.objects.get(
-            user=self.user, organization=self.organization
-        )
+        membership = Membership.objects.get(user=self.user, organization=self.organization)
         membership.role = Role.objects.get(organization=self.organization, slug="agent")
         membership.save()
         self.api_client = APIClient()
@@ -255,7 +246,5 @@ class IDORPreventionTests(TestCase):
         """Test that UUID guessing cannot bypass organization membership."""
         fake_uuid = "00000000-0000-0000-0000-000000000000"
 
-        response = self.api_client.get(
-            f"/api/v1/organizations/{fake_uuid}/reports/summary/"
-        )
+        response = self.api_client.get(f"/api/v1/organizations/{fake_uuid}/reports/summary/")
         self.assertEqual(response.status_code, 404)

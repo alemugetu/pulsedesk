@@ -3,6 +3,7 @@ from typing import Any
 from django.conf import settings
 from django.db.models import Count, F, Q, QuerySet
 from django.utils import timezone
+
 from escalation.models import (
     EscalationStatus,
     IncidentEscalation,
@@ -19,9 +20,7 @@ def get_dashboard_summary(organization: Organization) -> dict[str, int]:
     Returns high-level aggregate metrics for the operations dashboard.
     """
     now = timezone.now()
-    threshold = float(
-        getattr(settings, "SLA_WARNING_THRESHOLD", _DEFAULT_WARNING_THRESHOLD)
-    )
+    threshold = float(getattr(settings, "SLA_WARNING_THRESHOLD", _DEFAULT_WARNING_THRESHOLD))
 
     open_statuses = [
         IncidentStatus.OPEN,
@@ -32,18 +31,14 @@ def get_dashboard_summary(organization: Organization) -> dict[str, int]:
     # 1. Incident counts
     incident_stats = Incident.objects.filter(organization=organization).aggregate(
         open_incidents=Count("id", filter=Q(status__in=open_statuses)),
-        unassigned_incidents=Count(
-            "id", filter=Q(status__in=open_statuses, assignee__isnull=True)
-        ),
+        unassigned_incidents=Count("id", filter=Q(status__in=open_statuses, assignee__isnull=True)),
     )
 
     # 2. SLA metrics
     sla_qs = IncidentSLA.objects.filter(incident__organization=organization)
 
     # SLA Breached
-    sla_breached = sla_qs.filter(
-        Q(response_breached=True) | Q(resolution_breached=True)
-    ).count()
+    sla_breached = sla_qs.filter(Q(response_breached=True) | Q(resolution_breached=True)).count()
 
     # SLA At Risk (Approaching deadline)
     # elapsed / total >= threshold  =>  elapsed >= total * threshold
@@ -97,7 +92,7 @@ def get_priority_distribution(organization: Organization) -> dict[str, int]:
     )
 
     # Initialize with zeros for all priorities
-    result = {p: 0 for p in IncidentPriority.values}
+    result = dict.fromkeys(IncidentPriority.values, 0)
     for item in counts:
         result[item["priority"]] = item["count"]
 
@@ -110,9 +105,7 @@ def get_sla_metrics(organization: Organization) -> dict[str, int]:
     """
     sla_qs = IncidentSLA.objects.filter(incident__organization=organization)
     now = timezone.now()
-    threshold = float(
-        getattr(settings, "SLA_WARNING_THRESHOLD", _DEFAULT_WARNING_THRESHOLD)
-    )
+    threshold = float(getattr(settings, "SLA_WARNING_THRESHOLD", _DEFAULT_WARNING_THRESHOLD))
 
     # Annotate with at_risk flags for aggregation
     annotated_qs = sla_qs.annotate(
@@ -142,17 +135,10 @@ def get_sla_metrics(organization: Organization) -> dict[str, int]:
                 is_resp_at_risk=False,
                 is_resol_at_risk=False,
             )
-            & (
-                Q(response_completed_at__isnull=True)
-                | Q(resolution_completed_at__isnull=True)
-            ),
+            & (Q(response_completed_at__isnull=True) | Q(resolution_completed_at__isnull=True)),
         ),
-        approaching=Count(
-            "id", filter=Q(is_resp_at_risk=True) | Q(is_resol_at_risk=True)
-        ),
-        breached=Count(
-            "id", filter=Q(response_breached=True) | Q(resolution_breached=True)
-        ),
+        approaching=Count("id", filter=Q(is_resp_at_risk=True) | Q(is_resol_at_risk=True)),
+        breached=Count("id", filter=Q(response_breached=True) | Q(resolution_breached=True)),
         resolved_within_sla=Count(
             "id",
             filter=Q(resolution_completed_at__isnull=False, resolution_breached=False),
@@ -184,9 +170,7 @@ def get_escalation_metrics(organization: Organization) -> dict[str, Any]:
         .order_by("current_level")
     )
 
-    summary["by_level"] = {
-        str(item["current_level"]): item["count"] for item in level_counts
-    }
+    summary["by_level"] = {str(item["current_level"]): item["count"] for item in level_counts}
 
     return summary
 
@@ -224,14 +208,10 @@ def get_dashboard_incidents(
     if sla_state:
         # sla_state can be 'HEALTHY', 'AT_RISK', 'BREACHED'
         now = timezone.now()
-        threshold = float(
-            getattr(settings, "SLA_WARNING_THRESHOLD", _DEFAULT_WARNING_THRESHOLD)
-        )
+        threshold = float(getattr(settings, "SLA_WARNING_THRESHOLD", _DEFAULT_WARNING_THRESHOLD))
 
         if sla_state == "BREACHED":
-            qs = qs.filter(
-                Q(sla__response_breached=True) | Q(sla__resolution_breached=True)
-            )
+            qs = qs.filter(Q(sla__response_breached=True) | Q(sla__resolution_breached=True))
         elif sla_state == "AT_RISK":
             qs = qs.annotate(
                 resp_total=F("sla__response_deadline") - F("sla__created_at"),

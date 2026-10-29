@@ -1,4 +1,5 @@
 from django.core.exceptions import ValidationError as DjangoValidationError
+
 from organizations.models import Organization
 from settings.models import OrganizationSettings
 

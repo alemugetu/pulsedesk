@@ -5,17 +5,18 @@ Startup Capability 04 — Phase 04E: Billing UI, Testing & Hardening.
 
 from decimal import Decimal
 
+from django.contrib.auth import get_user_model
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TestCase
+from rest_framework import status
+from rest_framework.test import APIClient
+
 from billing.models import (
     PaymentMethodConfig,
     PaymentMethodType,
 )
 from billing.services import BillingService
-from django.contrib.auth import get_user_model
-from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase
 from organizations.models import Membership, MembershipStatus, Organization
-from rest_framework import status
-from rest_framework.test import APIClient
 from subscriptions.models import BillingCycle, Plan
 
 User = get_user_model()
@@ -104,7 +105,9 @@ class BillingSecurityHardeningTests(TestCase):
             initiated_by=self.user_org_b,
         )
         self.tx_b.bank_reference = "FT-BETA-CONFIDENTIAL"
-        dummy_file = SimpleUploadedFile("beta_slip.pdf", b"%PDF-1.4 confidential slip", content_type="application/pdf")
+        dummy_file = SimpleUploadedFile(
+            "beta_slip.pdf", b"%PDF-1.4 confidential slip", content_type="application/pdf"
+        )
         self.tx_b.receipt_file = dummy_file
         self.tx_b.receipt_original_name = "beta_slip.pdf"
         self.tx_b.receipt_content_type = "application/pdf"
@@ -138,7 +141,9 @@ class BillingSecurityHardeningTests(TestCase):
     def test_tenant_a_cannot_upload_receipt_to_tenant_b_transaction(self):
         """Organization A user cannot attach or replace a receipt on Organization B's transaction."""
         self.client.force_authenticate(user=self.user_org_a)
-        dummy_file = SimpleUploadedFile("malicious.pdf", b"%PDF-1.4 fake payload", content_type="application/pdf")
+        dummy_file = SimpleUploadedFile(
+            "malicious.pdf", b"%PDF-1.4 fake payload", content_type="application/pdf"
+        )
 
         # Via Org B's URL -> 403 (explicit permission denied)
         url = f"/api/v1/organizations/{self.org_b.id}/billing/transactions/{self.tx_b.id}/receipt/"
@@ -146,7 +151,9 @@ class BillingSecurityHardeningTests(TestCase):
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
         # Spoofed via Org A's URL -> 400 (tx not found in Org A validation)
-        url_spoofed = f"/api/v1/organizations/{self.org_a.id}/billing/transactions/{self.tx_b.id}/receipt/"
+        url_spoofed = (
+            f"/api/v1/organizations/{self.org_a.id}/billing/transactions/{self.tx_b.id}/receipt/"
+        )
         response = self.client.post(url_spoofed, {"receipt_file": dummy_file}, format="multipart")
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
@@ -184,14 +191,18 @@ class BillingSecurityHardeningTests(TestCase):
         """Tenant users cannot trigger payment approval."""
         self.client.force_authenticate(user=self.user_org_a)
         url = f"/api/v1/platform/billing/transactions/{self.tx_b.id}/approve/"
-        response = self.client.post(url, {"notes": "Unauthorized self-approval attempt."}, format="json")
+        response = self.client.post(
+            url, {"notes": "Unauthorized self-approval attempt."}, format="json"
+        )
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
     def test_tenant_user_forbidden_from_payment_rejection(self):
         """Tenant users cannot trigger payment rejection."""
         self.client.force_authenticate(user=self.user_org_a)
         url = f"/api/v1/platform/billing/transactions/{self.tx_b.id}/reject/"
-        response = self.client.post(url, {"rejection_reason": "Malicious reject attempt."}, format="json")
+        response = self.client.post(
+            url, {"rejection_reason": "Malicious reject attempt."}, format="json"
+        )
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
     def test_tenant_user_forbidden_from_platform_receipt_streaming(self):
@@ -213,14 +224,18 @@ class BillingSecurityHardeningTests(TestCase):
         response = self.client.get("/api/v1/platform/billing/payment-methods/")
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
-        response = self.client.post("/api/v1/platform/billing/payment-methods/", {
-            "code": "rogue-bank",
-            "name": "Rogue Bank",
-            "method_type": "BANK_TRANSFER",
-            "account_name": "Attacker",
-            "account_number": "999999",
-            "is_active": True,
-        }, format="json")
+        response = self.client.post(
+            "/api/v1/platform/billing/payment-methods/",
+            {
+                "code": "rogue-bank",
+                "name": "Rogue Bank",
+                "method_type": "BANK_TRANSFER",
+                "account_name": "Attacker",
+                "account_number": "999999",
+                "is_active": True,
+            },
+            format="json",
+        )
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
     # -------------------------------------------------------------------------
@@ -231,19 +246,25 @@ class BillingSecurityHardeningTests(TestCase):
         """Suspended organization members receive 403 when attempting to initiate payment."""
         self.client.force_authenticate(user=self.suspended_user_org_a)
         url = f"/api/v1/organizations/{self.org_a.id}/billing/initiate/"
-        response = self.client.post(url, {
-            "plan_id": str(self.plan.id),
-            "billing_cycle": "MONTHLY",
-            "payment_method_type": "BANK_TRANSFER",
-            "payment_method_config_id": str(self.bank_method.id),
-        }, format="json")
+        response = self.client.post(
+            url,
+            {
+                "plan_id": str(self.plan.id),
+                "billing_cycle": "MONTHLY",
+                "payment_method_type": "BANK_TRANSFER",
+                "payment_method_config_id": str(self.bank_method.id),
+            },
+            format="json",
+        )
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
     def test_suspended_member_cannot_upload_receipt(self):
         """Suspended organization members receive 403 when uploading receipt slip."""
         self.client.force_authenticate(user=self.suspended_user_org_a)
         url = f"/api/v1/organizations/{self.org_a.id}/billing/transactions/{self.tx_b.id}/receipt/"
-        dummy_file = SimpleUploadedFile("slip.pdf", b"%PDF-1.4 slip", content_type="application/pdf")
+        dummy_file = SimpleUploadedFile(
+            "slip.pdf", b"%PDF-1.4 slip", content_type="application/pdf"
+        )
         response = self.client.post(url, {"receipt_file": dummy_file}, format="multipart")
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
@@ -267,5 +288,5 @@ class BillingSecurityHardeningTests(TestCase):
             self.assertEqual(
                 response.status_code,
                 status.HTTP_401_UNAUTHORIZED,
-                f"URL {url} did not enforce 401 for anonymous access."
+                f"URL {url} did not enforce 401 for anonymous access.",
             )

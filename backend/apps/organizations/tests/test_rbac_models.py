@@ -3,6 +3,7 @@
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError
 from django.test import TestCase
+
 from organizations.models import (
     Membership,
     Organization,
@@ -114,16 +115,12 @@ class MembershipRoleFieldTest(TestCase):
         self.assertIsNone(m.role)
 
     def test_membership_with_role(self):
-        m = Membership.objects.create(
-            user=self.user, organization=self.org, role=self.role
-        )
+        m = Membership.objects.create(user=self.user, organization=self.org, role=self.role)
         m.refresh_from_db()
         self.assertEqual(m.role, self.role)
 
     def test_membership_role_set_null_on_role_delete(self):
-        m = Membership.objects.create(
-            user=self.user, organization=self.org, role=self.role
-        )
+        m = Membership.objects.create(user=self.user, organization=self.org, role=self.role)
         self.role.delete()
         m.refresh_from_db()
         self.assertIsNone(m.role)

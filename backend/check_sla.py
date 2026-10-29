@@ -1,13 +1,14 @@
 #!/usr/bin/env python
 import os
+
 import django
 
-os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings.development')
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings.development")
 django.setup()
 
-from sla.models import SLAPolicy, SLATarget, IncidentSLA
 from incidents.models import Incident
 from organizations.models import Organization
+from sla.models import IncidentSLA, SLAPolicy, SLATarget
 
 print("=== SLA Policy Status ===")
 print(f"SLA Policies: {SLAPolicy.objects.count()}")
@@ -16,7 +17,7 @@ print(f"Incident SLAs: {IncidentSLA.objects.count()}")
 
 policy = SLAPolicy.objects.first()
 if policy:
-    print(f"\nPolicy Details:")
+    print("\nPolicy Details:")
     print(f"  Name: {policy.name}")
     print(f"  Active: {policy.is_active}")
     print(f"  Default: {policy.is_default}")
@@ -25,7 +26,9 @@ if policy:
     targets = SLATarget.objects.filter(policy=policy)
     print(f"\nTargets ({targets.count()}):")
     for t in targets:
-        print(f"  {t.priority}: Response={t.response_time_minutes}m, Resolution={t.resolution_time_minutes}m")
+        print(
+            f"  {t.priority}: Response={t.response_time_minutes}m, Resolution={t.resolution_time_minutes}m"
+        )
 
 print("\n=== Organization Status ===")
 orgs = Organization.objects.all()

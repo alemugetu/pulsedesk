@@ -2,9 +2,10 @@
 
 from django.contrib.auth import get_user_model
 from django.test import RequestFactory, TestCase
+from rest_framework.views import APIView
+
 from organizations.services import OrganizationService
 from platform_admin.permissions import IsPlatformStaff, IsPlatformSuperuser
-from rest_framework.views import APIView
 
 User = get_user_model()
 

@@ -13,8 +13,9 @@ Tests:
 - Escalation notification creation
 """
 
-from accounts.models import User
 from django.test import TestCase
+
+from accounts.models import User
 from notifications.models import (
     DeliveryChannel,
     NotificationPreference,
@@ -153,9 +154,7 @@ class NotificationServiceTest(TestCase):
             target_type="ROLE",
         )
 
-        self.assertEqual(
-            notification.notification_type, NotificationType.ESCALATION_TRIGGERED
-        )
+        self.assertEqual(notification.notification_type, NotificationType.ESCALATION_TRIGGERED)
         self.assertEqual(notification.severity, NotificationSeverity.CRITICAL)
         self.assertEqual(notification.escalation_event_id, self.escalation_event_id)
         self.assertEqual(notification.incident_id, self.incident_id)
@@ -238,9 +237,7 @@ class NotificationServiceTest(TestCase):
     def test_validate_recipient_membership(self):
         """Test recipient membership validation."""
         # Valid membership
-        is_valid = self.service._validate_recipient_membership(
-            self.organization, self.user
-        )
+        is_valid = self.service._validate_recipient_membership(self.organization, self.user)
         self.assertTrue(is_valid)
 
         # Invalid membership
@@ -248,9 +245,7 @@ class NotificationServiceTest(TestCase):
             email="other@example.com",
             password="testpass123",
         )
-        is_valid = self.service._validate_recipient_membership(
-            self.organization, other_user
-        )
+        is_valid = self.service._validate_recipient_membership(self.organization, other_user)
         self.assertFalse(is_valid)
 
     def test_validate_recipient_membership_inactive(self):
@@ -259,7 +254,5 @@ class NotificationServiceTest(TestCase):
         self.membership.status = "SUSPENDED"
         self.membership.save()
 
-        is_valid = self.service._validate_recipient_membership(
-            self.organization, self.user
-        )
+        is_valid = self.service._validate_recipient_membership(self.organization, self.user)
         self.assertFalse(is_valid)

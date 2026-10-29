@@ -16,10 +16,11 @@ Covers:
 
 import uuid
 
-from audit_logs.models import AuditAction, AuditLog
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.test import TestCase
+
+from audit_logs.models import AuditAction, AuditLog
 from organizations.services import OrganizationService
 
 User = get_user_model()
@@ -32,9 +33,7 @@ def _make_user(email="actor@example.com"):
 class AuditLogModelTest(TestCase):
     def setUp(self):
         self.user = _make_user()
-        self.org = OrganizationService.create_organization(
-            user=self.user, name="Acme Corp"
-        )
+        self.org = OrganizationService.create_organization(user=self.user, name="Acme Corp")
 
     # ------------------------------------------------------------------
     # Field persistence
@@ -226,7 +225,7 @@ class AuditLogModelTest(TestCase):
     # ------------------------------------------------------------------
 
     def test_ordering_newest_first(self):
-        for i in range(3):
+        for _ in range(3):
             AuditLog.objects.create(
                 organization=self.org,
                 actor=self.user,

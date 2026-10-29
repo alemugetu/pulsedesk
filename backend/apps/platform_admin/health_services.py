@@ -21,14 +21,15 @@ import uuid
 from typing import Any
 from urllib.parse import urlparse
 
-from asgiref.sync import async_to_sync
-from channels.layers import get_channel_layer
 from django.conf import settings
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from django.db import connection
 from django.utils import timezone
+
 import redis
+from asgiref.sync import async_to_sync
+from channels.layers import get_channel_layer
 
 logger = logging.getLogger(__name__)
 
@@ -56,10 +57,13 @@ def sanitize_error_message(error_msg: str) -> str:
     if not error_msg:
         return "Unknown error occurred"
     import re
+
     # Strip user:password@ in URIs
     sanitized = re.sub(r"://([^:]+):([^@]+)@", r"://***:***@", error_msg)
     # Strip token-like query strings
-    sanitized = re.sub(r"(token|key|secret|password)=([^&\s]+)", r"\1=***", sanitized, flags=re.IGNORECASE)
+    sanitized = re.sub(
+        r"(token|key|secret|password)=([^&\s]+)", r"\1=***", sanitized, flags=re.IGNORECASE
+    )
     return sanitized[:300]
 
 
@@ -114,9 +118,7 @@ class PlatformHealthService:
         Ensures credentials are never exposed in logs or API responses.
         """
         broker_url = (
-            getattr(settings, "CELERY_BROKER_URL", "")
-            or getattr(settings, "REDIS_URL", "")
-            or ""
+            getattr(settings, "CELERY_BROKER_URL", "") or getattr(settings, "REDIS_URL", "") or ""
         )
 
         if not broker_url or broker_url.startswith("memory://"):
@@ -203,7 +205,7 @@ class PlatformHealthService:
                         worker_names.extend(entry.keys())
 
             if worker_names:
-                worker_names = sorted(list(set(worker_names)))
+                worker_names = sorted(set(worker_names))
                 return {
                     "status": "healthy",
                     "mode": "distributed",
@@ -269,9 +271,7 @@ class PlatformHealthService:
                 },
             }
 
-        backend_name = (
-            f"{channel_layer.__class__.__module__}.{channel_layer.__class__.__name__}"
-        )
+        backend_name = f"{channel_layer.__class__.__module__}.{channel_layer.__class__.__name__}"
         transport = "in_memory" if "InMemory" in backend_name else "redis"
         start = time.perf_counter()
 

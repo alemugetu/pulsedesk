@@ -19,6 +19,13 @@ Filtering (all query params are optional):
 
 from typing import ClassVar
 
+from rest_framework import status
+from rest_framework.exceptions import NotFound
+from rest_framework.pagination import PageNumberPagination
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
 from audit_logs.permissions import CanViewAuditLogs
 from audit_logs.selectors import get_audit_log, get_audit_logs
 from audit_logs.serializers import AuditLogSerializer
@@ -28,12 +35,6 @@ from drf_spectacular.utils import (
     extend_schema,
 )
 from organizations.permissions import IsOrganizationMember
-from rest_framework import status
-from rest_framework.exceptions import NotFound
-from rest_framework.pagination import PageNumberPagination
-from rest_framework.permissions import IsAuthenticated
-from rest_framework.response import Response
-from rest_framework.views import APIView
 
 # ---------------------------------------------------------------------------
 # OpenAPI path parameters
@@ -178,9 +179,7 @@ class AuditLogListView(APIView):
         paginator = self.pagination_class()
         page = paginator.paginate_queryset(qs, request, view=self)
         if page is not None:
-            serializer = AuditLogSerializer(
-                page, many=True, context={"request": request}
-            )
+            serializer = AuditLogSerializer(page, many=True, context={"request": request})
             return paginator.get_paginated_response(serializer.data)
 
         serializer = AuditLogSerializer(qs, many=True, context={"request": request})

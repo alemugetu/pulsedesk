@@ -25,9 +25,7 @@ app.config_from_object("django.conf:settings", namespace="CELERY")
 app.autodiscover_tasks()
 
 
-def _safe_task_context(
-    task_id: str | None, task_name: str | None, retries: int | None
-) -> dict:
+def _safe_task_context(task_id: str | None, task_name: str | None, retries: int | None) -> dict:
     """Build structured log context without sensitive payload data."""
     return {
         "task_id": task_id,

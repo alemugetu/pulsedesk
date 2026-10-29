@@ -5,9 +5,10 @@ Startup Capability 03 — Platform Subscription & Plan Tier Management (Phase 03
 
 from typing import ClassVar
 
-from common.models import BaseModel
 from django.db import models
 from django.utils import timezone
+
+from common.models import BaseModel
 from organizations.models import Organization
 
 

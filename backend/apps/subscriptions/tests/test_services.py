@@ -2,10 +2,11 @@
 
 from decimal import Decimal
 
-from audit_logs.models import AuditAction, AuditLog
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.test import TestCase
+
+from audit_logs.models import AuditAction, AuditLog
 from organizations.models import Membership, MembershipStatus, Organization
 from subscriptions.models import (
     BillingCycle,
@@ -49,20 +50,14 @@ class PlanServiceTest(TestCase):
         self.assertIn("already exists", str(ctx.exception))
 
     def test_single_default_plan_enforcement(self):
-        p1 = PlanService.create_plan(
-            {"code": "plan-1", "name": "P1", "is_default": True}
-        )
-        p2 = PlanService.create_plan(
-            {"code": "plan-2", "name": "P2", "is_default": True}
-        )
+        p1 = PlanService.create_plan({"code": "plan-1", "name": "P1", "is_default": True})
+        p2 = PlanService.create_plan({"code": "plan-2", "name": "P2", "is_default": True})
         p1.refresh_from_db()
         self.assertFalse(p1.is_default)
         self.assertTrue(p2.is_default)
 
     def test_update_plan_fields(self):
-        plan = PlanService.create_plan(
-            {"code": "tier-a", "name": "Tier A", "max_agents": 5}
-        )
+        plan = PlanService.create_plan({"code": "tier-a", "name": "Tier A", "max_agents": 5})
         updated = PlanService.update_plan(
             str(plan.id),
             {"name": "Tier A Renovated", "max_agents": 10},
@@ -128,9 +123,7 @@ class SubscriptionServiceTest(TestCase):
     def test_capacity_validation_prevents_downgrade(self):
         # Create 3 active members in the org
         for i in range(3):
-            u = User.objects.create_user(
-                email=f"member{i}@beta.test", password="Password123!"
-            )
+            u = User.objects.create_user(email=f"member{i}@beta.test", password="Password123!")
             Membership.objects.create(
                 organization=self.org,
                 user=u,
@@ -201,6 +194,7 @@ class SubscriptionServiceTest(TestCase):
         from datetime import timedelta
 
         from django.utils import timezone
+
         from subscriptions.tasks import expire_overdue_trials
 
         sub = SubscriptionService.assign_plan(

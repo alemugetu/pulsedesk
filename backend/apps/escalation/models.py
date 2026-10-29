@@ -28,9 +28,10 @@ Design decisions:
 
 from typing import ClassVar
 
-from common.models import BaseModel
 from django.db import models
 from django.db.models import Q
+
+from common.models import BaseModel
 from incidents.models import Incident
 from organizations.models import Organization
 

@@ -8,3 +8,10 @@ daphne==4.2.3
 django-stubs==6.1.0
 django-stubs-ext==6.1.0
 djangorestframework-stubs==3.18.1
+
+# Code quality, linting, formatting & pre-commit
+ruff==0.16.1
+black==26.5.1
+isort==8.0.1
+mypy==2.3.0
+pre-commit==4.6.1

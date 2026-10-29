@@ -46,9 +46,7 @@ else:
     DATABASES = {"default": env.db_url_config(_db_url)}
 
 DATABASES["default"].setdefault("OPTIONS", {})
-DATABASES["default"]["OPTIONS"].setdefault(
-    "sslmode", env("DB_SSLMODE", default="prefer")
-)
+DATABASES["default"]["OPTIONS"].setdefault("sslmode", env("DB_SSLMODE", default="prefer"))
 
 # ---------------------------------------------------------------------------
 # Static Files & WhiteNoise
@@ -130,9 +128,7 @@ EMAIL_BACKEND = "anymail.backends.resend.EmailBackend"
 ANYMAIL = {
     "RESEND_API_KEY": env("RESEND_API_KEY"),
 }
-DEFAULT_FROM_EMAIL = env(
-    "DEFAULT_FROM_EMAIL", default="PulseDesk <onboarding@resend.dev>"
-)
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="PulseDesk <onboarding@resend.dev>")
 
 # ---------------------------------------------------------------------------
 # Email Link URLs — production
@@ -190,9 +186,7 @@ for _origin in CORS_ALLOWED_ORIGINS:
 # Enable subprotocol authentication for WebSockets (Sec-WebSocket-Protocol: pulsedesk.realtime.<jwt>)
 # Required for browser WebSockets connecting from Vercel to Render, as browsers
 # cannot attach custom HTTP Authorization headers to WebSocket handshakes.
-REALTIME_ALLOW_SUBPROTOCOL_AUTH = env.bool(
-    "REALTIME_ALLOW_SUBPROTOCOL_AUTH", default=True
-)
+REALTIME_ALLOW_SUBPROTOCOL_AUTH = env.bool("REALTIME_ALLOW_SUBPROTOCOL_AUTH", default=True)
 
 # Channels — production Redis channel layer (with in-memory fallback if unconfigured or localhost)
 _channel_redis = env("CHANNEL_REDIS_URL", default=CELERY_BROKER_URL)
@@ -214,5 +208,3 @@ else:
             "BACKEND": "channels.layers.InMemoryChannelLayer",
         },
     }
-
-

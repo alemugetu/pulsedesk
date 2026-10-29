@@ -7,10 +7,11 @@ Tests for report API views and endpoints.
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.utils import timezone as django_timezone
+from rest_framework.test import APIClient
+
 from incidents.models import Incident, IncidentPriority, IncidentStatus
 from organizations.models import Membership, MembershipStatus, Role
 from organizations.services import OrganizationService, RBACService
-from rest_framework.test import APIClient
 from sla.models import SLAPolicy, SLATarget
 
 User = get_user_model()
@@ -323,9 +324,7 @@ class SLAPerformanceViewTests(TestCase):
             assignee=self.membership,
         )
 
-        response = self.api_client.get(
-            f"/api/v1/organizations/{self.organization.id}/reports/sla/"
-        )
+        response = self.api_client.get(f"/api/v1/organizations/{self.organization.id}/reports/sla/")
 
         self.assertEqual(response.status_code, 200)
         data = response.json()

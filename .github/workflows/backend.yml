@@ -43,6 +43,14 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r backend/requirements/development.txt
 
+      - name: Run code quality & lint checks (ruff, black, isort, mypy)
+        run: |
+          cd backend
+          ruff check .
+          black --check .
+          isort --check-only .
+          mypy .
+
       - name: Run Django system check
         run: |
           python backend/manage.py check --settings=config.settings.testing

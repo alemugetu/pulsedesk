@@ -27,13 +27,14 @@ Covers:
 
 import uuid
 
-from audit_logs.models import AuditAction, AuditLog
 from django.contrib.auth import get_user_model
 from django.test import TestCase
-from organizations.models import Membership, MembershipStatus, Role
-from organizations.services import OrganizationService
 from rest_framework import status
 from rest_framework.test import APIClient
+
+from audit_logs.models import AuditAction, AuditLog
+from organizations.models import Membership, MembershipStatus, Role
+from organizations.services import OrganizationService
 from rest_framework_simplejwt.tokens import RefreshToken
 from settings.models import OrganizationSettings
 from settings.selectors import get_settings_for_organization
@@ -131,14 +132,10 @@ class SettingsGetAPITest(TwoOrgsFixture):
     def test_get_for_legacy_org_creates_settings_on_demand(self):
         # Simulate a legacy org by deleting its settings row.
         OrganizationSettings.objects.filter(organization=self.org_a).delete()
-        self.assertFalse(
-            OrganizationSettings.objects.filter(organization=self.org_a).exists()
-        )
+        self.assertFalse(OrganizationSettings.objects.filter(organization=self.org_a).exists())
         response = self.client_a.get(_settings_url(self.org_a.id))
         self.assertEqual(response.status_code, 200)
-        self.assertTrue(
-            OrganizationSettings.objects.filter(organization=self.org_a).exists()
-        )
+        self.assertTrue(OrganizationSettings.objects.filter(organization=self.org_a).exists())
 
     def test_get_unauthenticated_returns_401(self):
         response = APIClient().get(_settings_url(self.org_a.id))
@@ -424,9 +421,7 @@ class SettingsSecurityMatrixTest(TestCase):
             (self.user_a_agent, "agent"),
             (self.user_a_admin, "organization-admin"),
         ]:
-            Membership.objects.create(
-                user=user, organization=self.org_a, status="ACTIVE"
-            )
+            Membership.objects.create(user=user, organization=self.org_a, status="ACTIVE")
             _assign_role(user, self.org_a, role_slug)
 
         # Org B

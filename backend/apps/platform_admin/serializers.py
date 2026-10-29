@@ -1,7 +1,8 @@
 """Serializers for platform administration foundation."""
 
-from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
+
+from drf_spectacular.utils import extend_schema_field
 
 
 class PlatformAuthStatusSerializer(serializers.Serializer):
@@ -65,9 +66,7 @@ class PlatformOrganizationDetailSerializer(serializers.Serializer):
     members_count = serializers.IntegerField(read_only=True)
     incidents_count = serializers.IntegerField(read_only=True)
     owner = PlatformOrganizationOwnerSerializer(read_only=True, allow_null=True)
-    recent_audit_logs = PlatformOrganizationAuditLogSerializer(
-        many=True, read_only=True
-    )
+    recent_audit_logs = PlatformOrganizationAuditLogSerializer(many=True, read_only=True)
     message = serializers.CharField(read_only=True, required=False)
     created_at = serializers.DateTimeField(read_only=True)
     updated_at = serializers.DateTimeField(read_only=True)
@@ -193,9 +192,7 @@ class PlatformCeleryHealthSerializer(serializers.Serializer):
     status = serializers.CharField(read_only=True)
     mode = serializers.CharField(read_only=True)
     workers_count = serializers.IntegerField(read_only=True)
-    workers = serializers.ListField(
-        child=serializers.CharField(), read_only=True, default=list
-    )
+    workers = serializers.ListField(child=serializers.CharField(), read_only=True, default=list)
     active_queues = serializers.ListField(
         child=serializers.CharField(), read_only=True, default=list
     )

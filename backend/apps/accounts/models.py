@@ -1,9 +1,10 @@
 from typing import ClassVar
 
-from common.models import BaseModel
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.db import models
 from django.utils import timezone
+
+from common.models import BaseModel
 
 
 class UserManager(BaseUserManager):

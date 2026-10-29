@@ -1,6 +1,7 @@
-from dashboard import services as dashboard_services_module
 from django.contrib.auth import get_user_model
 from django.test import TestCase
+
+from dashboard import services as dashboard_services_module
 
 User = get_user_model()
 
@@ -50,7 +51,7 @@ class DashboardServicesModuleTest(TestCase):
         from dashboard import views as dashboard_views_module
 
         source = dashboard_views_module.__file__
-        with open(source, "r", encoding="utf-8") as fh:
+        with open(source, encoding="utf-8") as fh:
             src = fh.read()
         self.assertIn("from .selectors import", src)
         self.assertNotIn("from .services import", src)

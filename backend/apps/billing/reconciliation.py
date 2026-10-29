@@ -8,6 +8,11 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from django.core.exceptions import ValidationError
+from django.db import transaction
+from django.db.models import Count, Sum
+from django.utils import timezone
+
 from audit_logs.models import AuditAction
 from audit_logs.services import AuditLogService
 from billing.models import (
@@ -15,10 +20,6 @@ from billing.models import (
     PaymentTransactionStatus,
 )
 from billing.services import BillingService
-from django.core.exceptions import ValidationError
-from django.db import transaction
-from django.db.models import Count, Sum
-from django.utils import timezone
 
 logger = logging.getLogger(__name__)
 
@@ -160,7 +161,9 @@ class PaymentReconciliationService:
         Transitions status to REJECTED. Does NOT activate subscription.
         """
         if not rejection_reason or not rejection_reason.strip():
-            raise ValidationError("A clear rejection reason is required to reject a payment transaction.")
+            raise ValidationError(
+                "A clear rejection reason is required to reject a payment transaction."
+            )
 
         qs = PaymentTransaction.objects.select_for_update(of=("self",)).select_related(
             "organization", "plan", "subscription"

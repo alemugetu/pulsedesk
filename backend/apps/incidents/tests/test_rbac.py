@@ -1,34 +1,23 @@
 from django.contrib.auth import get_user_model
+from rest_framework import status
+from rest_framework.test import APITestCase
+
 from incidents.services import IncidentService
 from organizations.models import Membership, MembershipStatus, Role
 from organizations.services import OrganizationService
-from rest_framework import status
-from rest_framework.test import APITestCase
 
 User = get_user_model()
 
 
 class IncidentRBACTest(APITestCase):
     def setUp(self):
-        self.owner = User.objects.create_user(
-            email="owner@example.com", password="Password123!"
-        )
-        self.admin = User.objects.create_user(
-            email="admin@example.com", password="Password123!"
-        )
-        self.ops = User.objects.create_user(
-            email="ops@example.com", password="Password123!"
-        )
-        self.agent = User.objects.create_user(
-            email="agent@example.com", password="Password123!"
-        )
-        self.viewer = User.objects.create_user(
-            email="viewer@example.com", password="Password123!"
-        )
+        self.owner = User.objects.create_user(email="owner@example.com", password="Password123!")
+        self.admin = User.objects.create_user(email="admin@example.com", password="Password123!")
+        self.ops = User.objects.create_user(email="ops@example.com", password="Password123!")
+        self.agent = User.objects.create_user(email="agent@example.com", password="Password123!")
+        self.viewer = User.objects.create_user(email="viewer@example.com", password="Password123!")
 
-        self.org = OrganizationService.create_organization(
-            user=self.owner, name="Acme Corp"
-        )
+        self.org = OrganizationService.create_organization(user=self.owner, name="Acme Corp")
 
         self.add_member(self.admin, "organization-admin")
         self.add_member(self.ops, "operations-manager")
@@ -38,9 +27,7 @@ class IncidentRBACTest(APITestCase):
         self.url = f"/api/v1/organizations/{self.org.id}/incidents/"
 
     def add_member(self, user, role_slug):
-        role = Role.objects.get(
-            organization=self.org, slug=role_slug, is_system_role=True
-        )
+        role = Role.objects.get(organization=self.org, slug=role_slug, is_system_role=True)
         Membership.objects.create(
             user=user,
             organization=self.org,
@@ -53,16 +40,12 @@ class IncidentRBACTest(APITestCase):
         res_get = self.client.get(self.url)
         self.assertEqual(res_get.status_code, status.HTTP_200_OK)
 
-        res_post = self.client.post(
-            self.url, {"title": "Viewer Incident"}, format="json"
-        )
+        res_post = self.client.post(self.url, {"title": "Viewer Incident"}, format="json")
         self.assertEqual(res_post.status_code, status.HTTP_403_FORBIDDEN)
 
     def test_agent_can_create_and_update_but_cannot_assign(self):
         self.client.force_authenticate(user=self.agent)
-        res_post = self.client.post(
-            self.url, {"title": "Agent Incident"}, format="json"
-        )
+        res_post = self.client.post(self.url, {"title": "Agent Incident"}, format="json")
         self.assertEqual(res_post.status_code, status.HTTP_201_CREATED)
         inc_id = res_post.data["id"]
 

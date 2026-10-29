@@ -1,4 +1,5 @@
 from django.urls import path
+
 from sla import views
 
 app_name = "sla"

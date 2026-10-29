@@ -15,6 +15,12 @@ URL hierarchy (all under /api/v1/organizations/<organization_id>/):
 
 from typing import ClassVar
 
+from rest_framework import status
+from rest_framework.exceptions import NotFound, PermissionDenied
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
 from drf_spectacular.utils import (
     OpenApiParameter,
     OpenApiResponse,
@@ -47,11 +53,6 @@ from escalation.services import (
 from incidents.selectors import get_incident
 from organizations.permissions import IsOrganizationMember
 from organizations.selectors import user_has_permission
-from rest_framework import status
-from rest_framework.exceptions import NotFound, PermissionDenied
-from rest_framework.permissions import IsAuthenticated
-from rest_framework.response import Response
-from rest_framework.views import APIView
 
 _ORG_ID_PARAM = OpenApiParameter(
     name="organization_id",
@@ -117,12 +118,8 @@ class EscalationPolicyListCreateView(APIView):
         },
     )
     def get(self, request, organization_id):
-        if not user_has_permission(
-            request.user, request.organization, "escalation.view"
-        ):
-            raise PermissionDenied(
-                "You do not have permission to view escalation policies."
-            )
+        if not user_has_permission(request.user, request.organization, "escalation.view"):
+            raise PermissionDenied("You do not have permission to view escalation policies.")
 
         is_active_param = request.query_params.get("is_active")
         is_active = None
@@ -152,12 +149,8 @@ class EscalationPolicyListCreateView(APIView):
         },
     )
     def post(self, request, organization_id):
-        if not user_has_permission(
-            request.user, request.organization, "escalation.manage"
-        ):
-            raise PermissionDenied(
-                "You do not have permission to manage escalation policies."
-            )
+        if not user_has_permission(request.user, request.organization, "escalation.manage"):
+            raise PermissionDenied("You do not have permission to manage escalation policies.")
         serializer = EscalationPolicyCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
@@ -170,9 +163,7 @@ class EscalationPolicyListCreateView(APIView):
             is_active=data.get("is_active", True),
             is_default=data.get("is_default", False),
         )
-        return Response(
-            EscalationPolicySerializer(policy).data, status=status.HTTP_201_CREATED
-        )
+        return Response(EscalationPolicySerializer(policy).data, status=status.HTTP_201_CREATED)
 
 
 @extend_schema(tags=["Escalation Policies"])
@@ -202,16 +193,10 @@ class EscalationPolicyDetailView(APIView):
         },
     )
     def get(self, request, organization_id, policy_id):
-        if not user_has_permission(
-            request.user, request.organization, "escalation.view"
-        ):
-            raise PermissionDenied(
-                "You do not have permission to view escalation policies."
-            )
+        if not user_has_permission(request.user, request.organization, "escalation.view"):
+            raise PermissionDenied("You do not have permission to view escalation policies.")
         policy = self._get_policy_or_404(request, policy_id)
-        return Response(
-            EscalationPolicySerializer(policy).data, status=status.HTTP_200_OK
-        )
+        return Response(EscalationPolicySerializer(policy).data, status=status.HTTP_200_OK)
 
     @extend_schema(
         summary="Update escalation policy",
@@ -230,12 +215,8 @@ class EscalationPolicyDetailView(APIView):
         },
     )
     def patch(self, request, organization_id, policy_id):
-        if not user_has_permission(
-            request.user, request.organization, "escalation.manage"
-        ):
-            raise PermissionDenied(
-                "You do not have permission to manage escalation policies."
-            )
+        if not user_has_permission(request.user, request.organization, "escalation.manage"):
+            raise PermissionDenied("You do not have permission to manage escalation policies.")
         policy = self._get_policy_or_404(request, policy_id)
         serializer = EscalationPolicyUpdateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -249,9 +230,7 @@ class EscalationPolicyDetailView(APIView):
             is_active=data.get("is_active"),
             is_default=data.get("is_default"),
         )
-        return Response(
-            EscalationPolicySerializer(updated).data, status=status.HTTP_200_OK
-        )
+        return Response(EscalationPolicySerializer(updated).data, status=status.HTTP_200_OK)
 
 
 # ---------------------------------------------------------------------------
@@ -286,12 +265,8 @@ class EscalationLevelListCreateView(APIView):
         },
     )
     def get(self, request, organization_id, policy_id):
-        if not user_has_permission(
-            request.user, request.organization, "escalation.view"
-        ):
-            raise PermissionDenied(
-                "You do not have permission to view escalation policies."
-            )
+        if not user_has_permission(request.user, request.organization, "escalation.view"):
+            raise PermissionDenied("You do not have permission to view escalation policies.")
         policy = self._get_policy_or_404(request, policy_id)
         levels = get_escalation_levels(policy)
         return Response(
@@ -317,12 +292,8 @@ class EscalationLevelListCreateView(APIView):
         },
     )
     def post(self, request, organization_id, policy_id):
-        if not user_has_permission(
-            request.user, request.organization, "escalation.manage"
-        ):
-            raise PermissionDenied(
-                "You do not have permission to manage escalation policies."
-            )
+        if not user_has_permission(request.user, request.organization, "escalation.manage"):
+            raise PermissionDenied("You do not have permission to manage escalation policies.")
         policy = self._get_policy_or_404(request, policy_id)
         serializer = EscalationLevelCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -337,9 +308,7 @@ class EscalationLevelListCreateView(APIView):
             target_type=data["target_type"],
             target_reference=data.get("target_reference", ""),
         )
-        return Response(
-            EscalationLevelSerializer(level).data, status=status.HTTP_201_CREATED
-        )
+        return Response(EscalationLevelSerializer(level).data, status=status.HTTP_201_CREATED)
 
 
 @extend_schema(tags=["Escalation Levels"])
@@ -372,16 +341,10 @@ class EscalationLevelDetailView(APIView):
         },
     )
     def get(self, request, organization_id, policy_id, level_id):
-        if not user_has_permission(
-            request.user, request.organization, "escalation.view"
-        ):
-            raise PermissionDenied(
-                "You do not have permission to view escalation policies."
-            )
+        if not user_has_permission(request.user, request.organization, "escalation.view"):
+            raise PermissionDenied("You do not have permission to view escalation policies.")
         level = self._get_level_or_404(request, policy_id, level_id)
-        return Response(
-            EscalationLevelSerializer(level).data, status=status.HTTP_200_OK
-        )
+        return Response(EscalationLevelSerializer(level).data, status=status.HTTP_200_OK)
 
     @extend_schema(
         summary="Update escalation level",
@@ -400,12 +363,8 @@ class EscalationLevelDetailView(APIView):
         },
     )
     def patch(self, request, organization_id, policy_id, level_id):
-        if not user_has_permission(
-            request.user, request.organization, "escalation.manage"
-        ):
-            raise PermissionDenied(
-                "You do not have permission to manage escalation policies."
-            )
+        if not user_has_permission(request.user, request.organization, "escalation.manage"):
+            raise PermissionDenied("You do not have permission to manage escalation policies.")
         level = self._get_level_or_404(request, policy_id, level_id)
         serializer = EscalationLevelUpdateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -419,9 +378,7 @@ class EscalationLevelDetailView(APIView):
             target_type=data.get("target_type"),
             target_reference=data.get("target_reference"),
         )
-        return Response(
-            EscalationLevelSerializer(updated).data, status=status.HTTP_200_OK
-        )
+        return Response(EscalationLevelSerializer(updated).data, status=status.HTTP_200_OK)
 
 
 # ---------------------------------------------------------------------------
@@ -456,17 +413,11 @@ class EscalationRuleListCreateView(APIView):
         },
     )
     def get(self, request, organization_id, policy_id):
-        if not user_has_permission(
-            request.user, request.organization, "escalation.view"
-        ):
-            raise PermissionDenied(
-                "You do not have permission to view escalation policies."
-            )
+        if not user_has_permission(request.user, request.organization, "escalation.view"):
+            raise PermissionDenied("You do not have permission to view escalation policies.")
         policy = self._get_policy_or_404(request, policy_id)
         rules = get_escalation_rules(policy)
-        return Response(
-            EscalationRuleSerializer(rules, many=True).data, status=status.HTTP_200_OK
-        )
+        return Response(EscalationRuleSerializer(rules, many=True).data, status=status.HTTP_200_OK)
 
     @extend_schema(
         summary="Create escalation rule",
@@ -486,12 +437,8 @@ class EscalationRuleListCreateView(APIView):
         },
     )
     def post(self, request, organization_id, policy_id):
-        if not user_has_permission(
-            request.user, request.organization, "escalation.manage"
-        ):
-            raise PermissionDenied(
-                "You do not have permission to manage escalation policies."
-            )
+        if not user_has_permission(request.user, request.organization, "escalation.manage"):
+            raise PermissionDenied("You do not have permission to manage escalation policies.")
         policy = self._get_policy_or_404(request, policy_id)
         serializer = EscalationRuleCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -503,9 +450,7 @@ class EscalationRuleListCreateView(APIView):
             trigger_type=data["trigger_type"],
             is_active=data.get("is_active", True),
         )
-        return Response(
-            EscalationRuleSerializer(rule).data, status=status.HTTP_201_CREATED
-        )
+        return Response(EscalationRuleSerializer(rule).data, status=status.HTTP_201_CREATED)
 
 
 # ---------------------------------------------------------------------------
@@ -561,12 +506,8 @@ class IncidentEscalationHistoryView(APIView):
         },
     )
     def get(self, request, organization_id, incident_id):
-        if not user_has_permission(
-            request.user, request.organization, "escalation.view"
-        ):
-            raise PermissionDenied(
-                "You do not have permission to view escalation history."
-            )
+        if not user_has_permission(request.user, request.organization, "escalation.view"):
+            raise PermissionDenied("You do not have permission to view escalation history.")
 
         incident = self._get_incident_or_404(request, incident_id)
 
@@ -618,12 +559,8 @@ class IncidentEscalationEvaluateView(APIView):
         },
     )
     def post(self, request, organization_id, incident_id):
-        if not user_has_permission(
-            request.user, request.organization, "escalation.evaluate"
-        ):
-            raise PermissionDenied(
-                "You do not have permission to evaluate escalations."
-            )
+        if not user_has_permission(request.user, request.organization, "escalation.evaluate"):
+            raise PermissionDenied("You do not have permission to evaluate escalations.")
 
         incident = get_incident(request.organization, incident_id)
         if not incident:
@@ -647,9 +584,7 @@ class IncidentEscalationEvaluateView(APIView):
             ).prefetch_related("events")
             first = escalations.first()
             if first:
-                return Response(
-                    IncidentEscalationSerializer(first).data, status=status.HTTP_200_OK
-                )
+                return Response(IncidentEscalationSerializer(first).data, status=status.HTTP_200_OK)
 
         return Response(
             {

@@ -1,25 +1,26 @@
 #!/usr/bin/env python
 import os
+
 import django
 
-os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings.development')
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings.development")
 django.setup()
 
-from incidents.models import Incident, IncidentPriority
-from incidents.services import IncidentService
-from organizations.models import Organization, Membership
 from accounts.models import User
+from incidents.models import IncidentPriority
+from incidents.services import IncidentService
+from organizations.models import Membership, Organization
 
 # Get the organization
 org = Organization.objects.first()
 print(f"Organization: {org.name} ({org.id})")
 
 # Get the user with active membership
-user = User.objects.filter(email='alemugetu78@gmail.com').first()
+user = User.objects.filter(email="alemugetu78@gmail.com").first()
 print(f"User: {user.email} ({user.id})")
 
 # Get the user's membership
-membership = Membership.objects.filter(user=user, organization=org, status='ACTIVE').first()
+membership = Membership.objects.filter(user=user, organization=org, status="ACTIVE").first()
 print(f"Membership: {membership.id if membership else 'None'}")
 
 if membership:
@@ -33,7 +34,7 @@ if membership:
     )
     print(f"\nCreated incident: {incident.incident_number} ({incident.id})")
     print(f"Has SLA: {hasattr(incident, 'sla')}")
-    if hasattr(incident, 'sla'):
+    if hasattr(incident, "sla"):
         print(f"SLA Response Deadline: {incident.sla.response_deadline}")
         print(f"SLA Resolution Deadline: {incident.sla.resolution_deadline}")
         print(f"SLA Response Breached: {incident.sla.response_breached}")

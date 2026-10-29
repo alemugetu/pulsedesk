@@ -10,11 +10,12 @@ Validates:
 """
 
 from django.contrib.auth import get_user_model
+from rest_framework import status
+from rest_framework.test import APITestCase
+
 from incidents.models import IncidentPriority
 from incidents.services import IncidentService
 from organizations.services import OrganizationService
-from rest_framework import status
-from rest_framework.test import APITestCase
 from sla.services import SLAPolicyService
 
 User = get_user_model()
@@ -22,12 +23,8 @@ User = get_user_model()
 
 class SLAPolicyAPITest(APITestCase):
     def setUp(self):
-        self.owner = User.objects.create_user(
-            email="owner@api.test", password="Password123!"
-        )
-        self.org = OrganizationService.create_organization(
-            user=self.owner, name="API Test Org"
-        )
+        self.owner = User.objects.create_user(email="owner@api.test", password="Password123!")
+        self.org = OrganizationService.create_organization(user=self.owner, name="API Test Org")
         self.membership = self.owner.memberships.get(organization=self.org)
         self.client.force_authenticate(user=self.owner)
         self.list_url = f"/api/v1/organizations/{self.org.id}/sla-policies/"
@@ -89,9 +86,7 @@ class SLAPolicyAPITest(APITestCase):
         self.assertEqual(res.status_code, status.HTTP_401_UNAUTHORIZED)
 
     def test_non_member_returns_404(self):
-        outsider = User.objects.create_user(
-            email="outsider@api.test", password="Password123!"
-        )
+        outsider = User.objects.create_user(email="outsider@api.test", password="Password123!")
         self.client.force_authenticate(user=outsider)
         res = self.client.get(self.list_url)
         self.assertEqual(res.status_code, status.HTTP_404_NOT_FOUND)
@@ -118,9 +113,7 @@ class SLATargetAPITest(APITestCase):
         self.owner = User.objects.create_user(
             email="owner@target-api.test", password="Password123!"
         )
-        self.org = OrganizationService.create_organization(
-            user=self.owner, name="Target API Org"
-        )
+        self.org = OrganizationService.create_organization(user=self.owner, name="Target API Org")
         self.membership = self.owner.memberships.get(organization=self.org)
         self.client.force_authenticate(user=self.owner)
         self.policy = SLAPolicyService.create_sla_policy(
@@ -129,8 +122,7 @@ class SLATargetAPITest(APITestCase):
             name="Target Test Policy",
         )
         self.target_list_url = (
-            f"/api/v1/organizations/{self.org.id}"
-            f"/sla-policies/{self.policy.id}/targets/"
+            f"/api/v1/organizations/{self.org.id}" f"/sla-policies/{self.policy.id}/targets/"
         )
 
     def test_list_targets_empty(self):
@@ -221,9 +213,7 @@ class IncidentSLASummaryAPITest(APITestCase):
         self.owner = User.objects.create_user(
             email="owner@sla-summary.test", password="Password123!"
         )
-        self.org = OrganizationService.create_organization(
-            user=self.owner, name="SLA Summary Org"
-        )
+        self.org = OrganizationService.create_organization(user=self.owner, name="SLA Summary Org")
         self.membership = self.owner.memberships.get(organization=self.org)
         self.client.force_authenticate(user=self.owner)
 
@@ -246,9 +236,7 @@ class IncidentSLASummaryAPITest(APITestCase):
         incident = IncidentService.create_incident(
             self.org, self.owner, "With SLA", priority=IncidentPriority.P1
         )
-        res = self.client.get(
-            f"/api/v1/organizations/{self.org.id}/incidents/{incident.id}/"
-        )
+        res = self.client.get(f"/api/v1/organizations/{self.org.id}/incidents/{incident.id}/")
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         self.assertIn("sla", res.data)
         sla = res.data["sla"]
@@ -270,8 +258,6 @@ class IncidentSLASummaryAPITest(APITestCase):
         org2 = OrganizationService.create_organization(user=user2, name="No Policy Org")
         incident = IncidentService.create_incident(org2, user2, "No SLA Incident")
         self.client.force_authenticate(user=user2)
-        res = self.client.get(
-            f"/api/v1/organizations/{org2.id}/incidents/{incident.id}/"
-        )
+        res = self.client.get(f"/api/v1/organizations/{org2.id}/incidents/{incident.id}/")
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         self.assertIsNone(res.data["sla"])

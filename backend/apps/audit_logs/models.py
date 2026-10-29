@@ -19,10 +19,11 @@ Immutability is enforced at three levels:
 
 from typing import ClassVar
 
-from common.models import BaseModel
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
+
+from common.models import BaseModel
 from organizations.models import Organization
 
 
@@ -44,6 +45,21 @@ class AuditAction(models.TextChoices):
     INCIDENT_CLOSED = "incident.closed", "Incident Closed"
     INCIDENT_WATCHED = "incident.watched", "Incident Watched"
     INCIDENT_UNWATCHED = "incident.unwatched", "Incident Unwatched"
+    INCIDENT_CLONED = "incident.cloned", "Incident Cloned"
+    INCIDENT_BULK_UPDATED = "incident.bulk_updated", "Incident Bulk Updated"
+    TEMPLATE_CREATED = "incident_template.created", "Incident Template Created"
+    TEMPLATE_UPDATED = "incident_template.updated", "Incident Template Updated"
+    TEMPLATE_DELETED = "incident_template.deleted", "Incident Template Deleted"
+    INCIDENT_MERGED = "incident.merged", "Incident Merged"
+    RELATIONSHIP_CREATED = "incident_relationship.created", "Incident Relationship Created"
+    RELATIONSHIP_DELETED = "incident_relationship.deleted", "Incident Relationship Deleted"
+    CUSTOM_FIELD_CREATED = "custom_field.created", "Custom Field Created"
+    CUSTOM_FIELD_UPDATED = "custom_field.updated", "Custom Field Updated"
+    CUSTOM_FIELD_DELETED = "custom_field.deleted", "Custom Field Deleted"
+    RECURRING_SCHEDULE_CREATED = "recurring_schedule.created", "Recurring Schedule Created"
+    RECURRING_SCHEDULE_UPDATED = "recurring_schedule.updated", "Recurring Schedule Updated"
+    RECURRING_SCHEDULE_DELETED = "recurring_schedule.deleted", "Recurring Schedule Deleted"
+    RECURRING_INCIDENT_TRIGGERED = "recurring_incident.triggered", "Recurring Incident Triggered"
 
     # ── Comments ───────────────────────────────────────────────────────
     COMMENT_CREATED = "comment.created", "Comment Created"
@@ -93,7 +109,10 @@ class AuditAction(models.TextChoices):
     PAYMENT_RECEIPT_UPLOADED = "billing.payment_receipt_uploaded", "Payment Receipt Uploaded"
     PAYMENT_APPROVED = "billing.payment_approved", "Payment Approved"
     PAYMENT_REJECTED = "billing.payment_rejected", "Payment Rejected"
-    PAYMENT_METHOD_CONFIG_UPDATED = "billing.payment_method_config_updated", "Payment Method Config Updated"
+    PAYMENT_METHOD_CONFIG_UPDATED = (
+        "billing.payment_method_config_updated",
+        "Payment Method Config Updated",
+    )
 
 
 class AuditLog(BaseModel):
@@ -211,9 +230,7 @@ class AuditLog(BaseModel):
         update paths, but this guard catches accidental code-level mutations.
         """
         if not self._state.adding:
-            raise ValidationError(
-                "AuditLog records are immutable and cannot be modified."
-            )
+            raise ValidationError("AuditLog records are immutable and cannot be modified.")
         super().save(*args, **kwargs)
 
     def delete(self, *args, **kwargs):

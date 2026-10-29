@@ -1,6 +1,7 @@
-from comments.services import CommentService, CommentValidationError
 from django.contrib.auth import get_user_model
 from django.test import TestCase
+
+from comments.services import CommentService, CommentValidationError
 from incidents.services import IncidentService
 from organizations.models import Membership, MembershipStatus
 from organizations.services import OrganizationService
@@ -10,12 +11,8 @@ User = get_user_model()
 
 class CommentServiceTest(TestCase):
     def setUp(self):
-        self.user = User.objects.create_user(
-            email="owner@example.com", password="Password123!"
-        )
-        self.org = OrganizationService.create_organization(
-            user=self.user, name="Acme Corp"
-        )
+        self.user = User.objects.create_user(email="owner@example.com", password="Password123!")
+        self.org = OrganizationService.create_organization(user=self.user, name="Acme Corp")
         self.incident = IncidentService.create_incident(
             organization=self.org,
             reporter_user=self.user,
@@ -59,9 +56,7 @@ class CommentServiceTest(TestCase):
 
     def test_create_comment_unauthorized_user(self):
         # User not in organization
-        other_user = User.objects.create_user(
-            email="other@example.com", password="Password123!"
-        )
+        other_user = User.objects.create_user(email="other@example.com", password="Password123!")
         with self.assertRaises(CommentValidationError) as cm:
             CommentService.create_comment(
                 incident=self.incident,
@@ -93,9 +88,7 @@ class CommentServiceTest(TestCase):
 
     def test_create_comment_with_cross_tenant_mention(self):
         # Create user in different organization
-        other_org = OrganizationService.create_organization(
-            user=self.user, name="Other Corp"
-        )
+        other_org = OrganizationService.create_organization(user=self.user, name="Other Corp")
         external_user = User.objects.create_user(
             email="external@example.com", password="Password123!"
         )
@@ -141,9 +134,7 @@ class CommentServiceTest(TestCase):
         self.assertTrue(updated.is_internal)
 
     def test_update_other_user_comment_denied(self):
-        other_user = User.objects.create_user(
-            email="other@example.com", password="Password123!"
-        )
+        other_user = User.objects.create_user(email="other@example.com", password="Password123!")
         Membership.objects.create(
             user=other_user,
             organization=self.org,
@@ -195,9 +186,7 @@ class CommentServiceTest(TestCase):
         self.assertFalse(Comment.objects.filter(id=comment_id).exists())
 
     def test_delete_other_user_comment_denied(self):
-        other_user = User.objects.create_user(
-            email="other@example.com", password="Password123!"
-        )
+        other_user = User.objects.create_user(email="other@example.com", password="Password123!")
         Membership.objects.create(
             user=other_user,
             organization=self.org,

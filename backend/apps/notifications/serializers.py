@@ -93,7 +93,12 @@ class NotificationPreferenceSerializer(serializers.ModelSerializer):
             "email_enabled",
             "in_app_enabled",
         )
-        read_only_fields: ClassVar[tuple[str, ...]] = ("id", "organization", "organization_name", "user")
+        read_only_fields: ClassVar[tuple[str, ...]] = (
+            "id",
+            "organization",
+            "organization_name",
+            "user",
+        )
 
 
 class NotificationPreferenceUpdateSerializer(serializers.ModelSerializer):
@@ -122,18 +127,12 @@ class MarkAllNotificationsReadSerializer(serializers.Serializer):
 class NotificationDeliverySerializer(serializers.ModelSerializer):
     """Serializer for tracking notification delivery records."""
 
-    notification_title = serializers.CharField(
-        source="notification.title", read_only=True
-    )
+    notification_title = serializers.CharField(source="notification.title", read_only=True)
     notification_type = serializers.CharField(
         source="notification.notification_type", read_only=True
     )
-    recipient_email = serializers.CharField(
-        source="notification.recipient.email", read_only=True
-    )
-    organization_id = serializers.UUIDField(
-        source="notification.organization_id", read_only=True
-    )
+    recipient_email = serializers.CharField(source="notification.recipient.email", read_only=True)
+    organization_id = serializers.UUIDField(source="notification.organization_id", read_only=True)
     organization_name = serializers.CharField(
         source="notification.organization.name", read_only=True, default="Platform"
     )
@@ -233,4 +232,3 @@ class PlatformBroadcastSerializer(serializers.Serializer):
         default=None,
     )
     send_email = serializers.BooleanField(default=False)
-

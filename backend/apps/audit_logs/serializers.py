@@ -8,9 +8,10 @@ are not surfaced.
 
 from typing import ClassVar
 
+from rest_framework import serializers
+
 from audit_logs.models import AuditLog
 from drf_spectacular.utils import extend_schema_field
-from rest_framework import serializers
 
 
 class AuditLogActorSerializer(serializers.Serializer):

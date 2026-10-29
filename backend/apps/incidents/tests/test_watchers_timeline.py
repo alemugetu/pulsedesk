@@ -1,31 +1,25 @@
 from unittest.mock import patch
+
 from django.contrib.auth import get_user_model
+from rest_framework import status
+from rest_framework.test import APITestCase
+
+from comments.services import CommentService
 from incidents.models import IncidentPriority, IncidentStatus, IncidentWatcher
 from incidents.services import IncidentService, IncidentWatcherService
 from organizations.models import Membership, MembershipStatus, Role
 from organizations.services import OrganizationService
-from rest_framework import status
-from rest_framework.test import APITestCase
-from comments.services import CommentService
 
 User = get_user_model()
 
 
 class IncidentWatchersAndTimelineTest(APITestCase):
     def setUp(self):
-        self.owner = User.objects.create_user(
-            email="owner@example.com", password="Password123!"
-        )
-        self.agent = User.objects.create_user(
-            email="agent@example.com", password="Password123!"
-        )
-        self.viewer = User.objects.create_user(
-            email="viewer@example.com", password="Password123!"
-        )
+        self.owner = User.objects.create_user(email="owner@example.com", password="Password123!")
+        self.agent = User.objects.create_user(email="agent@example.com", password="Password123!")
+        self.viewer = User.objects.create_user(email="viewer@example.com", password="Password123!")
 
-        self.org = OrganizationService.create_organization(
-            user=self.owner, name="Watchers Corp"
-        )
+        self.org = OrganizationService.create_organization(user=self.owner, name="Watchers Corp")
 
         self.add_member(self.agent, "agent")
         self.add_member(self.viewer, "viewer")
@@ -38,15 +32,19 @@ class IncidentWatchersAndTimelineTest(APITestCase):
             priority=IncidentPriority.P2,
         )
 
-        self.watchers_url = f"/api/v1/organizations/{self.org.id}/incidents/{self.incident.id}/watchers/"
+        self.watchers_url = (
+            f"/api/v1/organizations/{self.org.id}/incidents/{self.incident.id}/watchers/"
+        )
         self.watch_url = f"/api/v1/organizations/{self.org.id}/incidents/{self.incident.id}/watch/"
-        self.timeline_url = f"/api/v1/organizations/{self.org.id}/incidents/{self.incident.id}/timeline/"
-        self.comments_url = f"/api/v1/organizations/{self.org.id}/incidents/{self.incident.id}/comments/"
+        self.timeline_url = (
+            f"/api/v1/organizations/{self.org.id}/incidents/{self.incident.id}/timeline/"
+        )
+        self.comments_url = (
+            f"/api/v1/organizations/{self.org.id}/incidents/{self.incident.id}/comments/"
+        )
 
     def add_member(self, user, role_slug):
-        role = Role.objects.get(
-            organization=self.org, slug=role_slug, is_system_role=True
-        )
+        role = Role.objects.get(organization=self.org, slug=role_slug, is_system_role=True)
         Membership.objects.create(
             user=user,
             organization=self.org,
@@ -70,7 +68,9 @@ class IncidentWatchersAndTimelineTest(APITestCase):
         # Adding again is idempotent
         watcher2 = IncidentWatcherService.add_watcher(self.incident, self.agent, actor=self.owner)
         self.assertEqual(watcher.id, watcher2.id)
-        self.assertEqual(IncidentWatcher.objects.filter(incident=self.incident, user=self.agent).count(), 1)
+        self.assertEqual(
+            IncidentWatcher.objects.filter(incident=self.incident, user=self.agent).count(), 1
+        )
 
         # Remove watcher
         removed = IncidentWatcherService.remove_watcher(self.incident, self.agent, actor=self.owner)
@@ -78,7 +78,9 @@ class IncidentWatchersAndTimelineTest(APITestCase):
         self.assertFalse(IncidentWatcherService.is_watching(self.incident, self.agent))
 
         # Removing again returns False
-        removed2 = IncidentWatcherService.remove_watcher(self.incident, self.agent, actor=self.owner)
+        removed2 = IncidentWatcherService.remove_watcher(
+            self.incident, self.agent, actor=self.owner
+        )
         self.assertFalse(removed2)
 
     def test_watchers_api_list_and_toggle(self):
@@ -141,7 +143,9 @@ class IncidentWatchersAndTimelineTest(APITestCase):
             is_internal=True,
         )
         # Only agent has incident.view_internal_notes permission; viewer must NOT be notified!
-        internal_called_recipients = {call.kwargs.get("recipient") for call in mock_notify.call_args_list}
+        internal_called_recipients = {
+            call.kwargs.get("recipient") for call in mock_notify.call_args_list
+        }
         self.assertIn(self.agent, internal_called_recipients)
         self.assertNotIn(self.viewer, internal_called_recipients)
 
@@ -210,9 +214,7 @@ class IncidentWatchersAndTimelineTest(APITestCase):
             body="Investigating DB replica lag.",
             is_internal=False,
         )
-        agent_membership = Membership.objects.get(
-            organization=self.org, user=self.agent
-        )
+        agent_membership = Membership.objects.get(organization=self.org, user=self.agent)
         IncidentService.transition_incident_status(
             incident=self.incident,
             actor_membership=agent_membership,

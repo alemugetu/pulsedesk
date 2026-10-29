@@ -1,6 +1,7 @@
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError
 from django.test import TestCase
+
 from incidents.models import (
     Incident,
     IncidentCategory,
@@ -16,15 +17,9 @@ User = get_user_model()
 
 class IncidentModelTest(TestCase):
     def setUp(self):
-        self.user = User.objects.create_user(
-            email="owner@example.com", password="Password123!"
-        )
-        self.org = OrganizationService.create_organization(
-            user=self.user, name="Acme Corp"
-        )
-        self.owner_membership = Membership.objects.get(
-            user=self.user, organization=self.org
-        )
+        self.user = User.objects.create_user(email="owner@example.com", password="Password123!")
+        self.org = OrganizationService.create_organization(user=self.user, name="Acme Corp")
+        self.owner_membership = Membership.objects.get(user=self.user, organization=self.org)
 
     def test_category_creation_and_constraints(self):
         category = CategoryService.create_category(
@@ -46,9 +41,7 @@ class IncidentModelTest(TestCase):
             )
 
     def test_incident_creation_and_incident_number(self):
-        category = CategoryService.create_category(
-            organization=self.org, name="Application"
-        )
+        category = CategoryService.create_category(organization=self.org, name="Application")
         incident = IncidentService.create_incident(
             organization=self.org,
             reporter_user=self.user,

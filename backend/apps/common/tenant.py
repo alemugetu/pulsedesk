@@ -1,7 +1,8 @@
 from typing import ClassVar
 
-from common.models import BaseModel
 from django.db import models
+
+from common.models import BaseModel
 from organizations.models import Organization
 
 
@@ -46,6 +47,4 @@ class TenantScopedModel(BaseModel):
 
     class Meta:
         abstract = True
-        indexes: ClassVar[tuple[models.Index, ...]] = (
-            models.Index(fields=["organization"]),
-        )
+        indexes: ClassVar[tuple[models.Index, ...]] = (models.Index(fields=["organization"]),)

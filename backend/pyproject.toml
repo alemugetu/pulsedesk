@@ -1,0 +1,64 @@
+[tool.black]
+line-length = 100
+target-version = ["py312"]
+include = '\.pyi?$'
+exclude = '''
+/(
+    \.git
+  | \.venv
+  | venv
+  | \.mypy_cache
+  | \.ruff_cache
+  | migrations
+  | build
+  | dist
+)/
+'''
+
+[tool.isort]
+profile = "black"
+line_length = 100
+multi_line_output = 3
+include_trailing_comma = true
+skip = ["venv", ".venv", ".mypy_cache", ".ruff_cache", "build", "dist"]
+skip_glob = ["*/migrations/*"]
+known_django = ["django", "rest_framework"]
+known_first_party = ["apps", "config"]
+sections = ["FUTURE", "STDLIB", "DJANGO", "THIRDPARTY", "FIRSTPARTY", "LOCALFOLDER"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+exclude = [
+    ".git",
+    ".venv",
+    "venv",
+    ".mypy_cache",
+    ".ruff_cache",
+    "*/migrations/*",
+    "build",
+    "dist",
+]
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "B",   # flake8-bugbear
+    "C4",  # flake8-comprehensions
+    "UP",  # pyupgrade
+]
+ignore = [
+    "E501",   # line length handled by black
+    "B008",   # do not perform function calls in argument defaults
+    "RUF012", # mutable class attributes
+    "E402",   # module level import not at top of file (needed for django.setup() scripts)
+    "B904",   # raise ... from err
+    "UP042",  # inherit from StrEnum
+]
+
+[tool.ruff.lint.per-file-ignores]
+"*/migrations/*" = ["ALL"]
+"**/config/settings/*" = ["F401", "F403", "F405"]
+"**/tests/*" = ["S101", "B011"]

@@ -15,13 +15,13 @@ Validates:
 - EvaluationResult is a deterministic object.
 """
 
-from datetime import timedelta
-from datetime import timezone as dt_timezone
+from datetime import UTC, timedelta
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.utils import timezone
+
 from escalation.models import EscalationStatus, EscalationTriggerType
 from escalation.selectors import get_incident_escalations
 from escalation.services import EscalationEvaluationService, EscalationPolicyService
@@ -32,7 +32,7 @@ from sla.services import SLACalculationService, SLAPolicyService
 
 User = get_user_model()
 
-FROZEN_NOW = timezone.datetime(2026, 1, 15, 10, 0, 0, tzinfo=dt_timezone.utc)
+FROZEN_NOW = timezone.datetime(2026, 1, 15, 10, 0, 0, tzinfo=UTC)
 
 
 def _setup_org_with_sla_and_escalation(email_prefix: str):
@@ -41,12 +41,8 @@ def _setup_org_with_sla_and_escalation(email_prefix: str):
     default escalation policy with 3 levels and RESPONSE_BREACH rule.
     Returns (user, org, membership, incident).
     """
-    user = User.objects.create_user(
-        email=f"{email_prefix}@eval.test", password="Password123!"
-    )
-    org = OrganizationService.create_organization(
-        user=user, name=f"Eval Org {email_prefix}"
-    )
+    user = User.objects.create_user(email=f"{email_prefix}@eval.test", password="Password123!")
+    org = OrganizationService.create_organization(user=user, name=f"Eval Org {email_prefix}")
     membership = user.memberships.get(organization=org)
 
     # SLA: P1 response=15m, resolution=60m
@@ -133,9 +129,7 @@ class EscalationSkipConditionsTest(TestCase):
 
     def test_skip_when_no_escalation_policy(self):
         """Org without an escalation policy → graceful skip."""
-        user2 = User.objects.create_user(
-            email="no-esc@eval.test", password="Password123!"
-        )
+        user2 = User.objects.create_user(email="no-esc@eval.test", password="Password123!")
         org2 = OrganizationService.create_organization(user=user2, name="No Esc Org")
         membership2 = user2.memberships.get(organization=org2)
         sla2 = SLAPolicyService.create_sla_policy(

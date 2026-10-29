@@ -14,17 +14,13 @@ from rest_framework import serializers
 class IncidentSummarySerializer(serializers.Serializer):
     """Serializer for incident summary metrics."""
 
-    total_incidents = serializers.IntegerField(
-        help_text="Total incidents in date range"
-    )
+    total_incidents = serializers.IntegerField(help_text="Total incidents in date range")
     open_incidents = serializers.IntegerField(
         help_text="Currently open incidents (OPEN, ACKNOWLEDGED, IN_PROGRESS)"
     )
     resolved_incidents = serializers.IntegerField(help_text="RESOLVED status incidents")
     closed_incidents = serializers.IntegerField(help_text="CLOSED status incidents")
-    unassigned_incidents = serializers.IntegerField(
-        help_text="Open incidents without assignee"
-    )
+    unassigned_incidents = serializers.IntegerField(help_text="Open incidents without assignee")
     critical_incidents = serializers.IntegerField(help_text="P1 priority incidents")
 
 
@@ -79,9 +75,7 @@ class IncidentsByCategorySerializer(serializers.Serializer):
 class IncidentTrendSerializer(serializers.Serializer):
     """Serializer for incident trend over time."""
 
-    granularity = serializers.CharField(
-        help_text="Time granularity used (daily or weekly)"
-    )
+    granularity = serializers.CharField(help_text="Time granularity used (daily or weekly)")
     data = serializers.ListField(
         child=serializers.DictField(),
         help_text="List of time-ordered data points with date/week and count",
@@ -96,15 +90,9 @@ class IncidentTrendSerializer(serializers.Serializer):
 class SLAPerformanceSerializer(serializers.Serializer):
     """Serializer for SLA performance metrics."""
 
-    total_sla_incidents = serializers.IntegerField(
-        help_text="Total incidents with SLA tracking"
-    )
-    compliant_incidents = serializers.IntegerField(
-        help_text="SLA completed without breach"
-    )
-    breached_incidents = serializers.IntegerField(
-        help_text="SLA breached (response or resolution)"
-    )
+    total_sla_incidents = serializers.IntegerField(help_text="Total incidents with SLA tracking")
+    compliant_incidents = serializers.IntegerField(help_text="SLA completed without breach")
+    breached_incidents = serializers.IntegerField(help_text="SLA breached (response or resolution)")
     completed_sla_records = serializers.IntegerField(
         help_text="SLA records with completion timestamps"
     )

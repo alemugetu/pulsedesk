@@ -13,9 +13,10 @@ Verifies the exact per-role access matrix:
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
+from rest_framework.test import APIClient
+
 from organizations.models import Membership, Role
 from organizations.services import OrganizationService
-from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
 User = get_user_model()
@@ -66,9 +67,7 @@ class SettingsRBACMatrixTest(TestCase):
 
     def setUp(self):
         self.org_owner = _make_user("owner@example.com")
-        self.org = OrganizationService.create_organization(
-            user=self.org_owner, name="Acme Corp"
-        )
+        self.org = OrganizationService.create_organization(user=self.org_owner, name="Acme Corp")
         self.users_by_role = {}
         for slug in ROLE_SLUGS:
             user = _make_user(f"{slug.replace('-', '_')}+1@example.com")
@@ -103,9 +102,7 @@ class SettingsRBACMatrixTest(TestCase):
         for slug in ROLE_SLUGS:
             with self.subTest(role=slug):
                 client = _auth_client(self.users_by_role[slug])
-                response = client.patch(
-                    _settings_url(self.org.id), payload, format="json"
-                )
+                response = client.patch(_settings_url(self.org.id), payload, format="json")
                 expected = 200 if slug in MANAGE_ALLOWED else 403
                 self.assertEqual(
                     response.status_code,

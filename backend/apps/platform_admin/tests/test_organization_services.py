@@ -1,8 +1,10 @@
 """Tests for platform organization services and lifecycle transitions."""
 
-from audit_logs.models import AuditLog
 from django.contrib.auth import get_user_model
 from django.test import TestCase
+from rest_framework.exceptions import ValidationError
+
+from audit_logs.models import AuditLog
 from organizations.models import OrganizationStatus
 from organizations.services import OrganizationService
 from platform_admin.constants import (
@@ -11,9 +13,7 @@ from platform_admin.constants import (
     AUDIT_ACTION_ORG_SUSPENDED,
     AUDIT_ACTION_ORG_UNARCHIVED,
 )
-
 from platform_admin.services import PlatformOrganizationService
-from rest_framework.exceptions import ValidationError
 
 User = get_user_model()
 
@@ -157,4 +157,3 @@ class PlatformOrganizationServiceTest(TestCase):
                 user=self.staff_user,
             )
         self.assertIn("Only archived organizations", str(ctx.exception.detail))
-

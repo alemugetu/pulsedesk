@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from django.contrib.auth import get_user_model
+
 from organizations.models import Membership, Organization
 
 if TYPE_CHECKING:

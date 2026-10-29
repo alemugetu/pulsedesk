@@ -74,6 +74,4 @@ class CanDeleteAttachment(permissions.BasePermission):
 
         from organizations.selectors import user_has_permission
 
-        return user_has_permission(
-            request.user, request.organization, "incident.manage"
-        )
+        return user_has_permission(request.user, request.organization, "incident.manage")

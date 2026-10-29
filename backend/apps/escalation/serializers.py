@@ -7,6 +7,8 @@ and incident escalation history. Business logic lives in services.py.
 
 from typing import ClassVar
 
+from rest_framework import serializers
+
 from escalation.models import (
     EscalationEvent,
     EscalationLevel,
@@ -16,7 +18,6 @@ from escalation.models import (
     EscalationTriggerType,
     IncidentEscalation,
 )
-from rest_framework import serializers
 
 # ---------------------------------------------------------------------------
 # EscalationLevel serializers
@@ -61,9 +62,7 @@ class EscalationLevelCreateSerializer(serializers.Serializer):
 class EscalationLevelUpdateSerializer(serializers.Serializer):
     name = serializers.CharField(max_length=255, required=False, trim_whitespace=True)
     delay_minutes = serializers.IntegerField(min_value=0, required=False)
-    target_type = serializers.ChoiceField(
-        choices=EscalationTargetType.choices, required=False
-    )
+    target_type = serializers.ChoiceField(choices=EscalationTargetType.choices, required=False)
     target_reference = serializers.CharField(
         max_length=255,
         required=False,
@@ -136,9 +135,7 @@ class EscalationPolicyCreateSerializer(serializers.Serializer):
 
 class EscalationPolicyUpdateSerializer(serializers.Serializer):
     name = serializers.CharField(max_length=255, required=False, trim_whitespace=True)
-    description = serializers.CharField(
-        max_length=2000, required=False, allow_blank=True
-    )
+    description = serializers.CharField(max_length=2000, required=False, allow_blank=True)
     is_active = serializers.BooleanField(required=False)
     is_default = serializers.BooleanField(required=False)
 

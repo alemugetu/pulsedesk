@@ -2,6 +2,7 @@
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
+
 from organizations.models import (
     Membership,
     MembershipStatus,
@@ -50,9 +51,7 @@ class SeedSystemRolesTest(TestCase):
 
     def test_seed_system_roles_creates_five_roles(self):
         RBACService.seed_system_roles(self.org)
-        self.assertEqual(
-            Role.objects.filter(organization=self.org, is_system_role=True).count(), 5
-        )
+        self.assertEqual(Role.objects.filter(organization=self.org, is_system_role=True).count(), 5)
 
     def test_seed_system_roles_idempotent(self):
         RBACService.seed_system_roles(self.org)
@@ -86,15 +85,11 @@ class SeedSystemRolesTest(TestCase):
 
 class CreateOrganizationWithRBACTest(TestCase):
     def setUp(self):
-        self.user = User.objects.create_user(
-            email="founder@example.com", password="pass123"
-        )
+        self.user = User.objects.create_user(email="founder@example.com", password="pass123")
 
     def test_create_organization_seeds_roles(self):
         org = OrganizationService.create_organization(user=self.user, name="Acme")
-        self.assertEqual(
-            Role.objects.filter(organization=org, is_system_role=True).count(), 5
-        )
+        self.assertEqual(Role.objects.filter(organization=org, is_system_role=True).count(), 5)
 
     def test_founding_member_gets_owner_role(self):
         org = OrganizationService.create_organization(user=self.user, name="Acme")
@@ -110,13 +105,9 @@ class CreateOrganizationWithRBACTest(TestCase):
 
 class CreateRoleTest(TestCase):
     def setUp(self):
-        self.user = User.objects.create_user(
-            email="owner@example.com", password="pass123"
-        )
+        self.user = User.objects.create_user(email="owner@example.com", password="pass123")
         self.org = OrganizationService.create_organization(user=self.user, name="Acme")
-        self.owner_membership = Membership.objects.get(
-            user=self.user, organization=self.org
-        )
+        self.owner_membership = Membership.objects.get(user=self.user, organization=self.org)
 
     def test_owner_can_create_custom_role(self):
         role = RBACService.create_role(
@@ -152,9 +143,7 @@ class CreateRoleTest(TestCase):
             )
 
     def test_viewer_cannot_create_role(self):
-        viewer_user = User.objects.create_user(
-            email="viewer@example.com", password="pass123"
-        )
+        viewer_user = User.objects.create_user(email="viewer@example.com", password="pass123")
         viewer_role = Role.objects.get(organization=self.org, slug="viewer")
         viewer_membership = Membership.objects.create(
             user=viewer_user,
@@ -181,13 +170,9 @@ class CreateRoleTest(TestCase):
 
 class UpdateRoleTest(TestCase):
     def setUp(self):
-        self.user = User.objects.create_user(
-            email="owner@example.com", password="pass123"
-        )
+        self.user = User.objects.create_user(email="owner@example.com", password="pass123")
         self.org = OrganizationService.create_organization(user=self.user, name="Acme")
-        self.owner_membership = Membership.objects.get(
-            user=self.user, organization=self.org
-        )
+        self.owner_membership = Membership.objects.get(user=self.user, organization=self.org)
         self.custom_role = RBACService.create_role(
             organization=self.org,
             name="Custom",
@@ -213,9 +198,7 @@ class UpdateRoleTest(TestCase):
         self.assertEqual(ctx.exception.code, "system_role_protected")
 
     def test_viewer_cannot_update_role(self):
-        viewer_user = User.objects.create_user(
-            email="v@example.com", password="pass123"
-        )
+        viewer_user = User.objects.create_user(email="v@example.com", password="pass123")
         viewer_role = Role.objects.get(organization=self.org, slug="viewer")
         viewer_m = Membership.objects.create(
             user=viewer_user,
@@ -233,13 +216,9 @@ class UpdateRoleTest(TestCase):
 
 class DeleteRoleTest(TestCase):
     def setUp(self):
-        self.user = User.objects.create_user(
-            email="owner@example.com", password="pass123"
-        )
+        self.user = User.objects.create_user(email="owner@example.com", password="pass123")
         self.org = OrganizationService.create_organization(user=self.user, name="Acme")
-        self.owner_membership = Membership.objects.get(
-            user=self.user, organization=self.org
-        )
+        self.owner_membership = Membership.objects.get(user=self.user, organization=self.org)
         self.custom_role = RBACService.create_role(
             organization=self.org,
             name="Temp Role",
@@ -248,23 +227,17 @@ class DeleteRoleTest(TestCase):
 
     def test_owner_can_delete_custom_role(self):
         role_id = self.custom_role.id
-        RBACService.delete_role(
-            role=self.custom_role, actor_membership=self.owner_membership
-        )
+        RBACService.delete_role(role=self.custom_role, actor_membership=self.owner_membership)
         self.assertFalse(Role.objects.filter(id=role_id).exists())
 
     def test_system_role_cannot_be_deleted(self):
         system_role = Role.objects.get(organization=self.org, slug="viewer")
         with self.assertRaises(OrganizationAccessValidationError) as ctx:
-            RBACService.delete_role(
-                role=system_role, actor_membership=self.owner_membership
-            )
+            RBACService.delete_role(role=system_role, actor_membership=self.owner_membership)
         self.assertEqual(ctx.exception.code, "system_role_protected")
 
     def test_viewer_cannot_delete_role(self):
-        viewer_user = User.objects.create_user(
-            email="v@example.com", password="pass123"
-        )
+        viewer_user = User.objects.create_user(email="v@example.com", password="pass123")
         viewer_role = Role.objects.get(organization=self.org, slug="viewer")
         viewer_m = Membership.objects.create(
             user=viewer_user,
@@ -278,18 +251,10 @@ class DeleteRoleTest(TestCase):
 
 class AssignRoleTest(TestCase):
     def setUp(self):
-        self.owner_user = User.objects.create_user(
-            email="owner@example.com", password="pass123"
-        )
-        self.target_user = User.objects.create_user(
-            email="agent@example.com", password="pass123"
-        )
-        self.org = OrganizationService.create_organization(
-            user=self.owner_user, name="Acme"
-        )
-        self.owner_membership = Membership.objects.get(
-            user=self.owner_user, organization=self.org
-        )
+        self.owner_user = User.objects.create_user(email="owner@example.com", password="pass123")
+        self.target_user = User.objects.create_user(email="agent@example.com", password="pass123")
+        self.org = OrganizationService.create_organization(user=self.owner_user, name="Acme")
+        self.owner_membership = Membership.objects.get(user=self.owner_user, organization=self.org)
         self.agent_role = Role.objects.get(organization=self.org, slug="agent")
         self.target_membership = Membership.objects.create(
             user=self.target_user,
@@ -317,9 +282,7 @@ class AssignRoleTest(TestCase):
 
     def test_agent_cannot_assign_roles(self):
         """Agent does not have role.assign permission."""
-        other_user = User.objects.create_user(
-            email="other@example.com", password="pass123"
-        )
+        other_user = User.objects.create_user(email="other@example.com", password="pass123")
         other_m = Membership.objects.create(
             user=other_user,
             organization=self.org,
@@ -345,9 +308,7 @@ class AssignRoleTest(TestCase):
         self.assertEqual(ctx.exception.code, "sole_owner_protected")
 
     def test_non_owner_cannot_assign_owner_role(self):
-        admin_user = User.objects.create_user(
-            email="admin@example.com", password="pass123"
-        )
+        admin_user = User.objects.create_user(email="admin@example.com", password="pass123")
         admin_role = Role.objects.get(organization=self.org, slug="organization-admin")
         admin_m = Membership.objects.create(
             user=admin_user,

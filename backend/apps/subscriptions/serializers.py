@@ -6,9 +6,10 @@ Startup Capability 03 — Platform Subscription & Plan Tier Management (Phase 03
 from decimal import Decimal
 from typing import ClassVar
 
+from rest_framework import serializers
+
 from drf_spectacular.utils import extend_schema_field
 from organizations.models import Membership, MembershipStatus
-from rest_framework import serializers
 from subscriptions.models import (
     BillingCycle,
     Plan,
@@ -67,9 +68,7 @@ class PlanCreateSerializer(serializers.Serializer):
     code = serializers.SlugField(max_length=50, required=True)
     name = serializers.CharField(max_length=100, required=True)
     description = serializers.CharField(required=False, allow_blank=True, default="")
-    status = serializers.ChoiceField(
-        choices=PlanStatus.choices, default=PlanStatus.ACTIVE
-    )
+    status = serializers.ChoiceField(choices=PlanStatus.choices, default=PlanStatus.ACTIVE)
     price_monthly = serializers.DecimalField(
         max_digits=12,
         decimal_places=2,
@@ -97,9 +96,7 @@ class PlanCreateSerializer(serializers.Serializer):
         if not clean_code:
             raise serializers.ValidationError("Plan code cannot be empty.")
         if Plan.objects.filter(code=clean_code).exists():
-            raise serializers.ValidationError(
-                f"Plan code '{clean_code}' already exists."
-            )
+            raise serializers.ValidationError(f"Plan code '{clean_code}' already exists.")
         return clean_code
 
     def validate_currency(self, value: str) -> str:
@@ -146,12 +143,8 @@ class SubscriptionSerializer(serializers.ModelSerializer):
     """Detailed representation of an organization's subscription."""
 
     organization_id = serializers.UUIDField(source="organization.id", read_only=True)
-    organization_name = serializers.CharField(
-        source="organization.name", read_only=True
-    )
-    organization_slug = serializers.CharField(
-        source="organization.slug", read_only=True
-    )
+    organization_name = serializers.CharField(source="organization.name", read_only=True)
+    organization_slug = serializers.CharField(source="organization.slug", read_only=True)
     plan = PlanSerializer(read_only=True)
     is_trial_active = serializers.BooleanField(read_only=True)
     days_remaining_in_trial = serializers.IntegerField(read_only=True)
@@ -189,9 +182,7 @@ class SubscriptionSerializer(serializers.ModelSerializer):
             status=MembershipStatus.ACTIVE,
         ).count()
         max_agents = obj.plan.max_agents
-        seats_available = (
-            max(0, max_agents - active_members_count) if max_agents > 0 else None
-        )
+        seats_available = max(0, max_agents - active_members_count) if max_agents > 0 else None
         return {
             "active_members_count": active_members_count,
             "max_agents": max_agents,
@@ -221,9 +212,7 @@ class AssignPlanSerializer(serializers.Serializer):
         plan_id = attrs.get("plan_id")
         plan_code = attrs.get("plan_code")
         if not plan_id and not plan_code:
-            raise serializers.ValidationError(
-                "Either plan_id or plan_code must be provided."
-            )
+            raise serializers.ValidationError("Either plan_id or plan_code must be provided.")
         return attrs
 
 

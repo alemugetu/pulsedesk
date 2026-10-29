@@ -5,13 +5,14 @@ from __future__ import annotations
 import logging
 from unittest.mock import MagicMock, patch
 
+from django.test import TestCase, override_settings
+from rest_framework import status
+from rest_framework.test import APITestCase
+
 from celery.exceptions import Retry
 from common.services.dependency_health import check_redis_connectivity
 from common.services.health_check import TransientInfrastructureError
 from common.tasks import health_check_task
-from django.test import TestCase, override_settings
-from rest_framework import status
-from rest_framework.test import APITestCase
 
 from config.celery import app as celery_app
 
@@ -47,17 +48,23 @@ class CeleryApplicationTests(TestCase):
 )
 class CeleryRetryBehaviorTests(TestCase):
     def test_transient_failure_triggers_retry(self) -> None:
-        with patch(
-            "common.tasks.perform_health_check",
-            side_effect=TransientInfrastructureError("redis unavailable"),
-        ), self.assertRaises(Retry):
+        with (
+            patch(
+                "common.tasks.perform_health_check",
+                side_effect=TransientInfrastructureError("redis unavailable"),
+            ),
+            self.assertRaises(Retry),
+        ):
             health_check_task.apply(throw=True)
 
     def test_validation_error_is_not_retried(self) -> None:
-        with patch(
-            "common.tasks.perform_health_check",
-            side_effect=ValueError("invalid input"),
-        ), self.assertRaises(ValueError):
+        with (
+            patch(
+                "common.tasks.perform_health_check",
+                side_effect=ValueError("invalid input"),
+            ),
+            self.assertRaises(ValueError),
+        ):
             health_check_task.apply(throw=True)
 
 
@@ -72,10 +79,14 @@ class CeleryFailureLoggingTests(TestCase):
         secret_token = "super-secret-jwt-token-value"
         logger = logging.getLogger("celery.task")
 
-        with patch.object(logger, "error") as mock_error, patch(
-            "common.tasks.perform_health_check",
-            side_effect=RuntimeError(secret_token),
-        ), self.assertRaises(RuntimeError):
+        with (
+            patch.object(logger, "error") as mock_error,
+            patch(
+                "common.tasks.perform_health_check",
+                side_effect=RuntimeError(secret_token),
+            ),
+            self.assertRaises(RuntimeError),
+        ):
             health_check_task.apply(throw=True)
 
         logged_messages = " ".join(str(call) for call in mock_error.call_args_list)

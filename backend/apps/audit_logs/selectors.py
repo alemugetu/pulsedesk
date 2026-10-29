@@ -16,6 +16,7 @@ Results are ordered newest-first and intended to be paginated by the view.
 """
 
 from django.core.exceptions import ValidationError as DjangoValidationError
+
 from organizations.models import Organization
 
 

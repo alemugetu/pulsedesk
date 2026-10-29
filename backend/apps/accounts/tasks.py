@@ -7,8 +7,9 @@ from __future__ import annotations
 
 import logging
 
-from celery import shared_task
 from django.contrib.auth import get_user_model
+
+from celery import shared_task
 
 logger = logging.getLogger("celery.task")
 User = get_user_model()

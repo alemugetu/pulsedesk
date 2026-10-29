@@ -1,11 +1,12 @@
-from comments.models import Comment
-from comments.services import CommentService
 from django.contrib.auth import get_user_model
 from django.test import TestCase
+from rest_framework.test import APIClient
+
+from comments.models import Comment
+from comments.services import CommentService
 from incidents.services import IncidentService
 from organizations.models import Membership, MembershipStatus
 from organizations.services import OrganizationService
-from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
 User = get_user_model()
@@ -14,12 +15,8 @@ User = get_user_model()
 class CommentViewTest(TestCase):
     def setUp(self):
         self.client = APIClient()
-        self.user = User.objects.create_user(
-            email="owner@example.com", password="Password123!"
-        )
-        self.org = OrganizationService.create_organization(
-            user=self.user, name="Acme Corp"
-        )
+        self.user = User.objects.create_user(email="owner@example.com", password="Password123!")
+        self.org = OrganizationService.create_organization(user=self.user, name="Acme Corp")
         self.incident = IncidentService.create_incident(
             organization=self.org,
             reporter_user=self.user,
@@ -101,9 +98,7 @@ class CommentViewTest(TestCase):
 
         self.assertEqual(response.status_code, 201)
         self.assertEqual(len(response.data["mentioned_users"]), 1)
-        self.assertEqual(
-            response.data["mentioned_users"][0]["email"], "mentioned@example.com"
-        )
+        self.assertEqual(response.data["mentioned_users"][0]["email"], "mentioned@example.com")
 
     def test_create_comment_empty_body(self):
         url = f"/api/v1/organizations/{self.org.id}/incidents/{self.incident.id}/comments/"
@@ -161,9 +156,7 @@ class CommentViewTest(TestCase):
         self.assertTrue(response.data["is_internal"])
 
     def test_update_other_user_comment_denied(self):
-        other_user = User.objects.create_user(
-            email="other@example.com", password="Password123!"
-        )
+        other_user = User.objects.create_user(email="other@example.com", password="Password123!")
         Membership.objects.create(
             user=other_user,
             organization=self.org,
@@ -202,9 +195,7 @@ class CommentViewTest(TestCase):
         self.assertFalse(Comment.objects.filter(id=comment.id).exists())
 
     def test_delete_other_user_comment_denied(self):
-        other_user = User.objects.create_user(
-            email="other@example.com", password="Password123!"
-        )
+        other_user = User.objects.create_user(email="other@example.com", password="Password123!")
         Membership.objects.create(
             user=other_user,
             organization=self.org,
@@ -235,12 +226,8 @@ class CommentViewTest(TestCase):
         )
 
         # Create another organization and try to access the comment
-        other_user = User.objects.create_user(
-            email="other@example.com", password="Password123!"
-        )
-        other_org = OrganizationService.create_organization(
-            user=other_user, name="Other Corp"
-        )
+        other_user = User.objects.create_user(email="other@example.com", password="Password123!")
+        other_org = OrganizationService.create_organization(user=other_user, name="Other Corp")
         other_incident = IncidentService.create_incident(
             organization=other_org,
             reporter_user=other_user,

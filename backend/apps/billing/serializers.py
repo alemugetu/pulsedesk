@@ -8,13 +8,14 @@ from __future__ import annotations
 import uuid
 from typing import Any, ClassVar
 
+from rest_framework import serializers
+
 from billing.models import (
     Invoice,
     PaymentMethodConfig,
     PaymentMethodType,
     PaymentTransaction,
 )
-from rest_framework import serializers
 from subscriptions.models import BillingCycle, Plan
 from subscriptions.serializers import PlanSerializer
 
@@ -22,9 +23,7 @@ from subscriptions.serializers import PlanSerializer
 class PaymentMethodConfigSerializer(serializers.ModelSerializer):
     """Tenant-facing payment method channel serializer for checkout display."""
 
-    method_type_display = serializers.CharField(
-        source="get_method_type_display", read_only=True
-    )
+    method_type_display = serializers.CharField(source="get_method_type_display", read_only=True)
 
     class Meta:
         model = PaymentMethodConfig
@@ -47,9 +46,7 @@ class PaymentMethodConfigSerializer(serializers.ModelSerializer):
 class PaymentMethodConfigAdminSerializer(serializers.ModelSerializer):
     """Platform administrator serializer for managing payment methods and bank accounts."""
 
-    method_type_display = serializers.CharField(
-        source="get_method_type_display", read_only=True
-    )
+    method_type_display = serializers.CharField(source="get_method_type_display", read_only=True)
 
     class Meta:
         model = PaymentMethodConfig
@@ -114,9 +111,7 @@ class PaymentTransactionSerializer(serializers.ModelSerializer):
     plan_name = serializers.CharField(source="plan.name", read_only=True)
     plan_code = serializers.CharField(source="plan.code", read_only=True)
     payment_method_name = serializers.SerializerMethodField()
-    status_display = serializers.CharField(
-        source="get_status_display", read_only=True
-    )
+    status_display = serializers.CharField(source="get_status_display", read_only=True)
     invoice_number = serializers.SerializerMethodField()
 
     class Meta:
@@ -224,9 +219,7 @@ class InitiatePaymentSerializer(serializers.Serializer):
     payment_method_type = serializers.ChoiceField(
         choices=PaymentMethodType.choices, default=PaymentMethodType.CHAPA
     )
-    payment_method_config_id = serializers.UUIDField(
-        required=False, allow_null=True, default=None
-    )
+    payment_method_config_id = serializers.UUIDField(required=False, allow_null=True, default=None)
     idempotency_key = serializers.CharField(
         max_length=100, required=False, allow_blank=True, default=""
     )
@@ -250,7 +243,9 @@ class InitiatePaymentSerializer(serializers.Serializer):
                 attrs["payment_method_config"] = config
             except PaymentMethodConfig.DoesNotExist:
                 raise serializers.ValidationError(
-                    {"payment_method_config_id": "Selected payment method is inactive or does not exist."}
+                    {
+                        "payment_method_config_id": "Selected payment method is inactive or does not exist."
+                    }
                 )
         return attrs
 
@@ -282,9 +277,7 @@ class ChapaInitializeSerializer(serializers.Serializer):
     idempotency_key = serializers.CharField(
         max_length=100, required=False, allow_blank=True, default=""
     )
-    return_url = serializers.URLField(
-        required=False, allow_blank=True, default=""
-    )
+    return_url = serializers.URLField(required=False, allow_blank=True, default="")
 
     def validate_plan_id(self, value: uuid.UUID) -> Plan:
         try:
@@ -323,9 +316,7 @@ class ManualPaymentInitiateSerializer(serializers.Serializer):
     bank_reference = serializers.CharField(
         max_length=150, required=False, allow_blank=True, default=""
     )
-    notes = serializers.CharField(
-        max_length=500, required=False, allow_blank=True, default=""
-    )
+    notes = serializers.CharField(max_length=500, required=False, allow_blank=True, default="")
     idempotency_key = serializers.CharField(
         max_length=100, required=False, allow_blank=True, default=""
     )
@@ -366,28 +357,20 @@ class ReceiptUploadSerializer(serializers.Serializer):
     bank_reference = serializers.CharField(
         max_length=150, required=False, allow_blank=True, default=""
     )
-    notes = serializers.CharField(
-        max_length=500, required=False, allow_blank=True, default=""
-    )
+    notes = serializers.CharField(max_length=500, required=False, allow_blank=True, default="")
 
 
 class PaymentApprovalSerializer(serializers.Serializer):
     """Payload for platform staff approving a pending payment transaction."""
 
-    notes = serializers.CharField(
-        max_length=500, required=False, allow_blank=True, default=""
-    )
+    notes = serializers.CharField(max_length=500, required=False, allow_blank=True, default="")
 
 
 class PaymentRejectionSerializer(serializers.Serializer):
     """Payload for platform staff rejecting a pending payment transaction."""
 
-    rejection_reason = serializers.CharField(
-        max_length=300, required=True, allow_blank=False
-    )
-    notes = serializers.CharField(
-        max_length=500, required=False, allow_blank=True, default=""
-    )
+    rejection_reason = serializers.CharField(max_length=300, required=True, allow_blank=False)
+    notes = serializers.CharField(max_length=500, required=False, allow_blank=True, default="")
 
 
 class PaymentChannelSummarySerializer(serializers.Serializer):
@@ -410,4 +393,3 @@ class PaymentReconciliationSummarySerializer(serializers.Serializer):
     failed_count = serializers.IntegerField()
     cancelled_count = serializers.IntegerField()
     channels = PaymentChannelSummarySerializer(many=True)
-

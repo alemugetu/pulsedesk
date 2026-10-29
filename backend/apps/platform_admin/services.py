@@ -94,6 +94,8 @@ class PlatformOrganizationService:
 
         Requires platform staff authority.
         """
+        from rest_framework.exceptions import NotFound, ValidationError
+
         from audit_logs.services import AuditLogService
         from organizations.models import Organization, OrganizationStatus
         from platform_admin.constants import (
@@ -101,7 +103,6 @@ class PlatformOrganizationService:
             ORG_SUSPEND_SUCCESS_MSG,
         )
         from platform_admin.selectors import get_platform_organization_detail
-        from rest_framework.exceptions import NotFound, ValidationError
 
         try:
             org = Organization.objects.get(id=organization_id)
@@ -112,9 +113,7 @@ class PlatformOrganizationService:
             raise ValidationError({"detail": "Organization is already suspended."})
 
         if org.status == OrganizationStatus.ARCHIVED:
-            raise ValidationError(
-                {"detail": "Cannot suspend an archived organization."}
-            )
+            raise ValidationError({"detail": "Cannot suspend an archived organization."})
 
         old_status = org.status
         org.status = OrganizationStatus.SUSPENDED
@@ -157,6 +156,8 @@ class PlatformOrganizationService:
 
         Requires platform staff authority.
         """
+        from rest_framework.exceptions import NotFound, ValidationError
+
         from audit_logs.services import AuditLogService
         from organizations.models import Organization, OrganizationStatus
         from platform_admin.constants import (
@@ -164,7 +165,6 @@ class PlatformOrganizationService:
             ORG_REACTIVATE_SUCCESS_MSG,
         )
         from platform_admin.selectors import get_platform_organization_detail
-        from rest_framework.exceptions import NotFound, ValidationError
 
         try:
             org = Organization.objects.get(id=organization_id)
@@ -172,9 +172,7 @@ class PlatformOrganizationService:
             raise NotFound("Organization not found.") from None
 
         if org.status != OrganizationStatus.SUSPENDED:
-            raise ValidationError(
-                {"detail": "Only suspended organizations can be reactivated."}
-            )
+            raise ValidationError({"detail": "Only suspended organizations can be reactivated."})
 
         old_status = org.status
         org.status = OrganizationStatus.ACTIVE
@@ -217,6 +215,8 @@ class PlatformOrganizationService:
 
         Requires platform staff authority.
         """
+        from rest_framework.exceptions import NotFound, ValidationError
+
         from audit_logs.services import AuditLogService
         from organizations.models import Organization, OrganizationStatus
         from platform_admin.constants import (
@@ -224,7 +224,6 @@ class PlatformOrganizationService:
             ORG_ARCHIVE_SUCCESS_MSG,
         )
         from platform_admin.selectors import get_platform_organization_detail
-        from rest_framework.exceptions import NotFound, ValidationError
 
         try:
             org = Organization.objects.get(id=organization_id)
@@ -275,6 +274,8 @@ class PlatformOrganizationService:
 
         Requires platform staff authority.
         """
+        from rest_framework.exceptions import NotFound, ValidationError
+
         from audit_logs.services import AuditLogService
         from organizations.models import Organization, OrganizationStatus
         from platform_admin.constants import (
@@ -282,7 +283,6 @@ class PlatformOrganizationService:
             ORG_UNARCHIVE_SUCCESS_MSG,
         )
         from platform_admin.selectors import get_platform_organization_detail
-        from rest_framework.exceptions import NotFound, ValidationError
 
         try:
             org = Organization.objects.get(id=organization_id)
@@ -290,17 +290,13 @@ class PlatformOrganizationService:
             raise NotFound("Organization not found.") from None
 
         if org.status != OrganizationStatus.ARCHIVED:
-            raise ValidationError(
-                {"detail": "Only archived organizations can be unarchived."}
-            )
+            raise ValidationError({"detail": "Only archived organizations can be unarchived."})
 
         old_status = org.status
         org.status = OrganizationStatus.ACTIVE
         org.save(update_fields=["status", "updated_at"])
 
-        clean_reason = (
-            reason.strip() if reason else "Restored from archive by platform staff"
-        )
+        clean_reason = reason.strip() if reason else "Restored from archive by platform staff"
         AuditLogService.log(
             organization=org,
             action=AUDIT_ACTION_ORG_UNARCHIVED,
@@ -326,7 +322,6 @@ class PlatformOrganizationService:
         return {**detail, "message": ORG_UNARCHIVE_SUCCESS_MSG}
 
 
-
 class PlatformAdminService:
     """Service layer for platform administrator lifecycle and authority management."""
 
@@ -349,12 +344,13 @@ class PlatformAdminService:
 
         from django.contrib.auth import get_user_model
         from django.utils import timezone
+        from rest_framework.exceptions import ValidationError
+
         from platform_admin.constants import (
             ADMIN_CREATE_SUCCESS_MSG,
             AUDIT_ACTION_ADMIN_CREATED,
             AUDIT_ACTION_ADMIN_PROMOTED,
         )
-        from rest_framework.exceptions import ValidationError
 
         User: Any = get_user_model()
         clean_email = email.strip().lower()
@@ -444,6 +440,8 @@ class PlatformAdminService:
         Enforces anti-lockout invariant (cannot demote oneself; at least one superuser must exist).
         """
         from django.contrib.auth import get_user_model
+        from rest_framework.exceptions import NotFound, ValidationError
+
         from platform_admin.constants import (
             ADMIN_LAST_SUPERUSER_ERROR_MSG,
             ADMIN_SELF_DEMOTION_ERROR_MSG,
@@ -451,7 +449,6 @@ class PlatformAdminService:
             AUDIT_ACTION_ADMIN_DEMOTED,
             AUDIT_ACTION_ADMIN_PROMOTED,
         )
-        from rest_framework.exceptions import NotFound, ValidationError
 
         User: Any = get_user_model()
 
@@ -504,9 +501,7 @@ class PlatformAdminService:
         target_user.save(update_fields=list(set(update_fields)))
 
         action = (
-            AUDIT_ACTION_ADMIN_PROMOTED
-            if target_user.is_superuser
-            else AUDIT_ACTION_ADMIN_DEMOTED
+            AUDIT_ACTION_ADMIN_PROMOTED if target_user.is_superuser else AUDIT_ACTION_ADMIN_DEMOTED
         )
         logger.info(
             "Platform administrator %s updated by operator %s (%s). Current: is_staff=%s, is_superuser=%s, is_active=%s",
@@ -544,13 +539,14 @@ class PlatformAdminService:
         Enforces anti-lockout rules.
         """
         from django.contrib.auth import get_user_model
+        from rest_framework.exceptions import NotFound, ValidationError
+
         from platform_admin.constants import (
             ADMIN_DEACTIVATE_SUCCESS_MSG,
             ADMIN_LAST_SUPERUSER_ERROR_MSG,
             ADMIN_SELF_DEMOTION_ERROR_MSG,
             AUDIT_ACTION_ADMIN_DEACTIVATED,
         )
-        from rest_framework.exceptions import NotFound, ValidationError
 
         User: Any = get_user_model()
 
@@ -574,9 +570,7 @@ class PlatformAdminService:
         target_user.is_staff = False
         target_user.is_superuser = False
         target_user.is_active = False
-        target_user.save(
-            update_fields=["is_staff", "is_superuser", "is_active", "updated_at"]
-        )
+        target_user.save(update_fields=["is_staff", "is_superuser", "is_active", "updated_at"])
 
         logger.info(
             "Platform administrator %s deactivated by operator %s (%s). Reason: %s",

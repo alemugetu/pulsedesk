@@ -1,7 +1,8 @@
 from typing import ClassVar
 
-from incidents.models import IncidentPriority, IncidentStatus
 from rest_framework import serializers
+
+from incidents.models import IncidentPriority, IncidentStatus
 from settings.models import OrganizationSettings
 
 

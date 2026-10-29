@@ -1,8 +1,9 @@
 import uuid
 
-from accounts.selectors import get_user_by_email, get_user_by_id
 from django.contrib.auth import get_user_model
 from django.test import TestCase
+
+from accounts.selectors import get_user_by_email, get_user_by_id
 
 User = get_user_model()
 
@@ -12,9 +13,7 @@ class UserSelectorsTest(TestCase):
 
     def setUp(self):
         """Set up test users"""
-        self.user = User.objects.create_user(
-            email="test@example.com", password="testpass123"
-        )
+        self.user = User.objects.create_user(email="test@example.com", password="testpass123")
 
     def test_get_user_by_email(self):
         """Test getting user by email"""

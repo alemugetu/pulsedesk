@@ -8,6 +8,15 @@ from __future__ import annotations
 import logging
 import uuid
 
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.http import FileResponse
+from rest_framework import status
+from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
+from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
 from billing.chapa import ChapaAPIError, ChapaService
 from billing.manual_payment import ManualPaymentService
 from billing.models import (
@@ -34,18 +43,10 @@ from billing.serializers import (
     ReceiptUploadSerializer,
 )
 from billing.services import BillingService, PaymentMethodConfigService
-from django.core.exceptions import ValidationError as DjangoValidationError
-from django.http import FileResponse
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
 from organizations.models import Organization
 from organizations.permissions import IsOrganizationMember
 from platform_admin.permissions import IsPlatformStaff
-from rest_framework import status
-from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
-from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
-from rest_framework.permissions import AllowAny, IsAuthenticated
-from rest_framework.response import Response
-from rest_framework.views import APIView
 from subscriptions.models import Plan, PlanStatus
 from subscriptions.serializers import PlanSerializer
 
@@ -380,7 +381,9 @@ class OrganizationManualPaymentInitiateView(APIView):
         bank_reference = serializer.validated_data.get("bank_reference", "")
         notes = serializer.validated_data.get("notes", "")
         idempotency_key = serializer.validated_data.get("idempotency_key") or None
-        receipt_file = request.FILES.get("receipt_file") or serializer.validated_data.get("receipt_file")
+        receipt_file = request.FILES.get("receipt_file") or serializer.validated_data.get(
+            "receipt_file"
+        )
 
         try:
             tx = ManualPaymentService.initiate_manual_payment(
@@ -424,7 +427,9 @@ class OrganizationReceiptView(APIView):
         },
     )
     def get(self, request, organization_id: uuid.UUID, transaction_id: str):
-        is_staff = getattr(request.user, "is_staff", False) or getattr(request.user, "is_platform_admin", False)
+        is_staff = getattr(request.user, "is_staff", False) or getattr(
+            request.user, "is_platform_admin", False
+        )
 
         try:
             org_instance = Organization.objects.get(id=organization_id)
@@ -433,8 +438,11 @@ class OrganizationReceiptView(APIView):
 
         if not is_staff:
             from organizations.selectors import user_has_active_membership
+
             if not user_has_active_membership(request.user, org_instance):
-                raise PermissionDenied("You do not have access to this organization's billing documents.")
+                raise PermissionDenied(
+                    "You do not have access to this organization's billing documents."
+                )
 
         try:
             tx = PaymentTransaction.objects.get(
@@ -474,7 +482,9 @@ class OrganizationReceiptView(APIView):
         },
     )
     def post(self, request, organization_id: uuid.UUID, transaction_id: str):
-        is_staff = getattr(request.user, "is_staff", False) or getattr(request.user, "is_platform_admin", False)
+        is_staff = getattr(request.user, "is_staff", False) or getattr(
+            request.user, "is_platform_admin", False
+        )
 
         try:
             org = Organization.objects.get(id=organization_id)
@@ -483,13 +493,18 @@ class OrganizationReceiptView(APIView):
 
         if not is_staff:
             from organizations.selectors import user_has_active_membership
+
             if not user_has_active_membership(request.user, org):
-                raise PermissionDenied("You do not have access to this organization's billing documents.")
+                raise PermissionDenied(
+                    "You do not have access to this organization's billing documents."
+                )
 
         serializer = ReceiptUploadSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        receipt_file = request.FILES.get("receipt_file") or serializer.validated_data.get("receipt_file")
+        receipt_file = request.FILES.get("receipt_file") or serializer.validated_data.get(
+            "receipt_file"
+        )
         bank_reference = serializer.validated_data.get("bank_reference")
         notes = serializer.validated_data.get("notes")
 
@@ -700,9 +715,7 @@ class PlatformPaymentTransactionListView(APIView):
         search = request.query_params.get("search")
         if search:
             search = search.strip()
-            queryset = queryset.filter(
-                models_q_search(search)
-            )
+            queryset = queryset.filter(models_q_search(search))
 
         serializer = PlatformPaymentTransactionSerializer(queryset, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
@@ -767,7 +780,9 @@ class PlatformPaymentApproveView(APIView):
                 response=PaymentTransactionDetailSerializer,
                 description="Transaction approved and subscription activated successfully.",
             ),
-            400: OpenApiResponse(description="Validation error or transaction not in pending state."),
+            400: OpenApiResponse(
+                description="Validation error or transaction not in pending state."
+            ),
             404: OpenApiResponse(description="Transaction not found."),
         },
     )
@@ -903,9 +918,7 @@ class PlatformBillingReconciliationView(APIView):
     )
     def get(self, request):
         org_id = request.query_params.get("organization_id")
-        summary = PaymentReconciliationService.get_reconciliation_summary(
-            organization_id=org_id
-        )
+        summary = PaymentReconciliationService.get_reconciliation_summary(organization_id=org_id)
         serializer = PaymentReconciliationSummarySerializer(summary)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
@@ -1016,9 +1029,7 @@ class PlatformPaymentMethodDetailView(APIView):
         except DjangoValidationError as exc:
             raise NotFound(str(exc))
 
-        serializer = PaymentMethodConfigAdminSerializer(
-            config, data=request.data, partial=True
-        )
+        serializer = PaymentMethodConfigAdminSerializer(config, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
 
         try:

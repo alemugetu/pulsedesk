@@ -6,6 +6,7 @@ from unittest.mock import MagicMock, patch
 
 from django.test import TestCase
 from django.utils import timezone
+
 from incidents.models import Incident, IncidentPriority, IncidentStatus
 from organizations.models import Membership, Organization
 from realtime.events import CHANNEL_GROUP_PREFIX, EVENT_VERSION
@@ -97,9 +98,7 @@ class TestRealtimeEventService(TestCase):
 
     def test_get_channel_group_name(self):
         """Test channel group name generation."""
-        group_name = RealtimeEventService._get_channel_group_name(
-            str(self.organization.id)
-        )
+        group_name = RealtimeEventService._get_channel_group_name(str(self.organization.id))
         expected = f"{CHANNEL_GROUP_PREFIX}_{self.organization.id}"
         self.assertEqual(group_name, expected)
 

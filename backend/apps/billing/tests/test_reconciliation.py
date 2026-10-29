@@ -5,6 +5,12 @@ Startup Capability 04 — Phase 04D: Payment Verification & Reconciliation.
 
 from decimal import Decimal
 
+from django.contrib.auth import get_user_model
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TestCase
+from rest_framework import status
+from rest_framework.test import APIClient
+
 from audit_logs.models import AuditAction, AuditLog
 from billing.models import (
     Invoice,
@@ -13,12 +19,7 @@ from billing.models import (
     PaymentTransactionStatus,
 )
 from billing.services import BillingService
-from django.contrib.auth import get_user_model
-from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase
 from organizations.models import Membership, MembershipStatus, Organization
-from rest_framework import status
-from rest_framework.test import APIClient
 from subscriptions.models import BillingCycle, Plan, Subscription
 
 User = get_user_model()
@@ -84,7 +85,9 @@ class PaymentReconciliationTests(TestCase):
             initiated_by=self.tenant_user,
         )
         self.pending_tx.bank_reference = "FT261019RECON"
-        dummy_file = SimpleUploadedFile("slip.pdf", b"%PDF-1.4 test slip content", content_type="application/pdf")
+        dummy_file = SimpleUploadedFile(
+            "slip.pdf", b"%PDF-1.4 test slip content", content_type="application/pdf"
+        )
         self.pending_tx.receipt_file = dummy_file
         self.pending_tx.receipt_original_name = "slip.pdf"
         self.pending_tx.receipt_content_type = "application/pdf"
@@ -96,7 +99,9 @@ class PaymentReconciliationTests(TestCase):
         self.client.force_authenticate(user=self.platform_staff)
         url = f"/api/v1/platform/billing/transactions/{self.pending_tx.id}/approve/"
 
-        response = self.client.post(url, {"notes": "Verified receipt and CBE online banking credit."}, format="json")
+        response = self.client.post(
+            url, {"notes": "Verified receipt and CBE online banking credit."}, format="json"
+        )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
 
         self.pending_tx.refresh_from_db()
@@ -152,7 +157,10 @@ class PaymentReconciliationTests(TestCase):
 
         self.pending_tx.refresh_from_db()
         self.assertEqual(self.pending_tx.status, PaymentTransactionStatus.REJECTED)
-        self.assertEqual(self.pending_tx.failure_reason, "Deposit slip unreadable and funds not found on statement.")
+        self.assertEqual(
+            self.pending_tx.failure_reason,
+            "Deposit slip unreadable and funds not found on statement.",
+        )
 
         # Subscription should NOT exist or be active
         sub = Subscription.objects.filter(organization=self.organization, status="ACTIVE").first()

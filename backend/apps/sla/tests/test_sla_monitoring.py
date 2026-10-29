@@ -54,15 +54,15 @@ Test coverage matrix:
 
 from __future__ import annotations
 
-from datetime import timedelta
-from datetime import timezone as dt_timezone
+from datetime import UTC, timedelta
 from unittest.mock import patch
 
-from celery.exceptions import Retry
-from common.services.health_check import TransientInfrastructureError
 from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 from django.utils import timezone
+
+from celery.exceptions import Retry
+from common.services.health_check import TransientInfrastructureError
 from escalation.models import EscalationTriggerType
 from escalation.selectors import get_incident_escalations
 from escalation.services import EscalationEvaluationService, EscalationPolicyService
@@ -83,7 +83,7 @@ User = get_user_model()
 # Frozen time
 # ---------------------------------------------------------------------------
 
-FROZEN_NOW = timezone.datetime(2026, 1, 15, 10, 0, 0, tzinfo=dt_timezone.utc)
+FROZEN_NOW = timezone.datetime(2026, 1, 15, 10, 0, 0, tzinfo=UTC)
 
 # ---------------------------------------------------------------------------
 # Test helpers
@@ -99,12 +99,8 @@ def _make_org_with_full_stack(email_prefix: str):
 
     Returns (user, org, membership, sla_policy, esc_policy).
     """
-    user = User.objects.create_user(
-        email=f"{email_prefix}@monitor.test", password="Password123!"
-    )
-    org = OrganizationService.create_organization(
-        user=user, name=f"Monitor Org {email_prefix}"
-    )
+    user = User.objects.create_user(email=f"{email_prefix}@monitor.test", password="Password123!")
+    org = OrganizationService.create_organization(user=user, name=f"Monitor Org {email_prefix}")
     membership = user.memberships.get(organization=org)
 
     # SLA
@@ -166,12 +162,8 @@ def _make_org_sla_only(email_prefix: str):
     """
     Create an org with SLA only (no escalation policy).
     """
-    user = User.objects.create_user(
-        email=f"{email_prefix}@monitor.test", password="Password123!"
-    )
-    org = OrganizationService.create_organization(
-        user=user, name=f"SLA Only Org {email_prefix}"
-    )
+    user = User.objects.create_user(email=f"{email_prefix}@monitor.test", password="Password123!")
+    org = OrganizationService.create_organization(user=user, name=f"SLA Only Org {email_prefix}")
     membership = user.memberships.get(organization=org)
 
     sla_policy = SLAPolicyService.create_sla_policy(
@@ -201,8 +193,8 @@ class SLAMonitoringSelectorTest(TestCase):
 
     def setUp(self):
         with patch("django.utils.timezone.now", return_value=FROZEN_NOW):
-            self.user, self.org, self.membership, self.sla_policy, _ = (
-                _make_org_with_full_stack("sel")
+            self.user, self.org, self.membership, self.sla_policy, _ = _make_org_with_full_stack(
+                "sel"
             )
             self.incident = IncidentService.create_incident(
                 self.org, self.user, "Active P1", priority=IncidentPriority.P1
@@ -218,9 +210,7 @@ class SLAMonitoringSelectorTest(TestCase):
             IncidentStatus.IN_PROGRESS,
             IncidentStatus.RESOLVED,
         ]:
-            IncidentService.transition_incident_status(
-                self.incident, self.membership, s
-            )
+            IncidentService.transition_incident_status(self.incident, self.membership, s)
 
         qs = get_active_incidents_for_sla_monitoring()
         self.assertNotIn(self.incident, list(qs))
@@ -232,18 +222,14 @@ class SLAMonitoringSelectorTest(TestCase):
             IncidentStatus.RESOLVED,
             IncidentStatus.CLOSED,
         ]:
-            IncidentService.transition_incident_status(
-                self.incident, self.membership, s
-            )
+            IncidentService.transition_incident_status(self.incident, self.membership, s)
 
         qs = get_active_incidents_for_sla_monitoring()
         self.assertNotIn(self.incident, list(qs))
 
     def test_incident_without_sla_is_excluded(self):
         """An incident with no IncidentSLA must not appear in the monitoring set."""
-        user2 = User.objects.create_user(
-            email="no-sla-sel@monitor.test", password="Password123!"
-        )
+        user2 = User.objects.create_user(email="no-sla-sel@monitor.test", password="Password123!")
         org2 = OrganizationService.create_organization(user=user2, name="No SLA Sel")
         # No SLA policy — incident has no sla record
         incident2 = IncidentService.create_incident(org2, user2, "No SLA Incident")
@@ -307,25 +293,19 @@ class SLAWarningDetectionTest(TestCase):
         """At 70% elapsed (10.5 minutes in), threshold=0.80 → no warning."""
         # 0.70 × 15 = 10.5 min elapsed
         at_70_pct = FROZEN_NOW + timedelta(minutes=10, seconds=30)
-        result = SLAMonitoringService._check_warning(
-            sla=self.sla, now=at_70_pct, threshold=0.80
-        )
+        result = SLAMonitoringService._check_warning(sla=self.sla, now=at_70_pct, threshold=0.80)
         self.assertFalse(result)
 
     def test_warning_at_threshold(self):
         """At exactly 80% elapsed (12 minutes), threshold=0.80 → warning fires."""
         at_80_pct = FROZEN_NOW + timedelta(minutes=12)
-        result = SLAMonitoringService._check_warning(
-            sla=self.sla, now=at_80_pct, threshold=0.80
-        )
+        result = SLAMonitoringService._check_warning(sla=self.sla, now=at_80_pct, threshold=0.80)
         self.assertTrue(result)
 
     def test_warning_above_threshold(self):
         """At 90% elapsed, threshold=0.80 → warning fires."""
         at_90_pct = FROZEN_NOW + timedelta(minutes=13, seconds=30)
-        result = SLAMonitoringService._check_warning(
-            sla=self.sla, now=at_90_pct, threshold=0.80
-        )
+        result = SLAMonitoringService._check_warning(sla=self.sla, now=at_90_pct, threshold=0.80)
         self.assertTrue(result)
 
     def test_no_warning_when_response_already_completed(self):
@@ -333,9 +313,7 @@ class SLAWarningDetectionTest(TestCase):
         self.sla.response_completed_at = FROZEN_NOW + timedelta(minutes=5)
         self.sla.save()
         at_90_pct = FROZEN_NOW + timedelta(minutes=13, seconds=30)
-        result = SLAMonitoringService._check_warning(
-            sla=self.sla, now=at_90_pct, threshold=0.80
-        )
+        result = SLAMonitoringService._check_warning(sla=self.sla, now=at_90_pct, threshold=0.80)
         # Response completed → no response warning.
         # Resolution: 90% of 60m = 54m — not yet at threshold at 13.5m elapsed.
         self.assertFalse(result)
@@ -345,18 +323,14 @@ class SLAWarningDetectionTest(TestCase):
         self.sla.response_breached = True
         self.sla.save()
         at_99_pct = FROZEN_NOW + timedelta(minutes=14, seconds=51)
-        result = SLAMonitoringService._check_warning(
-            sla=self.sla, now=at_99_pct, threshold=0.80
-        )
+        result = SLAMonitoringService._check_warning(sla=self.sla, now=at_99_pct, threshold=0.80)
         # Response already breached → _check_warning skips it.
         # Resolution: 14.85 / 60 = 24.75% — below threshold.
         self.assertFalse(result)
 
     def test_no_warning_before_incident_creation(self):
         """Elapsed = 0 → no warning."""
-        result = SLAMonitoringService._check_warning(
-            sla=self.sla, now=FROZEN_NOW, threshold=0.80
-        )
+        result = SLAMonitoringService._check_warning(sla=self.sla, now=FROZEN_NOW, threshold=0.80)
         self.assertFalse(result)
 
     def test_warning_resolution_approaching(self):
@@ -443,9 +417,7 @@ class SLAMonitoringRunTest(TestCase):
             IncidentStatus.IN_PROGRESS,
             IncidentStatus.RESOLVED,
         ]:
-            IncidentService.transition_incident_status(
-                self.incident, self.membership, s
-            )
+            IncidentService.transition_incident_status(self.incident, self.membership, s)
 
         result = SLAMonitoringService.run(now=FROZEN_NOW + timedelta(minutes=20))
         # The incident should NOT appear in the monitoring queryset at all
@@ -461,9 +433,7 @@ class SLAMonitoringRunTest(TestCase):
             IncidentStatus.RESOLVED,
             IncidentStatus.CLOSED,
         ]:
-            IncidentService.transition_incident_status(
-                self.incident, self.membership, s
-            )
+            IncidentService.transition_incident_status(self.incident, self.membership, s)
 
         result = SLAMonitoringService.run(now=FROZEN_NOW + timedelta(minutes=70))
         self.assertEqual(result.examined, 0)
@@ -471,9 +441,7 @@ class SLAMonitoringRunTest(TestCase):
     def test_incident_without_sla_handled_gracefully(self):
         """Incident without SLA excluded by selector — no error, no breach."""
         # Create a second org with no SLA policy
-        user2 = User.objects.create_user(
-            email="no-sla-run@monitor.test", password="Password123!"
-        )
+        user2 = User.objects.create_user(email="no-sla-run@monitor.test", password="Password123!")
         org2 = OrganizationService.create_organization(user=user2, name="No SLA Run")
         incident2 = IncidentService.create_incident(org2, user2, "No SLA")
         self.assertIsNone(get_incident_sla(incident2))
@@ -550,9 +518,7 @@ class SLAMonitoringFailureIsolationTest(TestCase):
                 raise RuntimeError("simulated per-incident failure")
             return original_process(incident=incident, **kwargs)
 
-        with patch.object(
-            SLAMonitoringService, "_process_incident", side_effect=selective_fail
-        ):
+        with patch.object(SLAMonitoringService, "_process_incident", side_effect=selective_fail):
             result = SLAMonitoringService.run(now=FROZEN_NOW + timedelta(minutes=5))
 
         self.assertEqual(result.errors, 1)
@@ -579,9 +545,7 @@ class SLAMonitoringIdempotencyTest(TestCase):
 
     def setUp(self):
         with patch("django.utils.timezone.now", return_value=FROZEN_NOW):
-            self.user, self.org, self.membership, _, _ = _make_org_with_full_stack(
-                "idem"
-            )
+            self.user, self.org, self.membership, _, _ = _make_org_with_full_stack("idem")
             self.incident = IncidentService.create_incident(
                 self.org, self.user, "Idempotent", priority=IncidentPriority.P1
             )
@@ -716,9 +680,7 @@ class SLAMonitoringEscalationIntegrationTest(TestCase):
 
     def setUp(self):
         with patch("django.utils.timezone.now", return_value=FROZEN_NOW):
-            self.user, self.org, self.membership, _, _ = _make_org_with_full_stack(
-                "esc-int"
-            )
+            self.user, self.org, self.membership, _, _ = _make_org_with_full_stack("esc-int")
             self.incident = IncidentService.create_incident(
                 self.org, self.user, "Esc Integration", priority=IncidentPriority.P1
             )
@@ -833,18 +795,24 @@ class MonitorSLATaskTest(TestCase):
 
     def test_transient_failure_triggers_retry(self):
         """TransientInfrastructureError causes the task to retry."""
-        with patch(
-            "sla.services.SLAMonitoringService.run",
-            side_effect=TransientInfrastructureError("db unavailable"),
-        ), self.assertRaises(Retry):
+        with (
+            patch(
+                "sla.services.SLAMonitoringService.run",
+                side_effect=TransientInfrastructureError("db unavailable"),
+            ),
+            self.assertRaises(Retry),
+        ):
             monitor_sla.apply(throw=True)
 
     def test_value_error_is_not_retried(self):
         """ValueError (permanent error) is raised without retry."""
-        with patch(
-            "sla.services.SLAMonitoringService.run",
-            side_effect=ValueError("bad config"),
-        ), self.assertRaises(ValueError):
+        with (
+            patch(
+                "sla.services.SLAMonitoringService.run",
+                side_effect=ValueError("bad config"),
+            ),
+            self.assertRaises(ValueError),
+        ):
             monitor_sla.apply(throw=True)
 
     def test_task_name_is_correct(self):
@@ -854,13 +822,9 @@ class MonitorSLATaskTest(TestCase):
         """With one active SLA incident, examined≥1 in the task result."""
         with patch("django.utils.timezone.now", return_value=FROZEN_NOW):
             user, org, _, _, _ = _make_org_with_full_stack("task-real")
-            IncidentService.create_incident(
-                org, user, "Task Real", priority=IncidentPriority.P1
-            )
+            IncidentService.create_incident(org, user, "Task Real", priority=IncidentPriority.P1)
 
-        with patch(
-            "sla.services.timezone.now", return_value=FROZEN_NOW + timedelta(minutes=5)
-        ):
+        with patch("sla.services.timezone.now", return_value=FROZEN_NOW + timedelta(minutes=5)):
             result = monitor_sla.apply()
         data = result.get()
         self.assertGreaterEqual(data["examined"], 1)
@@ -927,9 +891,7 @@ class Phase9RegressionTest(TestCase):
 
     def setUp(self):
         with patch("django.utils.timezone.now", return_value=FROZEN_NOW):
-            self.user, self.org, self.membership, _, _ = _make_org_with_full_stack(
-                "regress"
-            )
+            self.user, self.org, self.membership, _, _ = _make_org_with_full_stack("regress")
             self.incident = IncidentService.create_incident(
                 self.org, self.user, "Regression", priority=IncidentPriority.P1
             )
@@ -989,9 +951,7 @@ class Phase9RegressionTest(TestCase):
             IncidentStatus.IN_PROGRESS,
             IncidentStatus.RESOLVED,
         ]:
-            IncidentService.transition_incident_status(
-                self.incident, self.membership, s
-            )
+            IncidentService.transition_incident_status(self.incident, self.membership, s)
 
         # Run past all deadlines
         SLAMonitoringService.run(now=FROZEN_NOW + timedelta(hours=3))

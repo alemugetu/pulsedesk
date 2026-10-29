@@ -8,8 +8,8 @@ security, and operational events.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 import logging
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
 from django.contrib.auth import get_user_model
@@ -106,7 +106,9 @@ def send_user_invitation(
     action_url: str | None = None,
 ) -> Notification:
     """Send an invitation email to a user to join an organization."""
-    inviter_email = getattr(inviter, "email", str(inviter)) if inviter else "An organization administrator"
+    inviter_email = (
+        getattr(inviter, "email", str(inviter)) if inviter else "An organization administrator"
+    )
     role_str = role_name or "Member"
     title = f"Invitation to join {organization.name}"
     message = (
@@ -191,7 +193,9 @@ def send_subscription_notification(
     recipient=None,
 ) -> list[Notification] | Notification:
     """Send subscription status notifications (ACTIVATED or UPGRADED)."""
-    action_text = "upgraded to" if event_type == NotificationType.SUBSCRIPTION_UPGRADED else "activated on"
+    action_text = (
+        "upgraded to" if event_type == NotificationType.SUBSCRIPTION_UPGRADED else "activated on"
+    )
     title = f"Subscription {event_type.replace('_', ' ').title()}: {plan_name}"
     message = (
         f"Organization {organization.name} has successfully {action_text} the {plan_name} plan. "
@@ -235,7 +239,9 @@ def send_payment_outcome_notification(
 ) -> Notification:
     """Send a notification regarding payment outcome (RECEIVED, REJECTED)."""
     is_settled = status.upper() in {"COMPLETED", "SETTLED", "SUCCESS"}
-    event_type = NotificationType.PAYMENT_RECEIVED if is_settled else NotificationType.PAYMENT_REJECTED
+    event_type = (
+        NotificationType.PAYMENT_RECEIVED if is_settled else NotificationType.PAYMENT_REJECTED
+    )
     severity = NotificationSeverity.INFO if is_settled else NotificationSeverity.WARNING
 
     if is_settled:
@@ -304,7 +310,7 @@ def send_payment_review_alert(
         severity=NotificationSeverity.WARNING,
         metadata=metadata,
     )
-    return dispatch_notification_event(event)  # type: ignore[return-value]
+    return dispatch_notification_event(event)
 
 
 def send_organization_status_notification(
@@ -330,7 +336,11 @@ def send_organization_status_notification(
         notification_type=NotificationType.ORGANIZATION_STATUS_CHANGED,
         title=title,
         message=message,
-        severity=NotificationSeverity.WARNING if new_status in {"SUSPENDED", "ARCHIVED"} else NotificationSeverity.INFO,
+        severity=(
+            NotificationSeverity.WARNING
+            if new_status in {"SUSPENDED", "ARCHIVED"}
+            else NotificationSeverity.INFO
+        ),
         metadata=metadata,
         force_delivery=True,
     )

@@ -13,10 +13,11 @@ permission denied, raised as ValidationError) or 403.
 """
 
 from django.contrib.auth import get_user_model
-from organizations.models import Membership, MembershipStatus
-from organizations.services import OrganizationService
 from rest_framework import status
 from rest_framework.test import APITestCase
+
+from organizations.models import Membership, MembershipStatus
+from organizations.services import OrganizationService
 from sla.services import SLAPolicyService
 
 User = get_user_model()
@@ -27,9 +28,7 @@ def _setup_org_with_member(role_slug: str):
     owner = User.objects.create_user(
         email=f"owner-{role_slug}@rbac-sla.test", password="Password123!"
     )
-    org = OrganizationService.create_organization(
-        user=owner, name=f"RBAC SLA Org {role_slug}"
-    )
+    org = OrganizationService.create_organization(user=owner, name=f"RBAC SLA Org {role_slug}")
     member = User.objects.create_user(
         email=f"member-{role_slug}@rbac-sla.test", password="Password123!"
     )
@@ -98,9 +97,7 @@ class SLAViewPermissionTest(APITestCase):
         return res.status_code == status.HTTP_200_OK
 
     def test_owner_can_view(self):
-        owner = User.objects.create_user(
-            email="owner-view@rbac-sla.test", password="Password123!"
-        )
+        owner = User.objects.create_user(email="owner-view@rbac-sla.test", password="Password123!")
         org = OrganizationService.create_organization(user=owner, name="Owner View Org")
         self.client.force_authenticate(user=owner)
         res = self.client.get(f"/api/v1/organizations/{org.id}/sla-policies/")

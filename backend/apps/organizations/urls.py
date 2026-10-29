@@ -1,4 +1,5 @@
 from django.urls import include, path
+
 from organizations import views
 from subscriptions import views as subscription_views
 

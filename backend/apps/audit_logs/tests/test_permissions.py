@@ -13,9 +13,10 @@ Covers:
 - RBAC role matrix: Viewer does NOT have audit_log.view
 """
 
-from audit_logs.permissions import CanViewAuditLogs
 from django.contrib.auth import get_user_model
 from django.test import RequestFactory, TestCase
+
+from audit_logs.permissions import CanViewAuditLogs
 from organizations.models import Membership, MembershipStatus, Role
 from organizations.selectors import user_has_permission
 from organizations.services import OrganizationService
@@ -44,9 +45,7 @@ def _assign_system_role(user, org, slug):
 class CanViewAuditLogsPermissionTest(TestCase):
     def setUp(self):
         self.user = _make_user("owner@example.com")
-        self.org = OrganizationService.create_organization(
-            user=self.user, name="Acme Corp"
-        )
+        self.org = OrganizationService.create_organization(user=self.user, name="Acme Corp")
 
     def test_unauthenticated_denied(self):
         from django.contrib.auth.models import AnonymousUser
@@ -68,9 +67,7 @@ class CanViewAuditLogsPermissionTest(TestCase):
 
     def test_member_without_audit_log_view_denied(self):
         agent = _make_user("agent@example.com")
-        Membership.objects.create(
-            user=agent, organization=self.org, status=MembershipStatus.ACTIVE
-        )
+        Membership.objects.create(user=agent, organization=self.org, status=MembershipStatus.ACTIVE)
         _assign_system_role(agent, self.org, "agent")
         request = _make_request(agent, self.org)
         perm = CanViewAuditLogs()
@@ -82,15 +79,11 @@ class AuditLogRBACMatrixTest(TestCase):
 
     def setUp(self):
         self.owner = _make_user("owner@example.com")
-        self.org = OrganizationService.create_organization(
-            user=self.owner, name="Acme Corp"
-        )
+        self.org = OrganizationService.create_organization(user=self.owner, name="Acme Corp")
 
     def _make_member_with_role(self, email, role_slug):
         user = _make_user(email)
-        Membership.objects.create(
-            user=user, organization=self.org, status=MembershipStatus.ACTIVE
-        )
+        Membership.objects.create(user=user, organization=self.org, status=MembershipStatus.ACTIVE)
         _assign_system_role(user, self.org, role_slug)
         return user
 

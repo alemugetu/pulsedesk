@@ -10,8 +10,9 @@ Tests:
 - Multi-tenant isolation
 """
 
-from accounts.models import User
 from django.test import TestCase
+
+from accounts.models import User
 from notifications.models import (
     DeliveryChannel,
     DeliveryStatus,
@@ -305,17 +306,13 @@ class NotificationPreferenceModelTest(TestCase):
     def test_preference_get_or_create(self):
         """Test get_or_create method."""
         # First call should create
-        preference, created = NotificationPreference.get_or_create(
-            self.organization, self.user
-        )
+        preference, created = NotificationPreference.get_or_create(self.organization, self.user)
         self.assertTrue(created)
         self.assertTrue(preference.email_enabled)
         self.assertTrue(preference.in_app_enabled)
 
         # Second call should retrieve existing
-        preference2, created2 = NotificationPreference.get_or_create(
-            self.organization, self.user
-        )
+        preference2, created2 = NotificationPreference.get_or_create(self.organization, self.user)
         self.assertFalse(created2)
         self.assertEqual(preference.id, preference2.id)
 

@@ -14,11 +14,12 @@ Verifies:
 
 import uuid
 
-from attachments.selectors import get_attachment, get_attachments
-from attachments.services import AttachmentService
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
+
+from attachments.selectors import get_attachment, get_attachments
+from attachments.services import AttachmentService
 from incidents.services import IncidentService
 from organizations.services import OrganizationService
 
@@ -30,19 +31,13 @@ _TXT = b"log line"
 
 def _upload(incident, user, name="file.pdf", content=_PDF, ct="application/pdf"):
     f = SimpleUploadedFile(name, content, content_type=ct)
-    return AttachmentService.upload_attachment(
-        incident=incident, uploader=user, uploaded_file=f
-    )
+    return AttachmentService.upload_attachment(incident=incident, uploader=user, uploaded_file=f)
 
 
 class GetAttachmentsTest(TestCase):
     def setUp(self):
-        self.user = User.objects.create_user(
-            email="owner@example.com", password="Password123!"
-        )
-        self.org = OrganizationService.create_organization(
-            user=self.user, name="Acme Corp"
-        )
+        self.user = User.objects.create_user(email="owner@example.com", password="Password123!")
+        self.org = OrganizationService.create_organization(user=self.user, name="Acme Corp")
         self.incident = IncidentService.create_incident(
             organization=self.org,
             reporter_user=self.user,
@@ -81,9 +76,7 @@ class GetAttachmentsTest(TestCase):
 
     def test_ordering_is_oldest_first(self):
         a1 = _upload(self.incident, self.user, "first.pdf")
-        a2 = _upload(
-            self.incident, self.user, "second.txt", content=_TXT, ct="text/plain"
-        )
+        a2 = _upload(self.incident, self.user, "second.txt", content=_TXT, ct="text/plain")
         qs = list(get_attachments(self.incident))
         self.assertEqual(qs[0].id, a1.id)
         self.assertEqual(qs[1].id, a2.id)
@@ -91,12 +84,8 @@ class GetAttachmentsTest(TestCase):
 
 class GetAttachmentTest(TestCase):
     def setUp(self):
-        self.user = User.objects.create_user(
-            email="owner@example.com", password="Password123!"
-        )
-        self.org = OrganizationService.create_organization(
-            user=self.user, name="Acme Corp"
-        )
+        self.user = User.objects.create_user(email="owner@example.com", password="Password123!")
+        self.org = OrganizationService.create_organization(user=self.user, name="Acme Corp")
         self.incident = IncidentService.create_incident(
             organization=self.org,
             reporter_user=self.user,
@@ -138,12 +127,8 @@ class GetAttachmentTest(TestCase):
         Even if an attacker has the attachment UUID, they cannot access it via
         a different organization's incident scope.
         """
-        other_user = User.objects.create_user(
-            email="attacker@example.com", password="Password123!"
-        )
-        other_org = OrganizationService.create_organization(
-            user=other_user, name="Evil Corp"
-        )
+        other_user = User.objects.create_user(email="attacker@example.com", password="Password123!")
+        other_org = OrganizationService.create_organization(user=other_user, name="Evil Corp")
         other_incident = IncidentService.create_incident(
             organization=other_org,
             reporter_user=other_user,

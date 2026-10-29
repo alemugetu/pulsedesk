@@ -132,16 +132,12 @@ class Migration(migrations.Migration):
                         fields=["organization", "-created_at"],
                         name="audit_org_created_idx",
                     ),
-                    models.Index(
-                        fields=["organization", "action"], name="audit_org_action_idx"
-                    ),
+                    models.Index(fields=["organization", "action"], name="audit_org_action_idx"),
                     models.Index(
                         fields=["organization", "resource_type", "resource_id"],
                         name="audit_org_resource_idx",
                     ),
-                    models.Index(
-                        fields=["organization", "actor"], name="audit_org_actor_idx"
-                    ),
+                    models.Index(fields=["organization", "actor"], name="audit_org_actor_idx"),
                 ],
             },
         ),

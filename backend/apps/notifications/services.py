@@ -21,6 +21,7 @@ Design decisions:
 from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.db.models import Q
+
 from organizations.models import Membership, MembershipStatus, Organization
 
 from .delivery import DeliveryDispatcher
@@ -81,10 +82,12 @@ class NotificationService:
             ValueError: If recipient is not a member of the organization and not platform staff
         """
         # Validate recipient membership (when organization is specified, except for user invitations)
-        if notification_type != NotificationType.USER_INVITATION and not self._validate_recipient_membership(organization, recipient):
-            raise ValueError(
-                f"User {recipient.email} is not a member of organization {organization.name}"
-            )
+        if (
+            notification_type != NotificationType.USER_INVITATION
+            and not self._validate_recipient_membership(organization, recipient)
+        ):
+            org_name = organization.name if organization else "None"
+            raise ValueError(f"User {recipient.email} is not a member of organization {org_name}")
 
         # Create notification record
         notification = Notification.objects.create(
@@ -162,9 +165,11 @@ class NotificationService:
         channels: list[str] | None = None,
     ) -> list[Notification]:
         """Broadcast a notification to all active platform staff and superusers."""
-        admin_users = User.objects.filter(is_active=True).filter(
-            Q(is_superuser=True) | Q(is_staff=True)
-        ).distinct()
+        admin_users = (
+            User.objects.filter(is_active=True)
+            .filter(Q(is_superuser=True) | Q(is_staff=True))
+            .distinct()
+        )
 
         notifications = []
         for admin in admin_users:
@@ -194,13 +199,17 @@ class NotificationService:
         channels: list[str] | None = None,
     ) -> list[Notification]:
         """Broadcast a notification to all active owners/admins of an organization."""
-        memberships = Membership.objects.filter(
-            organization=organization,
-            status=MembershipStatus.ACTIVE,
-        ).filter(
-            Q(role__slug__in=["organization-owner", "admin", "owner", "org-admin"]) |
-            Q(user__is_superuser=True)
-        ).select_related("user")
+        memberships = (
+            Membership.objects.filter(
+                organization=organization,
+                status=MembershipStatus.ACTIVE,
+            )
+            .filter(
+                Q(role__slug__in=["organization-owner", "admin", "owner", "org-admin"])
+                | Q(user__is_superuser=True)
+            )
+            .select_related("user")
+        )
 
         # If no explicit admin membership found (e.g. test setups), fallback to all active members
         if not memberships.exists():
@@ -345,7 +354,9 @@ class NotificationService:
                 notification_type=notification.notification_type,
                 incident_id=incident_id,
                 incident_number=incident_number,
-                organization_id=str(notification.organization_id) if notification.organization_id else None,
+                organization_id=(
+                    str(notification.organization_id) if notification.organization_id else None
+                ),
                 recipient_id=str(notification.recipient_id),
                 title=notification.title,
                 message=notification.message,

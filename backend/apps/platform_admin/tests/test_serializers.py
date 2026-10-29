@@ -3,6 +3,7 @@
 import uuid
 
 from django.test import TestCase
+
 from platform_admin.serializers import PlatformAuthStatusSerializer
 
 

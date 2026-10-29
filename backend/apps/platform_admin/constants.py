@@ -27,16 +27,8 @@ AUDIT_ACTION_ADMIN_DEMOTED: Final[str] = "platform.admin_demoted"
 AUDIT_ACTION_ADMIN_DEACTIVATED: Final[str] = "platform.admin_deactivated"
 AUDIT_ACTION_ADMIN_CREATED: Final[str] = "platform.admin_created"
 
-ADMIN_CREATE_SUCCESS_MSG: Final[str] = (
-    "Platform administrator provisioned successfully."
-)
+ADMIN_CREATE_SUCCESS_MSG: Final[str] = "Platform administrator provisioned successfully."
 ADMIN_UPDATE_SUCCESS_MSG: Final[str] = "Platform administrator updated successfully."
-ADMIN_DEACTIVATE_SUCCESS_MSG: Final[str] = (
-    "Platform administrator deactivated successfully."
-)
-ADMIN_SELF_DEMOTION_ERROR_MSG: Final[str] = (
-    "You cannot demote or deactivate your own account."
-)
-ADMIN_LAST_SUPERUSER_ERROR_MSG: Final[str] = (
-    "Cannot remove the last active platform superuser."
-)
+ADMIN_DEACTIVATE_SUCCESS_MSG: Final[str] = "Platform administrator deactivated successfully."
+ADMIN_SELF_DEMOTION_ERROR_MSG: Final[str] = "You cannot demote or deactivate your own account."
+ADMIN_LAST_SUPERUSER_ERROR_MSG: Final[str] = "Cannot remove the last active platform superuser."

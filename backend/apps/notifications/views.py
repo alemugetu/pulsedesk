@@ -1,3 +1,12 @@
+from django.db.models import Q
+from django.utils import timezone
+from rest_framework import status
+from rest_framework.decorators import action
+from rest_framework.exceptions import MethodNotAllowed, PermissionDenied, ValidationError
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.viewsets import ModelViewSet
+
 from drf_spectacular.utils import (
     OpenApiExample,
     OpenApiParameter,
@@ -5,13 +14,6 @@ from drf_spectacular.utils import (
     extend_schema,
     extend_schema_view,
 )
-from django.db.models import Q
-from django.utils import timezone
-from rest_framework.decorators import action
-from rest_framework.exceptions import MethodNotAllowed, PermissionDenied, ValidationError
-from rest_framework.permissions import IsAuthenticated
-from rest_framework.response import Response
-from rest_framework.viewsets import ModelViewSet
 
 from .models import Notification, NotificationPreference
 from .serializers import (
@@ -172,19 +174,17 @@ class NotificationViewSet(ModelViewSet):
                     ]
                 )
             elif cat in ["system", "announcements"]:
-                queryset = queryset.filter(
-                    notification_type__in=["SYSTEM_ANNOUNCEMENT"]
-                )
+                queryset = queryset.filter(notification_type__in=["SYSTEM_ANNOUNCEMENT"])
 
         # Search by title or message
         search = self.request.query_params.get("search")
         if search:
-            queryset = queryset.filter(
-                Q(title__icontains=search) | Q(message__icontains=search)
-            )
+            queryset = queryset.filter(Q(title__icontains=search) | Q(message__icontains=search))
 
         # Filter by organization
-        org_id = self.request.query_params.get("organization_id") or self.request.query_params.get("organization")
+        org_id = self.request.query_params.get("organization_id") or self.request.query_params.get(
+            "organization"
+        )
         if org_id:
             if org_id.lower() in ["null", "none", "platform"]:
                 queryset = queryset.filter(organization__isnull=True)
@@ -209,9 +209,7 @@ class NotificationViewSet(ModelViewSet):
 
         # Verify user owns this notification
         if notification.recipient != request.user:
-            raise PermissionDenied(
-                "You do not have permission to access this notification."
-            )
+            raise PermissionDenied("You do not have permission to access this notification.")
 
         serializer = self.get_serializer(notification)
         return Response(serializer.data)
@@ -226,9 +224,7 @@ class NotificationViewSet(ModelViewSet):
 
         # Verify user owns this notification
         if notification.recipient != request.user:
-            raise PermissionDenied(
-                "You do not have permission to modify this notification."
-            )
+            raise PermissionDenied("You do not have permission to modify this notification.")
 
         # Only allow updating is_read field
         allowed_fields = {"is_read"}
@@ -254,9 +250,7 @@ class NotificationViewSet(ModelViewSet):
 
         # Verify user owns this notification
         if notification.recipient != request.user:
-            raise PermissionDenied(
-                "You do not have permission to modify this notification."
-            )
+            raise PermissionDenied("You do not have permission to modify this notification.")
 
         # Only allow updating is_read field
         allowed_fields = {"is_read"}
@@ -282,9 +276,7 @@ class NotificationViewSet(ModelViewSet):
 
         # Verify user owns this notification
         if notification.recipient != request.user:
-            raise PermissionDenied(
-                "You do not have permission to delete this notification."
-            )
+            raise PermissionDenied("You do not have permission to delete this notification.")
 
         return super().destroy(request, *args, **kwargs)
 
@@ -318,9 +310,7 @@ class NotificationViewSet(ModelViewSet):
 
         # Verify user owns this notification
         if notification.recipient != request.user:
-            raise PermissionDenied(
-                "You do not have permission to modify this notification."
-            )
+            raise PermissionDenied("You do not have permission to modify this notification.")
 
         notification.mark_as_read()
 
@@ -361,9 +351,7 @@ class NotificationViewSet(ModelViewSet):
 
         # Verify user owns this notification
         if notification.recipient != request.user:
-            raise PermissionDenied(
-                "You do not have permission to modify this notification."
-            )
+            raise PermissionDenied("You do not have permission to modify this notification.")
 
         notification.mark_as_unread()
 
@@ -405,9 +393,7 @@ class NotificationViewSet(ModelViewSet):
         user = request.user
 
         # Get all unread notifications for the user
-        unread_notifications = Notification.objects.filter(
-            recipient=user, is_read=False
-        )
+        unread_notifications = Notification.objects.filter(recipient=user, is_read=False)
 
         org_id = request.data.get("organization_id") or request.query_params.get("organization_id")
         if org_id:
@@ -453,11 +439,11 @@ class NotificationViewSet(ModelViewSet):
         """
         user = request.user
 
-        queryset = Notification.objects.filter(
-            recipient=user, is_read=False
-        )
+        queryset = Notification.objects.filter(recipient=user, is_read=False)
 
-        org_id = request.query_params.get("organization_id") or request.query_params.get("organization")
+        org_id = request.query_params.get("organization_id") or request.query_params.get(
+            "organization"
+        )
         if org_id:
             if str(org_id).lower() in ["null", "none", "platform"]:
                 queryset = queryset.filter(organization__isnull=True)
@@ -522,9 +508,7 @@ class NotificationPreferenceViewSet(ModelViewSet):
         Users can only access their own preferences.
         """
         user = self.request.user
-        return NotificationPreference.objects.filter(user=user).select_related(
-            "organization"
-        )
+        return NotificationPreference.objects.filter(user=user).select_related("organization")
 
     def get_serializer_class(self):
         """Use update serializer for update/partial_update actions."""
@@ -582,9 +566,7 @@ class NotificationPreferenceViewSet(ModelViewSet):
 
         # Verify user owns this preference
         if preference.user != request.user:
-            raise PermissionDenied(
-                "You do not have permission to access these preferences."
-            )
+            raise PermissionDenied("You do not have permission to access these preferences.")
 
         serializer = self.get_serializer(preference)
         return Response(serializer.data)
@@ -599,9 +581,7 @@ class NotificationPreferenceViewSet(ModelViewSet):
 
         # Verify user owns this preference
         if preference.user != request.user:
-            raise PermissionDenied(
-                "You do not have permission to modify these preferences."
-            )
+            raise PermissionDenied("You do not have permission to modify these preferences.")
 
         return super().update(request, *args, **kwargs)
 
@@ -615,9 +595,7 @@ class NotificationPreferenceViewSet(ModelViewSet):
 
         # Verify user owns this preference
         if preference.user != request.user:
-            raise PermissionDenied(
-                "You do not have permission to modify these preferences."
-            )
+            raise PermissionDenied("You do not have permission to modify these preferences.")
 
         return super().partial_update(request, *args, **kwargs)
 
@@ -631,8 +609,6 @@ class NotificationPreferenceViewSet(ModelViewSet):
 
         # Verify user owns this preference
         if preference.user != request.user:
-            raise PermissionDenied(
-                "You do not have permission to delete these preferences."
-            )
+            raise PermissionDenied("You do not have permission to delete these preferences.")
 
         return super().destroy(request, *args, **kwargs)

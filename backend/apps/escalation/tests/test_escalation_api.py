@@ -12,33 +12,29 @@ Validates:
 - Policy-not-found returns 404.
 """
 
-from datetime import timedelta
-from datetime import timezone as dt_timezone
+from datetime import UTC, timedelta
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.utils import timezone
+from rest_framework import status
+from rest_framework.test import APITestCase
+
 from escalation.models import EscalationTriggerType
 from escalation.services import EscalationPolicyService
 from incidents.models import IncidentPriority
 from incidents.services import IncidentService
 from organizations.services import OrganizationService
-from rest_framework import status
-from rest_framework.test import APITestCase
 from sla.services import SLACalculationService, SLAPolicyService
 
 User = get_user_model()
 
-FROZEN_NOW = timezone.datetime(2026, 1, 15, 10, 0, 0, tzinfo=dt_timezone.utc)
+FROZEN_NOW = timezone.datetime(2026, 1, 15, 10, 0, 0, tzinfo=UTC)
 
 
 def _setup_org(email_prefix: str):
-    user = User.objects.create_user(
-        email=f"{email_prefix}@api.test", password="Password123!"
-    )
-    org = OrganizationService.create_organization(
-        user=user, name=f"API Org {email_prefix}"
-    )
+    user = User.objects.create_user(email=f"{email_prefix}@api.test", password="Password123!")
+    org = OrganizationService.create_organization(user=user, name=f"API Org {email_prefix}")
     membership = user.memberships.get(organization=org)
     return user, org, membership
 
@@ -107,9 +103,7 @@ class EscalationPolicyAPITest(APITestCase):
         self.assertEqual(res.status_code, status.HTTP_401_UNAUTHORIZED)
 
     def test_non_member_returns_404(self):
-        outsider = User.objects.create_user(
-            email="outsider@api.test", password="Password123!"
-        )
+        outsider = User.objects.create_user(email="outsider@api.test", password="Password123!")
         self.client.force_authenticate(user=outsider)
         res = self.client.get(self.list_url)
         self.assertEqual(res.status_code, status.HTTP_404_NOT_FOUND)
@@ -141,8 +135,7 @@ class EscalationLevelAPITest(APITestCase):
             name="Level Test Policy",
         )
         self.level_url = (
-            f"/api/v1/organizations/{self.org.id}"
-            f"/escalation-policies/{self.policy.id}/levels/"
+            f"/api/v1/organizations/{self.org.id}" f"/escalation-policies/{self.policy.id}/levels/"
         )
 
     def test_list_levels_empty(self):
@@ -257,8 +250,7 @@ class EscalationRuleAPITest(APITestCase):
             name="Rule Test Policy",
         )
         self.rule_url = (
-            f"/api/v1/organizations/{self.org.id}"
-            f"/escalation-policies/{self.policy.id}/rules/"
+            f"/api/v1/organizations/{self.org.id}" f"/escalation-policies/{self.policy.id}/rules/"
         )
 
     def test_list_rules_empty(self):
@@ -346,8 +338,7 @@ class IncidentEscalationHistoryAPITest(APITestCase):
                 self.org, self.user, "History Test", priority=IncidentPriority.P1
             )
         self.history_url = (
-            f"/api/v1/organizations/{self.org.id}"
-            f"/incidents/{self.incident.id}/escalations/"
+            f"/api/v1/organizations/{self.org.id}" f"/incidents/{self.incident.id}/escalations/"
         )
 
     def test_history_empty_before_escalation(self):
@@ -385,9 +376,7 @@ class IncidentEscalationHistoryAPITest(APITestCase):
         self.assertEqual(res.status_code, status.HTTP_401_UNAUTHORIZED)
 
     def test_non_member_returns_404(self):
-        outsider = User.objects.create_user(
-            email="outsider-hist@api.test", password="Password123!"
-        )
+        outsider = User.objects.create_user(email="outsider-hist@api.test", password="Password123!")
         self.client.force_authenticate(user=outsider)
         res = self.client.get(self.history_url)
         self.assertEqual(res.status_code, status.HTTP_404_NOT_FOUND)
@@ -493,9 +482,7 @@ class EscalationEvaluateAPITest(APITestCase):
 
     def test_evaluate_with_breach_returns_escalation_data(self):
         sla = self.incident.sla
-        SLACalculationService.evaluate_sla_status(
-            sla, now=FROZEN_NOW + timedelta(minutes=20)
-        )
+        SLACalculationService.evaluate_sla_status(sla, now=FROZEN_NOW + timedelta(minutes=20))
         self.incident.sla.refresh_from_db()
 
         res = self.client.post(
@@ -529,7 +516,5 @@ class EscalationEvaluateAPITest(APITestCase):
             f"/api/v1/organizations/{self.org.id}"
             f"/incidents/{uuid.uuid4()}/escalations/evaluate/"
         )
-        res = self.client.post(
-            fake_url, {"trigger_type": "RESPONSE_BREACH"}, format="json"
-        )
+        res = self.client.post(fake_url, {"trigger_type": "RESPONSE_BREACH"}, format="json")
         self.assertEqual(res.status_code, status.HTTP_404_NOT_FOUND)

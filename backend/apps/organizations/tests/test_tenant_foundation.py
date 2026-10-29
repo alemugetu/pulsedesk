@@ -1,5 +1,6 @@
-from common.tenant import TenantScopedModel
 from django.test import TestCase
+
+from common.tenant import TenantScopedModel
 from organizations.models import Organization
 
 

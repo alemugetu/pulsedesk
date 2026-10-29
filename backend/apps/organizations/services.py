@@ -1,4 +1,6 @@
 from django.db import transaction
+from rest_framework.exceptions import ValidationError
+
 from organizations.models import (
     Membership,
     MembershipStatus,
@@ -8,7 +10,6 @@ from organizations.models import (
     Role,
     RolePermission,
 )
-from rest_framework.exceptions import ValidationError
 
 
 class OrganizationAccessValidationError(ValidationError):
@@ -140,6 +141,48 @@ INITIAL_PERMISSIONS = [
         "action": "view_internal_notes",
         "description": "View internal notes and private comments on incidents.",
     },
+    {
+        "codename": "incident.bulk_manage",
+        "name": "Bulk Manage Incidents",
+        "resource": "incident",
+        "action": "bulk_manage",
+        "description": "Perform bulk updates and operations across multiple incidents.",
+    },
+    {
+        "codename": "incident_template.manage",
+        "name": "Manage Incident Templates",
+        "resource": "incident_template",
+        "action": "manage",
+        "description": "Create, update, and manage reusable incident templates.",
+    },
+    {
+        "codename": "incident.merge",
+        "name": "Merge Incidents",
+        "resource": "incident",
+        "action": "merge",
+        "description": "Merge secondary incidents into a primary incident.",
+    },
+    {
+        "codename": "incident.relate",
+        "name": "Manage Incident Relationships",
+        "resource": "incident",
+        "action": "relate",
+        "description": "Link and manage relationships between incidents.",
+    },
+    {
+        "codename": "incident_custom_field.manage",
+        "name": "Manage Custom Incident Fields",
+        "resource": "incident_custom_field",
+        "action": "manage",
+        "description": "Define and manage custom metadata fields for incidents.",
+    },
+    {
+        "codename": "recurring_incident.manage",
+        "name": "Manage Recurring Incidents",
+        "resource": "recurring_incident",
+        "action": "manage",
+        "description": "Configure and manage scheduled recurring incident generators.",
+    },
     # SLA (Phase 6)
     {
         "codename": "sla.view",
@@ -221,6 +264,12 @@ _INCIDENT_AGENT = _INCIDENT_VIEW | {
     "incident.create",
     "incident.update",
     "incident.view_internal_notes",
+    "incident.bulk_manage",
+    "incident_template.manage",
+    "incident.merge",
+    "incident.relate",
+    "incident_custom_field.manage",
+    "recurring_incident.manage",
 }
 _INCIDENT_FULL = _INCIDENT_AGENT | {
     "incident.assign",
@@ -254,16 +303,9 @@ _REPORT_VIEW = {"report.view"}
 _SETTINGS_VIEW = {"settings.view"}
 _SETTINGS_MANAGE = _SETTINGS_VIEW | {"settings.manage"}
 
-_VIEWER = (
-    _BASE_READ_ONLY | _INCIDENT_VIEW | _SLA_VIEW | _ESCALATION_VIEW | _SETTINGS_VIEW
-)
+_VIEWER = _BASE_READ_ONLY | _INCIDENT_VIEW | _SLA_VIEW | _ESCALATION_VIEW | _SETTINGS_VIEW
 _AGENT = (
-    _BASE_READ_ONLY
-    | _INCIDENT_AGENT
-    | _SLA_VIEW
-    | _ESCALATION_VIEW
-    | _REPORT_VIEW
-    | _SETTINGS_VIEW
+    _BASE_READ_ONLY | _INCIDENT_AGENT | _SLA_VIEW | _ESCALATION_VIEW | _REPORT_VIEW | _SETTINGS_VIEW
 )
 _OPS_MANAGER = (
     _BASE_READ_ONLY
@@ -446,9 +488,7 @@ class OrganizationService:
         if actor_membership is not None:
             from organizations.selectors import user_has_permission
 
-            if not user_has_permission(
-                actor_membership.user, organization, "member.invite"
-            ):
+            if not user_has_permission(actor_membership.user, organization, "member.invite"):
                 raise OrganizationAccessValidationError(
                     {"detail": "You do not have permission to invite/add members."},
                     code="permission_denied",
@@ -459,9 +499,7 @@ class OrganizationService:
                 actor_role = actor_membership.role
                 if actor_role is None or actor_role.slug != "organization-owner":
                     raise OrganizationAccessValidationError(
-                        {
-                            "detail": "Only the organization owner can assign the owner role."
-                        },
+                        {"detail": "Only the organization owner can assign the owner role."},
                         code="owner_escalation",
                     )
 
@@ -471,9 +509,7 @@ class OrganizationService:
                 code="cross_tenant_role",
             )
 
-        existing = Membership.objects.filter(
-            user=user, organization=organization
-        ).first()
+        existing = Membership.objects.filter(user=user, organization=organization).first()
 
         # Enforce agent seat limit under the organization's subscription plan (Phase 03C)
         from subscriptions.entitlements import EntitlementService
@@ -483,9 +519,7 @@ class OrganizationService:
         if existing:
             if existing.status == MembershipStatus.ACTIVE:
                 raise OrganizationAccessValidationError(
-                    {
-                        "detail": "This user is already an active member of this organization."
-                    },
+                    {"detail": "This user is already an active member of this organization."},
                     code="duplicate_membership",
                 )
             existing.status = MembershipStatus.ACTIVE
@@ -516,9 +550,7 @@ class OrganizationService:
 
                 inviter_user = actor_membership.user if actor_membership else None
                 role_str = role.name if role else "Member"
-                send_user_invitation(
-                    user, organization, inviter=inviter_user, role_name=role_str
-                )
+                send_user_invitation(user, organization, inviter=inviter_user, role_name=role_str)
             except Exception:
                 pass
 
@@ -557,13 +589,9 @@ class OrganizationService:
 
         organization = membership.organization
 
-        if not user_has_permission(
-            actor_membership.user, organization, "member.suspend"
-        ):
+        if not user_has_permission(actor_membership.user, organization, "member.suspend"):
             raise OrganizationAccessValidationError(
-                {
-                    "detail": "You do not have permission to suspend or activate members."
-                },
+                {"detail": "You do not have permission to suspend or activate members."},
                 code="permission_denied",
             )
 
@@ -638,9 +666,7 @@ class OrganizationService:
 
         organization = membership.organization
 
-        if not user_has_permission(
-            actor_membership.user, organization, "member.remove"
-        ):
+        if not user_has_permission(actor_membership.user, organization, "member.remove"):
             raise OrganizationAccessValidationError(
                 {"detail": "You do not have permission to remove members."},
                 code="permission_denied",
@@ -757,9 +783,7 @@ class RBACService:
         if actor_membership is not None:
             from organizations.selectors import user_has_permission
 
-            if not user_has_permission(
-                actor_membership.user, organization, "role.manage"
-            ):
+            if not user_has_permission(actor_membership.user, organization, "role.manage"):
                 raise OrganizationAccessValidationError(
                     {"detail": "You do not have permission to manage roles."},
                     code="permission_denied",
@@ -780,11 +804,7 @@ class RBACService:
 
         if Role.objects.filter(organization=organization, slug=slug).exists():
             raise OrganizationAccessValidationError(
-                {
-                    "name": [
-                        "A role with this name already exists in this organization."
-                    ]
-                },
+                {"name": ["A role with this name already exists in this organization."]},
                 code="duplicate_role",
             )
 
@@ -797,9 +817,7 @@ class RBACService:
         )
 
         if permission_codenames:
-            RBACService._attach_permissions(
-                role, permission_codenames, actor_membership
-            )
+            RBACService._attach_permissions(role, permission_codenames, actor_membership)
 
         # Audit log
         from audit_logs.models import AuditAction
@@ -828,9 +846,7 @@ class RBACService:
     ) -> Role:
         from organizations.selectors import user_has_permission
 
-        if not user_has_permission(
-            actor_membership.user, role.organization, "role.manage"
-        ):
+        if not user_has_permission(actor_membership.user, role.organization, "role.manage"):
             raise OrganizationAccessValidationError(
                 {"detail": "You do not have permission to manage roles."},
                 code="permission_denied",
@@ -850,9 +866,9 @@ class RBACService:
                     code="invalid_name",
                 )
             new_slug = Role.normalize_slug(name)
-            existing = Role.objects.filter(
-                organization=role.organization, slug=new_slug
-            ).exclude(id=role.id)
+            existing = Role.objects.filter(organization=role.organization, slug=new_slug).exclude(
+                id=role.id
+            )
             if existing.exists():
                 raise OrganizationAccessValidationError(
                     {"name": ["A role with this name already exists."]},
@@ -868,9 +884,7 @@ class RBACService:
 
         if permission_codenames is not None:
             RolePermission.objects.filter(role=role).delete()
-            RBACService._attach_permissions(
-                role, permission_codenames, actor_membership
-            )
+            RBACService._attach_permissions(role, permission_codenames, actor_membership)
 
         # Audit log
         from audit_logs.models import AuditAction
@@ -892,9 +906,7 @@ class RBACService:
     def delete_role(role: Role, actor_membership: Membership) -> None:
         from organizations.selectors import user_has_permission
 
-        if not user_has_permission(
-            actor_membership.user, role.organization, "role.manage"
-        ):
+        if not user_has_permission(actor_membership.user, role.organization, "role.manage"):
             raise OrganizationAccessValidationError(
                 {"detail": "You do not have permission to manage roles."},
                 code="permission_denied",
@@ -961,9 +973,7 @@ class RBACService:
             actor_role = actor_membership.role
             if actor_role is None or actor_role.slug != "organization-owner":
                 raise OrganizationAccessValidationError(
-                    {
-                        "detail": "Only the organization owner can assign the owner role."
-                    },
+                    {"detail": "Only the organization owner can assign the owner role."},
                     code="owner_escalation",
                 )
 

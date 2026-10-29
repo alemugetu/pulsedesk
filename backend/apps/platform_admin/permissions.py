@@ -28,9 +28,7 @@ class IsPlatformStaff(permissions.BasePermission):
             user
             and user.is_authenticated
             and user.is_active
-            and (
-                getattr(user, "is_staff", False) or getattr(user, "is_superuser", False)
-            )
+            and (getattr(user, "is_staff", False) or getattr(user, "is_superuser", False))
         )
 
 

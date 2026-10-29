@@ -2,12 +2,13 @@
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
+from rest_framework.exceptions import ValidationError
+
 from platform_admin.constants import (
     ADMIN_LAST_SUPERUSER_ERROR_MSG,
     ADMIN_SELF_DEMOTION_ERROR_MSG,
 )
 from platform_admin.services import PlatformAdminService
-from rest_framework.exceptions import ValidationError
 
 User = get_user_model()
 

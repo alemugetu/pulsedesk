@@ -11,6 +11,7 @@ Validates:
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
+
 from incidents.models import IncidentPriority
 from organizations.services import OrganizationService
 from sla.selectors import get_default_sla_policy, get_sla_policies, get_sla_target
@@ -20,9 +21,7 @@ User = get_user_model()
 
 
 def _make_org(email_prefix: str):
-    user = User.objects.create_user(
-        email=f"{email_prefix}@sla.test", password="Password123!"
-    )
+    user = User.objects.create_user(email=f"{email_prefix}@sla.test", password="Password123!")
     org = OrganizationService.create_organization(user=user, name=f"Org {email_prefix}")
     membership = user.memberships.get(organization=org)
     return user, org, membership

@@ -6,19 +6,20 @@ import json
 from decimal import Decimal
 from unittest.mock import MagicMock, patch
 
+from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
+from django.test import TestCase, override_settings
+from django.urls import reverse
+from rest_framework import status
+from rest_framework.test import APITestCase
+
 from billing.chapa import ChapaAPIError, ChapaClient, ChapaService
 from billing.models import (
     PaymentMethodType,
     PaymentTransactionStatus,
 )
 from billing.services import BillingService
-from django.contrib.auth import get_user_model
-from django.core.exceptions import ValidationError
-from django.test import TestCase, override_settings
-from django.urls import reverse
 from organizations.models import Membership, MembershipStatus, Organization
-from rest_framework import status
-from rest_framework.test import APITestCase
 from subscriptions.models import BillingCycle, Plan, Subscription, SubscriptionStatus
 
 User = get_user_model()
@@ -91,9 +92,7 @@ class ChapaClientTest(TestCase):
             ChapaClient.verify_webhook_signature(payload, "invalid_sig_123", secret_key=secret)
         )
         # Missing signature
-        self.assertFalse(
-            ChapaClient.verify_webhook_signature(payload, None, secret_key=secret)
-        )
+        self.assertFalse(ChapaClient.verify_webhook_signature(payload, None, secret_key=secret))
 
 
 class ChapaServiceTest(TestCase):

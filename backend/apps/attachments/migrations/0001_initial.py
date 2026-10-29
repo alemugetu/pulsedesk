@@ -2,10 +2,11 @@
 
 import uuid
 
-import attachments.models
 import django.db.models.deletion
 from django.conf import settings
 from django.db import migrations, models
+
+import attachments.models
 
 
 class Migration(migrations.Migration):
@@ -84,9 +85,7 @@ class Migration(migrations.Migration):
                         fields=["incident", "created_at"],
                         name="attachments_inciden_d6dcaf_idx",
                     ),
-                    models.Index(
-                        fields=["uploader"], name="attachments_uploade_78a2ae_idx"
-                    ),
+                    models.Index(fields=["uploader"], name="attachments_uploade_78a2ae_idx"),
                 ],
             },
         ),

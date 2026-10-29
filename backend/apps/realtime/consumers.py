@@ -40,9 +40,7 @@ class OperationsConsumer(AsyncWebsocketConsumer):
         """
         try:
             # Authenticate and authorize the connection
-            user, organization, membership = await authenticate_websocket_connection(
-                self.scope
-            )
+            user, organization, membership = await authenticate_websocket_connection(self.scope)
 
             # Store in scope for later use
             self.scope["user"] = user
@@ -111,13 +109,9 @@ class OperationsConsumer(AsyncWebsocketConsumer):
         """
         try:
             if hasattr(self, "group_name"):
-                await self.channel_layer.group_discard(
-                    self.group_name, self.channel_name
-                )
+                await self.channel_layer.group_discard(self.group_name, self.channel_name)
             if hasattr(self, "user_group_name"):
-                await self.channel_layer.group_discard(
-                    self.user_group_name, self.channel_name
-                )
+                await self.channel_layer.group_discard(self.user_group_name, self.channel_name)
 
                 logger.info(
                     "WebSocket connection closed",

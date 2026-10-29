@@ -1,5 +1,6 @@
-from billing import views
 from django.urls import include, path
+
+from billing import views
 
 app_name = "billing"
 

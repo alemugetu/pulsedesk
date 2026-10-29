@@ -2,10 +2,11 @@
 
 from django.contrib.auth import get_user_model
 from django.urls import reverse
-from organizations.models import OrganizationStatus
-from organizations.services import OrganizationService
 from rest_framework import status
 from rest_framework.test import APITestCase
+
+from organizations.models import OrganizationStatus
+from organizations.services import OrganizationService
 from rest_framework_simplejwt.tokens import RefreshToken
 
 User = get_user_model()
@@ -59,7 +60,6 @@ class PlatformOrganizationViewsTest(APITestCase):
             "platform_admin:organization-unarchive",
             kwargs={"organization_id": self.org.id},
         )
-
 
     def _auth(self, user):
         refresh = RefreshToken.for_user(user)
@@ -118,9 +118,7 @@ class PlatformOrganizationViewsTest(APITestCase):
         self._auth(self.staff_user)
 
         # Suspend
-        suspend_resp = self.client.post(
-            self.suspend_url, {"reason": "Non-payment"}, format="json"
-        )
+        suspend_resp = self.client.post(self.suspend_url, {"reason": "Non-payment"}, format="json")
         self.assertEqual(suspend_resp.status_code, status.HTTP_200_OK)
         self.assertEqual(suspend_resp.data["status"], OrganizationStatus.SUSPENDED)
 
@@ -156,4 +154,3 @@ class PlatformOrganizationViewsTest(APITestCase):
         )
         self.assertEqual(unarchive_resp.status_code, status.HTTP_200_OK)
         self.assertEqual(unarchive_resp.data["status"], OrganizationStatus.ACTIVE)
-

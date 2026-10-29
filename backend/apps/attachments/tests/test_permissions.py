@@ -10,15 +10,16 @@ Verifies:
 - CanDeleteAttachment: non-uploader WITH incident.manage passes
 """
 
+from django.contrib.auth import get_user_model
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import RequestFactory, TestCase
+
 from attachments.permissions import (
     CanDeleteAttachment,
     CanUploadAttachment,
     CanViewIncidentAttachments,
 )
 from attachments.services import AttachmentService
-from django.contrib.auth import get_user_model
-from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import RequestFactory, TestCase
 from incidents.services import IncidentService
 from organizations.models import Membership, MembershipStatus, Permission, Role
 from organizations.services import OrganizationService
@@ -58,12 +59,8 @@ def _give_permission(user, organization, codename):
 
 class CanViewIncidentAttachmentsTest(TestCase):
     def setUp(self):
-        self.user = User.objects.create_user(
-            email="owner@example.com", password="Password123!"
-        )
-        self.org = OrganizationService.create_organization(
-            user=self.user, name="Acme Corp"
-        )
+        self.user = User.objects.create_user(email="owner@example.com", password="Password123!")
+        self.org = OrganizationService.create_organization(user=self.user, name="Acme Corp")
         _give_permission(self.user, self.org, "incident.view")
 
     def test_unauthenticated_denied(self):
@@ -84,9 +81,7 @@ class CanViewIncidentAttachmentsTest(TestCase):
         self.assertTrue(perm.has_permission(request, None))
 
     def test_member_without_incident_view_denied(self):
-        other = User.objects.create_user(
-            email="noperm@example.com", password="Password123!"
-        )
+        other = User.objects.create_user(email="noperm@example.com", password="Password123!")
         Membership.objects.create(
             user=other,
             organization=self.org,
@@ -99,12 +94,8 @@ class CanViewIncidentAttachmentsTest(TestCase):
 
 class CanUploadAttachmentTest(TestCase):
     def setUp(self):
-        self.user = User.objects.create_user(
-            email="owner@example.com", password="Password123!"
-        )
-        self.org = OrganizationService.create_organization(
-            user=self.user, name="Acme Corp"
-        )
+        self.user = User.objects.create_user(email="owner@example.com", password="Password123!")
+        self.org = OrganizationService.create_organization(user=self.user, name="Acme Corp")
         _give_permission(self.user, self.org, "incident.view")
 
     def test_unauthenticated_denied(self):
@@ -120,9 +111,7 @@ class CanUploadAttachmentTest(TestCase):
         self.assertTrue(perm.has_permission(request, None))
 
     def test_member_without_permission_denied(self):
-        other = User.objects.create_user(
-            email="noperm@example.com", password="Password123!"
-        )
+        other = User.objects.create_user(email="noperm@example.com", password="Password123!")
         Membership.objects.create(
             user=other,
             organization=self.org,
@@ -138,9 +127,7 @@ class CanDeleteAttachmentTest(TestCase):
         self.uploader = User.objects.create_user(
             email="uploader@example.com", password="Password123!"
         )
-        self.org = OrganizationService.create_organization(
-            user=self.uploader, name="Acme Corp"
-        )
+        self.org = OrganizationService.create_organization(user=self.uploader, name="Acme Corp")
         self.incident = IncidentService.create_incident(
             organization=self.org,
             reporter_user=self.uploader,
@@ -159,9 +146,7 @@ class CanDeleteAttachmentTest(TestCase):
         self.assertTrue(perm.has_object_permission(request, None, self.attachment))
 
     def test_other_member_without_manage_denied(self):
-        other = User.objects.create_user(
-            email="other@example.com", password="Password123!"
-        )
+        other = User.objects.create_user(email="other@example.com", password="Password123!")
         Membership.objects.create(
             user=other,
             organization=self.org,
@@ -172,9 +157,7 @@ class CanDeleteAttachmentTest(TestCase):
         self.assertFalse(perm.has_object_permission(request, None, self.attachment))
 
     def test_member_with_incident_manage_passes(self):
-        manager = User.objects.create_user(
-            email="manager@example.com", password="Password123!"
-        )
+        manager = User.objects.create_user(email="manager@example.com", password="Password123!")
         Membership.objects.create(
             user=manager,
             organization=self.org,

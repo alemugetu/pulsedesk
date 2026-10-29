@@ -9,9 +9,10 @@ import logging
 from typing import TYPE_CHECKING, Any
 from urllib.parse import parse_qs
 
-from channels.db import database_sync_to_async
 from django.conf import settings
 from django.contrib.auth import get_user_model
+
+from channels.db import database_sync_to_async
 from organizations.models import Membership, Organization
 from organizations.services import OrganizationService
 from rest_framework_simplejwt.authentication import JWTAuthentication
@@ -84,7 +85,7 @@ def extract_bearer_token(scope: dict[str, Any]) -> str | None:
     for subprotocol in scope.get("subprotocols", []):
         lowered = subprotocol.lower()
         if lowered.startswith(SUBPROTOCOL_AUTH_PREFIX):
-            return subprotocol[len(SUBPROTOCOL_AUTH_PREFIX):]
+            return subprotocol[len(SUBPROTOCOL_AUTH_PREFIX) :]
 
     return None
 
@@ -115,34 +116,27 @@ def authenticate_websocket_connection(
     token = extract_bearer_token(scope)
 
     if not token:
-        raise WebSocketAuthenticationError(
-            "Authentication token required", "missing_token"
-        )
+        raise WebSocketAuthenticationError("Authentication token required", "missing_token")
 
     # Validate JWT token
     try:
         jwt_auth = JWTAuthentication()
-        validated_token = jwt_auth.get_validated_token(token)
+        raw_token = token.encode() if isinstance(token, str) else token
+        validated_token = jwt_auth.get_validated_token(raw_token)
         user = jwt_auth.get_user(validated_token)
 
         if not user.is_active:
-            raise WebSocketAuthenticationError(
-                "User account is disabled", "user_disabled"
-            )
+            raise WebSocketAuthenticationError("User account is disabled", "user_disabled")
 
         if not user.is_verified:
-            raise WebSocketAuthenticationError(
-                "Email verification required", "email_not_verified"
-            )
+            raise WebSocketAuthenticationError("Email verification required", "email_not_verified")
 
     except (InvalidToken, TokenError) as e:
         logger.warning(
             "WebSocket authentication failed",
             extra={"error": str(e), "code": "invalid_token"},
         )
-        raise WebSocketAuthenticationError(
-            "Invalid authentication token", "invalid_token"
-        ) from e
+        raise WebSocketAuthenticationError("Invalid authentication token", "invalid_token") from e
 
     # Extract organization_id from URL route
     path_components = scope.get("path", "").split("/")
@@ -158,22 +152,16 @@ def authenticate_websocket_connection(
         pass
 
     if not organization_id:
-        raise WebSocketPermissionError(
-            "Organization ID required in URL", "missing_organization"
-        )
+        raise WebSocketPermissionError("Organization ID required in URL", "missing_organization")
 
     # Validate organization and membership
     try:
         organization = Organization.objects.get(id=organization_id)
     except Organization.DoesNotExist:
-        raise WebSocketPermissionError(
-            "Organization not found", "organization_not_found"
-        ) from None
+        raise WebSocketPermissionError("Organization not found", "organization_not_found") from None
 
     try:
-        membership = OrganizationService.validate_organization_access(
-            user, organization
-        )
+        membership = OrganizationService.validate_organization_access(user, organization)
     except Exception as e:
         logger.warning(
             "WebSocket organization access denied",
@@ -183,9 +171,7 @@ def authenticate_websocket_connection(
                 "error": str(e),
             },
         )
-        raise WebSocketPermissionError(
-            "Organization access denied", "access_denied"
-        ) from e
+        raise WebSocketPermissionError("Organization access denied", "access_denied") from e
 
     # Check operational dashboard access permission
     # This reuses the existing RBAC system

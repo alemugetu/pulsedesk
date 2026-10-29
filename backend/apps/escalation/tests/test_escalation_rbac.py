@@ -13,11 +13,12 @@ Evaluation must return 403 for Agent and Viewer.
 """
 
 from django.contrib.auth import get_user_model
+from rest_framework import status
+from rest_framework.test import APITestCase
+
 from escalation.services import EscalationPolicyService
 from organizations.models import Membership, MembershipStatus
 from organizations.services import OrganizationService
-from rest_framework import status
-from rest_framework.test import APITestCase
 
 User = get_user_model()
 
@@ -27,9 +28,7 @@ def _setup_org_with_member(role_slug: str):
     owner = User.objects.create_user(
         email=f"owner-{role_slug}@rbac-esc.test", password="Password123!"
     )
-    org = OrganizationService.create_organization(
-        user=owner, name=f"RBAC Esc Org {role_slug}"
-    )
+    org = OrganizationService.create_organization(user=owner, name=f"RBAC Esc Org {role_slug}")
     member = User.objects.create_user(
         email=f"member-{role_slug}@rbac-esc.test", password="Password123!"
     )
@@ -97,9 +96,7 @@ class EscalationViewPermissionTest(APITestCase):
         return res.status_code == status.HTTP_200_OK
 
     def test_owner_can_view(self):
-        owner = User.objects.create_user(
-            email="owner-view@rbac-esc.test", password="Password123!"
-        )
+        owner = User.objects.create_user(email="owner-view@rbac-esc.test", password="Password123!")
         org = OrganizationService.create_organization(user=owner, name="View Esc Org")
         self.client.force_authenticate(user=owner)
         res = self.client.get(f"/api/v1/organizations/{org.id}/escalation-policies/")
@@ -166,31 +163,23 @@ class EscalationEvaluatePermissionTest(APITestCase):
 
         incident = IncidentService.create_incident(org, owner, "Eval Test")
         eval_url = (
-            f"/api/v1/organizations/{org.id}"
-            f"/incidents/{incident.id}/escalations/evaluate/"
+            f"/api/v1/organizations/{org.id}" f"/incidents/{incident.id}/escalations/evaluate/"
         )
         self.client.force_authenticate(user=member)
-        res = self.client.post(
-            eval_url, {"trigger_type": "RESPONSE_BREACH"}, format="json"
-        )
+        res = self.client.post(eval_url, {"trigger_type": "RESPONSE_BREACH"}, format="json")
         return res.status_code
 
     def test_owner_can_evaluate(self):
-        owner = User.objects.create_user(
-            email="owner-eval@rbac-esc.test", password="Password123!"
-        )
+        owner = User.objects.create_user(email="owner-eval@rbac-esc.test", password="Password123!")
         from incidents.services import IncidentService
 
         org = OrganizationService.create_organization(user=owner, name="Eval Org Owner")
         incident = IncidentService.create_incident(org, owner, "Eval")
         eval_url = (
-            f"/api/v1/organizations/{org.id}"
-            f"/incidents/{incident.id}/escalations/evaluate/"
+            f"/api/v1/organizations/{org.id}" f"/incidents/{incident.id}/escalations/evaluate/"
         )
         self.client.force_authenticate(user=owner)
-        res = self.client.post(
-            eval_url, {"trigger_type": "RESPONSE_BREACH"}, format="json"
-        )
+        res = self.client.post(eval_url, {"trigger_type": "RESPONSE_BREACH"}, format="json")
         self.assertEqual(res.status_code, status.HTTP_200_OK)
 
     def test_admin_can_evaluate(self):

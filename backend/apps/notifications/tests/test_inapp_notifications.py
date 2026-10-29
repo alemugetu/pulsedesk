@@ -10,13 +10,12 @@ Validates:
 - Realtime event publishing to user and organization channel groups
 """
 
-import uuid
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
+
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.utils import timezone
 from rest_framework.test import APIClient
-from rest_framework_simplejwt.tokens import RefreshToken
 
 from notifications.models import (
     Notification,
@@ -25,6 +24,7 @@ from notifications.models import (
 )
 from notifications.services import NotificationService
 from organizations.models import Membership, Organization
+from rest_framework_simplejwt.tokens import RefreshToken
 
 User = get_user_model()
 
@@ -125,7 +125,9 @@ class InAppNotificationsApiTest(TestCase):
         response = self.client.get("/api/v1/notifications/")
         self.assertEqual(response.status_code, 200)
 
-        results = response.data if isinstance(response.data, list) else response.data.get("results", [])
+        results = (
+            response.data if isinstance(response.data, list) else response.data.get("results", [])
+        )
         notif_ids = [n["id"] for n in results]
 
         self.assertIn(str(self.n_op1.id), notif_ids)
@@ -148,7 +150,9 @@ class InAppNotificationsApiTest(TestCase):
         self.assertEqual(res_op.status_code, 200)
         items_op = self._get_results(res_op)
         types_op = {n["notification_type"] for n in items_op}
-        self.assertEqual(types_op, {NotificationType.SLA_BREACH, NotificationType.ESCALATION_TRIGGERED})
+        self.assertEqual(
+            types_op, {NotificationType.SLA_BREACH, NotificationType.ESCALATION_TRIGGERED}
+        )
 
         # Billing
         res_bill = self.client.get("/api/v1/notifications/?category=billing")
@@ -193,17 +197,23 @@ class InAppNotificationsApiTest(TestCase):
         self.assertEqual(res_global.data["unread_count"], 4)
 
         # Scoped to org1 (n_op1, n_bill = 2 unread)
-        res_org1 = self.client.get(f"/api/v1/notifications/unread_count/?organization_id={self.org1.id}")
+        res_org1 = self.client.get(
+            f"/api/v1/notifications/unread_count/?organization_id={self.org1.id}"
+        )
         self.assertEqual(res_org1.status_code, 200)
         self.assertEqual(res_org1.data["unread_count"], 2)
 
         # Scoped to org2 (n_sec = 1 unread)
-        res_org2 = self.client.get(f"/api/v1/notifications/unread_count/?organization_id={self.org2.id}")
+        res_org2 = self.client.get(
+            f"/api/v1/notifications/unread_count/?organization_id={self.org2.id}"
+        )
         self.assertEqual(res_org2.status_code, 200)
         self.assertEqual(res_org2.data["unread_count"], 1)
 
         # Scoped to platform level (n_sys = 1 unread)
-        res_platform = self.client.get("/api/v1/notifications/unread_count/?organization_id=platform")
+        res_platform = self.client.get(
+            "/api/v1/notifications/unread_count/?organization_id=platform"
+        )
         self.assertEqual(res_platform.status_code, 200)
         self.assertEqual(res_platform.data["unread_count"], 1)
 
@@ -280,5 +290,7 @@ class InAppRealtimeDeliveryTest(TestCase):
         envelope = mock_publish_sync.call_args_list[0].args[1]
         self.assertEqual(envelope["event"], "notification.created")
         self.assertEqual(envelope["data"]["notification_id"], str(notif.id))
-        self.assertEqual(envelope["data"]["notification_type"], NotificationType.SUBSCRIPTION_ACTIVATED)
+        self.assertEqual(
+            envelope["data"]["notification_type"], NotificationType.SUBSCRIPTION_ACTIVATED
+        )
         self.assertEqual(envelope["data"]["title"], "Subscription Active")

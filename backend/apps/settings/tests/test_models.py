@@ -12,6 +12,7 @@ Covers:
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError
 from django.test import TestCase
+
 from organizations.models import Organization
 from organizations.services import OrganizationService
 from settings.models import OrganizationSettings
@@ -100,9 +101,7 @@ class OrganizationSettingsModelTest(TestCase):
 
     def test_get_settings_for_organization_backfills_legacy_org(self):
         # org has no settings row (created via _make_org without service).
-        self.assertFalse(
-            OrganizationSettings.objects.filter(organization=self.org).exists()
-        )
+        self.assertFalse(OrganizationSettings.objects.filter(organization=self.org).exists())
         settings = get_settings_for_organization(self.org)
         self.assertIsNotNone(settings)
         self.assertEqual(settings.organization, self.org)

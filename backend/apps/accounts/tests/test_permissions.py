@@ -1,6 +1,7 @@
-from accounts.permissions import IsOwnerOrReadOnly
 from django.contrib.auth import get_user_model
 from django.test import TestCase
+
+from accounts.permissions import IsOwnerOrReadOnly
 
 User = get_user_model()
 
@@ -10,9 +11,7 @@ class IsOwnerOrReadOnlyPermissionTest(TestCase):
 
     def setUp(self):
         """Set up test users and client"""
-        self.owner = User.objects.create_user(
-            email="owner@example.com", password="testpass123"
-        )
+        self.owner = User.objects.create_user(email="owner@example.com", password="testpass123")
         self.other_user = User.objects.create_user(
             email="other@example.com", password="testpass123"
         )

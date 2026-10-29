@@ -14,11 +14,12 @@ Validates:
 
 import uuid
 
-from attachments.models import Attachment, _attachment_upload_to
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
+
+from attachments.models import Attachment, _attachment_upload_to
 from incidents.services import IncidentService
 from organizations.services import OrganizationService
 
@@ -27,12 +28,8 @@ User = get_user_model()
 
 class AttachmentModelTest(TestCase):
     def setUp(self):
-        self.user = User.objects.create_user(
-            email="owner@example.com", password="Password123!"
-        )
-        self.org = OrganizationService.create_organization(
-            user=self.user, name="Acme Corp"
-        )
+        self.user = User.objects.create_user(email="owner@example.com", password="Password123!")
+        self.org = OrganizationService.create_organization(user=self.user, name="Acme Corp")
         self.incident = IncidentService.create_incident(
             organization=self.org,
             reporter_user=self.user,
@@ -45,9 +42,7 @@ class AttachmentModelTest(TestCase):
     # ------------------------------------------------------------------
 
     def test_attachment_creation_persists_fields(self):
-        f = SimpleUploadedFile(
-            "report.pdf", b"%PDF-1.4 content", content_type="application/pdf"
-        )
+        f = SimpleUploadedFile("report.pdf", b"%PDF-1.4 content", content_type="application/pdf")
         attachment = Attachment.objects.create(
             incident=self.incident,
             uploader=self.user,
@@ -229,6 +224,4 @@ class AttachmentModelTest(TestCase):
         attachments = list(Attachment.objects.filter(incident=self.incident))
         # Default ordering is -created_at (newest first)
         for i in range(len(attachments) - 1):
-            self.assertGreaterEqual(
-                attachments[i].created_at, attachments[i + 1].created_at
-            )
+            self.assertGreaterEqual(attachments[i].created_at, attachments[i + 1].created_at)

@@ -22,11 +22,12 @@ Covers:
 
 import uuid
 
-from audit_logs.models import AuditAction, AuditLog
-from audit_logs.services import AuditLogService
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import RequestFactory, TestCase
+
+from audit_logs.models import AuditAction, AuditLog
+from audit_logs.services import AuditLogService
 from incidents.services import IncidentService
 from organizations.models import Membership, MembershipStatus
 from organizations.services import OrganizationService, RBACService
@@ -49,9 +50,7 @@ class AuditLogServiceDirectTest(TestCase):
 
     def setUp(self):
         self.user = _make_user("actor@example.com")
-        self.org = OrganizationService.create_organization(
-            user=self.user, name="Acme Corp"
-        )
+        self.org = OrganizationService.create_organization(user=self.user, name="Acme Corp")
 
     def test_creates_audit_record(self):
         before = AuditLog.objects.filter(organization=self.org).count()
@@ -207,9 +206,7 @@ class AuditLogIntegrationTest(TestCase):
 
     def setUp(self):
         self.user = _make_user("owner@example.com")
-        self.org = OrganizationService.create_organization(
-            user=self.user, name="Acme Corp"
-        )
+        self.org = OrganizationService.create_organization(user=self.user, name="Acme Corp")
         self.membership = _get_owner_membership(self.user, self.org)
 
     def test_incident_creation_creates_audit_log(self):

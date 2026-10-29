@@ -1,5 +1,7 @@
 import logging
 
+from django.contrib.auth import get_user_model
+
 from accounts.serializers import (
     EmailVerificationSerializer,
     LogoutSerializer,
@@ -11,23 +13,23 @@ from accounts.serializers import (
     UserRegistrationSerializer,
 )
 from accounts.services import AuthService
-from django.contrib.auth import get_user_model
 
 logger = logging.getLogger(__name__)
 
 User = get_user_model()
-from drf_spectacular.utils import (
-    OpenApiExample,
-    OpenApiParameter,
-    OpenApiResponse,
-    extend_schema,
-)
 from rest_framework import status
 from rest_framework.exceptions import ValidationError
 from rest_framework.generics import RetrieveAPIView
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
+
+from drf_spectacular.utils import (
+    OpenApiExample,
+    OpenApiParameter,
+    OpenApiResponse,
+    extend_schema,
+)
 from rest_framework_simplejwt.views import TokenRefreshView as SimpleJWTTokenRefreshView
 
 
@@ -183,9 +185,7 @@ class LogoutView(APIView):
                     )
                 ],
             ),
-            401: OpenApiResponse(
-                description="Authentication credentials not provided."
-            ),
+            401: OpenApiResponse(description="Authentication credentials not provided."),
         },
     )
     def post(self, request):
@@ -198,9 +198,7 @@ class LogoutView(APIView):
         except ValidationError as exc:
             return Response(exc.detail, status=status.HTTP_400_BAD_REQUEST)
 
-        return Response(
-            {"message": "Successfully logged out."}, status=status.HTTP_200_OK
-        )
+        return Response({"message": "Successfully logged out."}, status=status.HTTP_200_OK)
 
 
 @extend_schema(
@@ -240,8 +238,7 @@ class TokenRefreshView(SimpleJWTTokenRefreshView):
     tags=["Authentication"],
     summary="Get authenticated user profile",
     description=(
-        "Returns the profile of the currently authenticated user. "
-        "**Requires authentication.**"
+        "Returns the profile of the currently authenticated user. " "**Requires authentication.**"
     ),
     responses={
         200: UserProfileSerializer,
@@ -276,8 +273,9 @@ class VerifyEmailView(APIView):
         Decode the token and return the matching User, or None on failure.
         Shared by both GET and POST handlers.
         """
-        from accounts.email_services import email_verification_token_generator
         from django.core import signing
+
+        from accounts.email_services import email_verification_token_generator
 
         try:
             data = signing.loads(
@@ -354,9 +352,7 @@ class VerifyEmailView(APIView):
                 examples=[
                     OpenApiExample(
                         "Verification success",
-                        value={
-                            "message": "Email verified successfully. You can now log in."
-                        },
+                        value={"message": "Email verified successfully. You can now log in."},
                     )
                 ],
             ),
@@ -594,9 +590,7 @@ class PasswordResetConfirmView(APIView):
                 ),
                 "token": token,
                 "user_id": user_id,
-                "post_url": request.build_absolute_uri(
-                    "/api/v1/auth/password-reset/confirm/"
-                ),
+                "post_url": request.build_absolute_uri("/api/v1/auth/password-reset/confirm/"),
             },
             status=status.HTTP_200_OK,
         )

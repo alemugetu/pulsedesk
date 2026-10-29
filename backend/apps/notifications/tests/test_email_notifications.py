@@ -25,21 +25,17 @@ Tests:
 """
 
 from unittest.mock import patch
-import uuid
 
-from accounts.models import User
 from django.core import mail
 from django.test import TestCase
+
+from accounts.models import User
 from notifications.delivery import EmailDeliveryAdapter
 from notifications.events import (
-    send_organization_status_notification,
-    send_password_reset_alert,
     send_payment_outcome_notification,
     send_payment_review_alert,
-    send_security_alert,
     send_subscription_notification,
     send_user_invitation,
-    send_welcome_notification,
 )
 from notifications.models import (
     DeliveryChannel,
@@ -268,7 +264,9 @@ class EmailDeliveryAdapterExecutionTest(TestCase):
         self.assertIn("Welcome to PulseDesk, Nova!", sent_email.subject)
         self.assertTrue(len(sent_email.body) > 0)
 
-    @patch("notifications.delivery.send_mail", side_effect=OSError("SMTP server connection refused"))
+    @patch(
+        "notifications.delivery.send_mail", side_effect=OSError("SMTP server connection refused")
+    )
     def test_failed_email_delivery_records_error(self, mock_send):
         notif = Notification.objects.create(
             organization=self.org,
@@ -347,7 +345,7 @@ class EmailBusinessFlowIntegrationsTest(TestCase):
 
     @patch("notifications.tasks.deliver_notification_task.delay")
     def test_payment_review_alert_dispatches_email_to_staff(self, mock_delay):
-        staff = User.objects.create_user(
+        User.objects.create_user(
             email="staff_reviewer@example.com", password="password123", is_staff=True
         )
         notifs = send_payment_review_alert(

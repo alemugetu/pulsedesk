@@ -1,5 +1,12 @@
 from typing import ClassVar
 
+from rest_framework import status
+from rest_framework.exceptions import NotFound, PermissionDenied
+from rest_framework.pagination import PageNumberPagination
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
 from comments.permissions import (
     CanCreateComment,
     CanViewIncidentComments,
@@ -20,12 +27,6 @@ from drf_spectacular.utils import (
 from incidents.selectors import get_incident
 from organizations.permissions import IsOrganizationMember
 from organizations.selectors import user_has_permission
-from rest_framework import status
-from rest_framework.exceptions import NotFound, PermissionDenied
-from rest_framework.pagination import PageNumberPagination
-from rest_framework.permissions import IsAuthenticated
-from rest_framework.response import Response
-from rest_framework.views import APIView
 
 _ORG_ID_PARAM = OpenApiParameter(
     name="organization_id",
@@ -108,14 +109,10 @@ class CommentListCreateView(APIView):
         paginator = self.pagination_class()
         page = paginator.paginate_queryset(comments_qs, request, view=self)
         if page is not None:
-            serializer = CommentSerializer(
-                page, many=True, context={"request": request}
-            )
+            serializer = CommentSerializer(page, many=True, context={"request": request})
             return paginator.get_paginated_response(serializer.data)
 
-        serializer = CommentSerializer(
-            comments_qs, many=True, context={"request": request}
-        )
+        serializer = CommentSerializer(comments_qs, many=True, context={"request": request})
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     @extend_schema(
@@ -143,9 +140,7 @@ class CommentListCreateView(APIView):
         if is_internal and not user_has_permission(
             request.user, request.organization, "incident.view_internal_notes"
         ):
-            raise PermissionDenied(
-                "You do not have permission to create internal notes."
-            )
+            raise PermissionDenied("You do not have permission to create internal notes.")
 
         comment = CommentService.create_comment(
             incident=incident,
@@ -228,9 +223,7 @@ class CommentDetailView(APIView):
 
         new_is_internal = serializer.validated_data.get("is_internal")
         if new_is_internal is not None and not can_view_internal:
-            raise PermissionDenied(
-                "You do not have permission to manage internal notes."
-            )
+            raise PermissionDenied("You do not have permission to manage internal notes.")
 
         updated_comment = CommentService.update_comment(
             comment=comment,
@@ -239,9 +232,7 @@ class CommentDetailView(APIView):
             is_internal=new_is_internal,
         )
 
-        output_serializer = CommentSerializer(
-            updated_comment, context={"request": request}
-        )
+        output_serializer = CommentSerializer(updated_comment, context={"request": request})
         return Response(output_serializer.data, status=status.HTTP_200_OK)
 
     @extend_schema(

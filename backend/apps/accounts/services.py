@@ -1,14 +1,15 @@
 import logging
 
+from django.contrib.auth import authenticate
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
+from rest_framework.exceptions import ValidationError
+
 from accounts.email_services import (
     EmailService,
     email_verification_token_generator,
 )
 from accounts.models import User
-from django.contrib.auth import authenticate
-from django.contrib.auth.password_validation import validate_password
-from django.core.exceptions import ValidationError as DjangoValidationError
-from rest_framework.exceptions import ValidationError
 from rest_framework_simplejwt.tokens import RefreshToken
 
 logger = logging.getLogger(__name__)
@@ -105,11 +106,7 @@ class AuthService:
 
         if not user.is_verified:
             raise ValidationError(
-                {
-                    "non_field_errors": [
-                        "Please verify your email address before logging in."
-                    ]
-                }
+                {"non_field_errors": ["Please verify your email address before logging in."]}
             )
 
         refresh = RefreshToken.for_user(user)
@@ -129,9 +126,7 @@ class AuthService:
             token = RefreshToken(refresh_token)  # type: ignore[arg-type]
             token.blacklist()
         except Exception as exc:
-            raise ValidationError(
-                {"non_field_errors": ["Invalid refresh token."]}
-            ) from exc
+            raise ValidationError({"non_field_errors": ["Invalid refresh token."]}) from exc
 
     @staticmethod
     def verify_email(user, token: str) -> None:
@@ -221,9 +216,7 @@ class AuthService:
         from accounts.email_services import password_reset_token_generator
 
         if not password_reset_token_generator.check_token(user, token):
-            raise ValidationError(
-                {"token": ["Invalid or expired password reset token."]}
-            )
+            raise ValidationError({"token": ["Invalid or expired password reset token."]})
 
         try:
             validate_password(new_password)

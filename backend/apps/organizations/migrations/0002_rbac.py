@@ -60,12 +60,8 @@ class Migration(migrations.Migration):
                 "db_table": "rbac_permissions",
                 "ordering": ["resource", "action"],
                 "indexes": [
-                    models.Index(
-                        fields=["codename"], name="rbac_permis_codenam_64fe17_idx"
-                    ),
-                    models.Index(
-                        fields=["resource"], name="rbac_permis_resourc_5ea9ca_idx"
-                    ),
+                    models.Index(fields=["codename"], name="rbac_permis_codenam_64fe17_idx"),
+                    models.Index(fields=["resource"], name="rbac_permis_resourc_5ea9ca_idx"),
                 ],
             },
         ),

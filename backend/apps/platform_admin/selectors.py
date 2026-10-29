@@ -13,9 +13,7 @@ def is_platform_staff(user: Any) -> bool:
         return False
     if not getattr(user, "is_active", False):
         return False
-    return bool(
-        getattr(user, "is_staff", False) or getattr(user, "is_superuser", False)
-    )
+    return bool(getattr(user, "is_staff", False) or getattr(user, "is_superuser", False))
 
 
 def is_platform_superuser(user: Any) -> bool:
@@ -53,6 +51,7 @@ def list_platform_organizations(
     Supports search on name/slug and filtering by status.
     """
     from django.db.models import Count, Q
+
     from organizations.models import Organization
 
     qs = Organization.objects.annotate(
@@ -114,10 +113,11 @@ def get_platform_organization_detail(organization_id: str | Any) -> dict[str, An
     Raises:
         rest_framework.exceptions.NotFound if organization does not exist.
     """
-    from audit_logs.models import AuditLog
     from django.db.models import Count
-    from organizations.models import Organization
     from rest_framework.exceptions import NotFound
+
+    from audit_logs.models import AuditLog
+    from organizations.models import Organization
 
     try:
         org = Organization.objects.annotate(

@@ -25,13 +25,14 @@ Covers:
 
 import uuid
 
-from audit_logs.models import AuditAction, AuditLog
 from django.contrib.auth import get_user_model
 from django.test import TestCase
+from rest_framework.test import APIClient
+
+from audit_logs.models import AuditAction, AuditLog
 from incidents.services import IncidentService
 from organizations.models import Membership, MembershipStatus, Role
 from organizations.services import OrganizationService
-from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
 User = get_user_model()
@@ -80,9 +81,7 @@ def _make_log(
 class AuditLogListViewTest(TestCase):
     def setUp(self):
         self.user = _make_user("owner@example.com")
-        self.org = OrganizationService.create_organization(
-            user=self.user, name="Acme Corp"
-        )
+        self.org = OrganizationService.create_organization(user=self.user, name="Acme Corp")
         # Owner has audit_log.view
         self.client = _auth_client(self.user)
 
@@ -120,9 +119,7 @@ class AuditLogListViewTest(TestCase):
 
     def test_list_agent_without_permission_returns_403(self):
         agent = _make_user("agent@example.com")
-        Membership.objects.create(
-            user=agent, organization=self.org, status=MembershipStatus.ACTIVE
-        )
+        Membership.objects.create(user=agent, organization=self.org, status=MembershipStatus.ACTIVE)
         _assign_role(agent, self.org, "agent")
         agent_client = _auth_client(agent)
         url = _list_url(self.org.id)
@@ -181,13 +178,9 @@ class AuditLogListViewTest(TestCase):
 
     def test_filter_by_actor_id(self):
         other = _make_user("other@example.com")
-        Membership.objects.create(
-            user=other, organization=self.org, status=MembershipStatus.ACTIVE
-        )
+        Membership.objects.create(user=other, organization=self.org, status=MembershipStatus.ACTIVE)
         _make_log(self.org, self.user)
-        _make_log(
-            self.org, other, action=AuditAction.COMMENT_CREATED, resource_type="comment"
-        )
+        _make_log(self.org, other, action=AuditAction.COMMENT_CREATED, resource_type="comment")
         url = _list_url(self.org.id) + f"?actor_id={other.id}"
         response = self.client.get(url)
         self.assertEqual(response.status_code, 200)
@@ -245,9 +238,7 @@ class AuditLogListViewTest(TestCase):
 class AuditLogDetailViewTest(TestCase):
     def setUp(self):
         self.user = _make_user("owner@example.com")
-        self.org = OrganizationService.create_organization(
-            user=self.user, name="Acme Corp"
-        )
+        self.org = OrganizationService.create_organization(user=self.user, name="Acme Corp")
         self.client = _auth_client(self.user)
         self.log = _make_log(self.org, self.user)
 
@@ -264,9 +255,7 @@ class AuditLogDetailViewTest(TestCase):
 
     def test_detail_wrong_org_returns_404(self):
         other_user = _make_user("other@example.com")
-        other_org = OrganizationService.create_organization(
-            user=other_user, name="Other Corp"
-        )
+        other_org = OrganizationService.create_organization(user=other_user, name="Other Corp")
         other_client = _auth_client(other_user)
         url = _detail_url(other_org.id, self.log.id)
         response = other_client.get(url)
@@ -279,9 +268,7 @@ class AuditLogDetailViewTest(TestCase):
 
     def test_detail_agent_without_permission_returns_403(self):
         agent = _make_user("agent@example.com")
-        Membership.objects.create(
-            user=agent, organization=self.org, status=MembershipStatus.ACTIVE
-        )
+        Membership.objects.create(user=agent, organization=self.org, status=MembershipStatus.ACTIVE)
         _assign_role(agent, self.org, "agent")
         agent_client = _auth_client(agent)
         url = _detail_url(self.org.id, self.log.id)
@@ -294,9 +281,7 @@ class AuditLogNoWriteEndpointsTest(TestCase):
 
     def setUp(self):
         self.user = _make_user("owner@example.com")
-        self.org = OrganizationService.create_organization(
-            user=self.user, name="Acme Corp"
-        )
+        self.org = OrganizationService.create_organization(user=self.user, name="Acme Corp")
         self.client = _auth_client(self.user)
         self.log = _make_log(self.org, self.user)
 
@@ -334,9 +319,7 @@ class AuditLogIncidentIntegrationViewTest(TestCase):
 
     def setUp(self):
         self.user = _make_user("owner@example.com")
-        self.org = OrganizationService.create_organization(
-            user=self.user, name="Acme Corp"
-        )
+        self.org = OrganizationService.create_organization(user=self.user, name="Acme Corp")
         self.client = _auth_client(self.user)
 
     def test_incident_creation_visible_in_audit_log_api(self):

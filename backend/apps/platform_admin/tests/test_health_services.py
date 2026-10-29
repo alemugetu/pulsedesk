@@ -3,6 +3,7 @@
 from unittest.mock import MagicMock, patch
 
 from django.test import SimpleTestCase, TestCase
+
 from platform_admin.health_services import (
     PlatformHealthService,
     sanitize_redis_url,
@@ -27,9 +28,7 @@ class TestSanitizeRedisUrl(SimpleTestCase):
 
     def test_sanitize_empty_and_fallback_urls(self):
         self.assertEqual(sanitize_redis_url(""), "not_configured")
-        self.assertEqual(
-            sanitize_redis_url("redis://localhost:6379"), "redis://localhost:6379/0"
-        )
+        self.assertEqual(sanitize_redis_url("redis://localhost:6379"), "redis://localhost:6379/0")
 
 
 class TestPlatformHealthService(TestCase):
@@ -45,7 +44,9 @@ class TestPlatformHealthService(TestCase):
 
     @patch("platform_admin.health_services.connection.cursor")
     def test_probe_database_failure(self, mock_cursor):
-        mock_cursor.side_effect = RuntimeError("DB connection timeout at postgres://user:secretpass@host:5432/db")
+        mock_cursor.side_effect = RuntimeError(
+            "DB connection timeout at postgres://user:secretpass@host:5432/db"
+        )
         result = PlatformHealthService.probe_database()
         self.assertEqual(result["status"], "unhealthy")
         self.assertIsNone(result["latency_ms"])

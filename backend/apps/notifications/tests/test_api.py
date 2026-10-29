@@ -12,9 +12,11 @@ Tests:
 - Filtering and pagination
 """
 
-from accounts.models import User
 from django.test import TestCase
 from django.utils import timezone
+from rest_framework.test import APIClient
+
+from accounts.models import User
 from notifications.models import (
     Notification,
     NotificationPreference,
@@ -22,7 +24,6 @@ from notifications.models import (
     NotificationType,
 )
 from organizations.models import Membership, Organization
-from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
 
@@ -105,9 +106,7 @@ class NotificationAPITest(TestCase):
         )
         self.assertEqual(response.status_code, 200)
         self.assertEqual(len(response.data["results"]), 1)
-        self.assertEqual(
-            response.data["results"][0]["severity"], NotificationSeverity.CRITICAL
-        )
+        self.assertEqual(response.data["results"][0]["severity"], NotificationSeverity.CRITICAL)
 
     def test_retrieve_notification(self):
         """Test retrieving a specific notification."""
@@ -301,9 +300,7 @@ class NotificationPreferenceAPITest(TestCase):
 
     def test_retrieve_preference(self):
         """Test retrieving a specific preference."""
-        response = self.client.get(
-            f"/api/v1/notifications/preferences/{self.preference.id}/"
-        )
+        response = self.client.get(f"/api/v1/notifications/preferences/{self.preference.id}/")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data["id"], str(self.preference.id))
 

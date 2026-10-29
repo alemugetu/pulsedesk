@@ -1,27 +1,24 @@
+from django.contrib.auth import get_user_model
+from django.test import TestCase
+from rest_framework.test import APIRequestFactory
+
 from comments.permissions import (
     CanCreateComment,
     CanViewIncidentComments,
     IsCommentAuthorOrReadOnly,
 )
 from comments.services import CommentService
-from django.contrib.auth import get_user_model
-from django.test import TestCase
 from incidents.services import IncidentService
 from organizations.models import Membership, MembershipStatus
 from organizations.services import OrganizationService
-from rest_framework.test import APIRequestFactory
 
 User = get_user_model()
 
 
 class CommentPermissionTest(TestCase):
     def setUp(self):
-        self.user = User.objects.create_user(
-            email="owner@example.com", password="Password123!"
-        )
-        self.org = OrganizationService.create_organization(
-            user=self.user, name="Acme Corp"
-        )
+        self.user = User.objects.create_user(email="owner@example.com", password="Password123!")
+        self.org = OrganizationService.create_organization(user=self.user, name="Acme Corp")
         self.incident = IncidentService.create_incident(
             organization=self.org,
             reporter_user=self.user,
@@ -38,9 +35,7 @@ class CommentPermissionTest(TestCase):
 
     def test_is_comment_author_or_READONLY_read_access(self):
         # Any authenticated user should have read access
-        other_user = User.objects.create_user(
-            email="other@example.com", password="Password123!"
-        )
+        other_user = User.objects.create_user(email="other@example.com", password="Password123!")
         Membership.objects.create(
             user=other_user,
             organization=self.org,
@@ -63,9 +58,7 @@ class CommentPermissionTest(TestCase):
 
     def test_is_comment_author_or_READONLY_write_access_denied(self):
         # Non-author should not have write access
-        other_user = User.objects.create_user(
-            email="other@example.com", password="Password123!"
-        )
+        other_user = User.objects.create_user(email="other@example.com", password="Password123!")
         Membership.objects.create(
             user=other_user,
             organization=self.org,

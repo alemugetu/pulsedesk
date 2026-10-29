@@ -2,12 +2,13 @@
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
+from rest_framework.exceptions import NotFound
+
 from platform_admin.selectors import (
     get_platform_administrator_detail,
     get_platform_administrator_metrics,
     list_platform_administrators,
 )
-from rest_framework.exceptions import NotFound
 
 User = get_user_model()
 

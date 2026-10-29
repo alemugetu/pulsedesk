@@ -10,6 +10,7 @@ Verifies that:
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
+
 from organizations.models import Membership, MembershipStatus, Role
 from organizations.selectors import user_has_permission
 from organizations.services import (
@@ -24,19 +25,11 @@ User = get_user_model()
 class CrossTenantPermissionTest(TestCase):
     def setUp(self):
         # User A is an admin in Org A and a viewer in Org B.
-        self.user_a = User.objects.create_user(
-            email="usera@example.com", password="pass123"
-        )
-        self.user_b = User.objects.create_user(
-            email="userb@example.com", password="pass123"
-        )
+        self.user_a = User.objects.create_user(email="usera@example.com", password="pass123")
+        self.user_b = User.objects.create_user(email="userb@example.com", password="pass123")
 
-        self.org_a = OrganizationService.create_organization(
-            user=self.user_a, name="Org A"
-        )
-        self.org_b = OrganizationService.create_organization(
-            user=self.user_b, name="Org B"
-        )
+        self.org_a = OrganizationService.create_organization(user=self.user_a, name="Org A")
+        self.org_b = OrganizationService.create_organization(user=self.user_b, name="Org B")
 
         # Give user_a a viewer membership in org_b.
         viewer_role_b = Role.objects.get(organization=self.org_b, slug="viewer")
@@ -52,9 +45,7 @@ class CrossTenantPermissionTest(TestCase):
 
     def test_user_a_viewer_in_org_b(self):
         self.assertFalse(user_has_permission(self.user_a, self.org_b, "role.manage"))
-        self.assertTrue(
-            user_has_permission(self.user_a, self.org_b, "organization.view")
-        )
+        self.assertTrue(user_has_permission(self.user_a, self.org_b, "organization.view"))
 
     def test_user_a_admin_permission_does_not_leak_to_org_b(self):
         """Even though user_a is owner in org_a, org_b should be restricted."""
@@ -65,18 +56,14 @@ class CrossTenantPermissionTest(TestCase):
         self.assertTrue(user_has_permission(self.user_b, self.org_b, "role.manage"))
 
     def test_user_b_has_no_access_to_org_a(self):
-        self.assertFalse(
-            user_has_permission(self.user_b, self.org_a, "organization.view")
-        )
+        self.assertFalse(user_has_permission(self.user_b, self.org_a, "organization.view"))
 
     def test_role_from_org_a_cannot_be_assigned_to_org_b_membership(self):
         """
         Attempting to assign a role from org_a to a membership in org_b must fail.
         """
         owner_m_a = Membership.objects.get(user=self.user_a, organization=self.org_a)
-        owner_role_a = Role.objects.get(
-            organization=self.org_a, slug="organization-owner"
-        )
+        owner_role_a = Role.objects.get(organization=self.org_a, slug="organization-owner")
         with self.assertRaises(OrganizationAccessValidationError) as ctx:
             RBACService.assign_role_to_membership(
                 membership=self.membership_a_in_b,
@@ -99,15 +86,9 @@ class CrossTenantPermissionTest(TestCase):
 class CrossTenantRoleGetTest(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(email="u@example.com", password="pass123")
-        self.org_a = OrganizationService.create_organization(
-            user=self.user, name="Alpha"
-        )
-        self.other_user = User.objects.create_user(
-            email="o@example.com", password="pass123"
-        )
-        self.org_b = OrganizationService.create_organization(
-            user=self.other_user, name="Beta"
-        )
+        self.org_a = OrganizationService.create_organization(user=self.user, name="Alpha")
+        self.other_user = User.objects.create_user(email="o@example.com", password="pass123")
+        self.org_b = OrganizationService.create_organization(user=self.other_user, name="Beta")
 
     def test_get_role_by_id_scoped_to_org(self):
         from organizations.selectors import get_role_by_id

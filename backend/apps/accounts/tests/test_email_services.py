@@ -1,11 +1,12 @@
+from django.contrib.auth import get_user_model
+from django.core import mail
+from django.test import TestCase
+
 from accounts.email_services import (
     EmailService,
     email_verification_token_generator,
     password_reset_token_generator,
 )
-from django.contrib.auth import get_user_model
-from django.core import mail
-from django.test import TestCase
 
 User = get_user_model()
 
@@ -28,15 +29,11 @@ class EmailVerificationTokenGeneratorTest(TestCase):
     def test_check_token_valid(self):
         """Test that valid token passes validation."""
         token = email_verification_token_generator.make_token(self.user)
-        self.assertTrue(
-            email_verification_token_generator.check_token(self.user, token)
-        )
+        self.assertTrue(email_verification_token_generator.check_token(self.user, token))
 
     def test_check_token_invalid(self):
         """Test that invalid token fails validation."""
-        self.assertFalse(
-            email_verification_token_generator.check_token(self.user, "invalid-token")
-        )
+        self.assertFalse(email_verification_token_generator.check_token(self.user, "invalid-token"))
 
     def test_check_token_wrong_user(self):
         """Test that token from one user doesn't work for another."""
@@ -45,9 +42,7 @@ class EmailVerificationTokenGeneratorTest(TestCase):
             password="testpass123",
         )
         token = email_verification_token_generator.make_token(self.user)
-        self.assertFalse(
-            email_verification_token_generator.check_token(other_user, token)
-        )
+        self.assertFalse(email_verification_token_generator.check_token(other_user, token))
 
     def test_token_expiration(self):
         """Test that token expires after timeout."""
@@ -57,9 +52,7 @@ class EmailVerificationTokenGeneratorTest(TestCase):
 
         # Mock the timeout to be very short for testing
         with patch.object(email_verification_token_generator, "timeout", 0):
-            self.assertFalse(
-                email_verification_token_generator.check_token(self.user, token)
-            )
+            self.assertFalse(email_verification_token_generator.check_token(self.user, token))
 
 
 class EmailServiceTest(TestCase):
@@ -138,9 +131,7 @@ class PasswordResetTokenGeneratorTest(TestCase):
 
     def test_check_token_invalid(self):
         """Test that invalid password reset token fails validation."""
-        self.assertFalse(
-            password_reset_token_generator.check_token(self.user, "invalid-token")
-        )
+        self.assertFalse(password_reset_token_generator.check_token(self.user, "invalid-token"))
 
     def test_check_token_wrong_user(self):
         """Test that password reset token from one user doesn't work for another."""

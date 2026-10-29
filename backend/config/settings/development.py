@@ -74,15 +74,11 @@ DATABASES["default"]["OPTIONS"].setdefault("sslmode", "require")
 # ---------------------------------------------------------------------------
 # Email — Resend via Anymail (or console backend fallback)
 # ---------------------------------------------------------------------------
-EMAIL_BACKEND = env(
-    "EMAIL_BACKEND", default="anymail.backends.resend.EmailBackend"
-)
+EMAIL_BACKEND = env("EMAIL_BACKEND", default="anymail.backends.resend.EmailBackend")
 ANYMAIL = {
     "RESEND_API_KEY": env("RESEND_API_KEY", default=env("API_KEY", default="")),
 }
-DEFAULT_FROM_EMAIL = env(
-    "DEFAULT_FROM_EMAIL", default="PulseDesk <onboarding@resend.dev>"
-)
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="PulseDesk <onboarding@resend.dev>")
 
 # ---------------------------------------------------------------------------
 # Celery — local Redis broker/result backend

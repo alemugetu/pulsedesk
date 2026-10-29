@@ -22,10 +22,11 @@ from datetime import timedelta
 
 from django.db import transaction
 from django.utils import timezone
+from rest_framework.exceptions import ValidationError
+
 from incidents.models import Incident, IncidentPriority, IncidentStatus
 from organizations.models import Membership, Organization
 from organizations.selectors import user_has_permission
-from rest_framework.exceptions import ValidationError
 from sla.models import IncidentSLA, SLAPolicy, SLAStatus, SLATarget
 from sla.selectors import (
     get_active_incidents_for_sla_monitoring,
@@ -87,15 +88,9 @@ class SLAPolicyService:
                 code="invalid_name",
             )
 
-        if SLAPolicy.objects.filter(
-            organization=organization, name__iexact=clean_name
-        ).exists():
+        if SLAPolicy.objects.filter(organization=organization, name__iexact=clean_name).exists():
             raise SLAValidationError(
-                {
-                    "name": [
-                        "An SLA policy with this name already exists in this organization."
-                    ]
-                },
+                {"name": ["An SLA policy with this name already exists in this organization."]},
                 code="duplicate_name",
             )
 
@@ -134,9 +129,7 @@ class SLAPolicyService:
         policy in the same organization is unset first to maintain the
         single-default invariant.
         """
-        if not user_has_permission(
-            actor_membership.user, policy.organization, "sla.manage"
-        ):
+        if not user_has_permission(actor_membership.user, policy.organization, "sla.manage"):
             raise SLAValidationError(
                 {"detail": "You do not have permission to manage SLA policies."},
                 code="permission_denied",
@@ -150,18 +143,12 @@ class SLAPolicyService:
                     code="invalid_name",
                 )
             if (
-                SLAPolicy.objects.filter(
-                    organization=policy.organization, name__iexact=clean_name
-                )
+                SLAPolicy.objects.filter(organization=policy.organization, name__iexact=clean_name)
                 .exclude(id=policy.id)
                 .exists()
             ):
                 raise SLAValidationError(
-                    {
-                        "name": [
-                            "An SLA policy with this name already exists in this organization."
-                        ]
-                    },
+                    {"name": ["An SLA policy with this name already exists in this organization."]},
                     code="duplicate_name",
                 )
             policy.name = clean_name
@@ -210,9 +197,7 @@ class SLAPolicyService:
                 code="cross_tenant",
             )
 
-        if not user_has_permission(
-            actor_membership.user, policy.organization, "sla.manage"
-        ):
+        if not user_has_permission(actor_membership.user, policy.organization, "sla.manage"):
             raise SLAValidationError(
                 {"detail": "You do not have permission to manage SLA policies."},
                 code="permission_denied",
@@ -236,21 +221,13 @@ class SLAPolicyService:
 
         if response_time_minutes <= 0:
             raise SLAValidationError(
-                {
-                    "response_time_minutes": [
-                        "Response time must be a positive integer."
-                    ]
-                },
+                {"response_time_minutes": ["Response time must be a positive integer."]},
                 code="invalid_response_time",
             )
 
         if resolution_time_minutes <= 0:
             raise SLAValidationError(
-                {
-                    "resolution_time_minutes": [
-                        "Resolution time must be a positive integer."
-                    ]
-                },
+                {"resolution_time_minutes": ["Resolution time must be a positive integer."]},
                 code="invalid_resolution_time",
             )
 
@@ -286,9 +263,7 @@ class SLAPolicyService:
                 code="cross_tenant",
             )
 
-        if not user_has_permission(
-            actor_membership.user, target.policy.organization, "sla.manage"
-        ):
+        if not user_has_permission(actor_membership.user, target.policy.organization, "sla.manage"):
             raise SLAValidationError(
                 {"detail": "You do not have permission to manage SLA policies."},
                 code="permission_denied",
@@ -297,11 +272,7 @@ class SLAPolicyService:
         if response_time_minutes is not None:
             if response_time_minutes <= 0:
                 raise SLAValidationError(
-                    {
-                        "response_time_minutes": [
-                            "Response time must be a positive integer."
-                        ]
-                    },
+                    {"response_time_minutes": ["Response time must be a positive integer."]},
                     code="invalid_response_time",
                 )
             target.response_time_minutes = response_time_minutes
@@ -309,11 +280,7 @@ class SLAPolicyService:
         if resolution_time_minutes is not None:
             if resolution_time_minutes <= 0:
                 raise SLAValidationError(
-                    {
-                        "resolution_time_minutes": [
-                            "Resolution time must be a positive integer."
-                        ]
-                    },
+                    {"resolution_time_minutes": ["Resolution time must be a positive integer."]},
                     code="invalid_resolution_time",
                 )
             target.resolution_time_minutes = resolution_time_minutes
@@ -416,21 +383,17 @@ class SLACalculationService:
 
         if sla.response_completed_at is not None:
             response_breached = (
-                sla.response_completed_at > sla.response_deadline
-                or sla.response_breached
+                sla.response_completed_at > sla.response_deadline or sla.response_breached
             )
         else:
             response_breached = now > sla.response_deadline or sla.response_breached
 
         if sla.resolution_completed_at is not None:
             resolution_breached = (
-                sla.resolution_completed_at > sla.resolution_deadline
-                or sla.resolution_breached
+                sla.resolution_completed_at > sla.resolution_deadline or sla.resolution_breached
             )
         else:
-            resolution_breached = (
-                now > sla.resolution_deadline or sla.resolution_breached
-            )
+            resolution_breached = now > sla.resolution_deadline or sla.resolution_breached
 
         changed = (
             sla.response_breached != response_breached
@@ -439,9 +402,7 @@ class SLACalculationService:
         if changed:
             sla.response_breached = response_breached
             sla.resolution_breached = resolution_breached
-            sla.save(
-                update_fields=["response_breached", "resolution_breached", "updated_at"]
-            )
+            sla.save(update_fields=["response_breached", "resolution_breached", "updated_at"])
 
         return sla
 
@@ -452,10 +413,7 @@ class SLACalculationService:
             now = timezone.now()
 
         if sla.response_completed_at is not None:
-            if (
-                sla.response_completed_at > sla.response_deadline
-                or sla.response_breached
-            ):
+            if sla.response_completed_at > sla.response_deadline or sla.response_breached:
                 return SLAStatus.BREACHED
             return SLAStatus.COMPLETED
         if now > sla.response_deadline or sla.response_breached:
@@ -469,10 +427,7 @@ class SLACalculationService:
             now = timezone.now()
 
         if sla.resolution_completed_at is not None:
-            if (
-                sla.resolution_completed_at > sla.resolution_deadline
-                or sla.resolution_breached
-            ):
+            if sla.resolution_completed_at > sla.resolution_deadline or sla.resolution_breached:
                 return SLAStatus.BREACHED
             return SLAStatus.COMPLETED
         if now > sla.resolution_deadline or sla.resolution_breached:
@@ -502,9 +457,7 @@ class SLACalculationService:
         else:
             sla.response_breached = False
 
-        sla.save(
-            update_fields=["response_completed_at", "response_breached", "updated_at"]
-        )
+        sla.save(update_fields=["response_completed_at", "response_breached", "updated_at"])
         return sla
 
     @staticmethod
@@ -631,6 +584,7 @@ class SLAMonitoringService:
         # Lazy import avoids circular import at module level.
         # SLACalculationService is defined in this same module above.
         from django.conf import settings
+
         from escalation.models import EscalationTriggerType
         from escalation.services import EscalationEvaluationService
 

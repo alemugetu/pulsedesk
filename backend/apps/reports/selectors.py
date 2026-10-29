@@ -14,6 +14,7 @@ from django.db import models
 from django.db.models import Avg, Count, F, Q
 from django.db.models.functions import TruncDate, TruncWeek
 from django.utils import timezone
+
 from escalation.models import EscalationEvent
 from incidents.models import Incident, IncidentPriority, IncidentStatus
 from organizations.models import Organization
@@ -345,10 +346,7 @@ def get_sla_performance(
             response_breached=False,
             resolution_breached=False,
         )
-        .filter(
-            Q(response_completed_at__isnull=False)
-            | Q(resolution_completed_at__isnull=False)
-        )
+        .filter(Q(response_completed_at__isnull=False) | Q(resolution_completed_at__isnull=False))
         .count()
     )
 
@@ -454,9 +452,7 @@ def get_escalation_activity(
 
     # Group by trigger type
     by_trigger = (
-        event_qs.values("trigger_type")
-        .annotate(count=Count("id"))
-        .order_by("trigger_type")
+        event_qs.values("trigger_type").annotate(count=Count("id")).order_by("trigger_type")
     )
     trigger_counts = {item["trigger_type"]: item["count"] for item in by_trigger}
 

@@ -33,20 +33,18 @@ Tests:
 """
 
 from unittest.mock import patch
-import uuid
 
-from accounts.models import User
 from django.test import TestCase
 from django.utils import timezone
+from rest_framework.test import APIClient
+
+from accounts.models import User
 from notifications.events import (
-    NotificationEvent,
-    dispatch_notification_event,
     send_organization_status_notification,
     send_password_reset_alert,
     send_payment_outcome_notification,
     send_payment_review_alert,
     send_security_alert,
-    send_subscription_notification,
     send_welcome_notification,
 )
 from notifications.models import (
@@ -61,7 +59,6 @@ from notifications.models import (
 from notifications.services import NotificationService
 from notifications.tasks import retry_failed_deliveries, retry_single_delivery_task
 from organizations.models import Membership, Organization
-from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
 
@@ -163,9 +160,7 @@ class PlatformNotificationServiceTest(TestCase):
 
     def setUp(self):
         self.org = Organization.objects.create(name="Beta Corp", slug="beta-corp")
-        self.user = User.objects.create_user(
-            email="beta_user@example.com", password="password123"
-        )
+        self.user = User.objects.create_user(email="beta_user@example.com", password="password123")
         self.staff1 = User.objects.create_user(
             email="staff1@example.com", password="password123", is_staff=True
         )
@@ -196,7 +191,9 @@ class PlatformNotificationServiceTest(TestCase):
     @patch("notifications.tasks.deliver_notification_task.delay")
     def test_notify_organization_admins(self, mock_delay):
         """Verify broadcast to organization administrators."""
-        admin_member = User.objects.create_user(email="org_admin@example.com", password="password123")
+        admin_member = User.objects.create_user(
+            email="org_admin@example.com", password="password123"
+        )
         Membership.objects.create(organization=self.org, user=admin_member, status="ACTIVE")
 
         notifs = self.service.notify_organization_admins(
@@ -233,9 +230,7 @@ class PlatformNotificationEventsTest(TestCase):
 
     def setUp(self):
         self.org = Organization.objects.create(name="Gamma Corp", slug="gamma-corp")
-        self.user = User.objects.create_user(
-            email="gamma_user@example.com", password="password123"
-        )
+        self.user = User.objects.create_user(email="gamma_user@example.com", password="password123")
         self.admin = User.objects.create_user(
             email="platform_boss@example.com", password="password123", is_superuser=True
         )
@@ -320,9 +315,7 @@ class PlatformNotificationDeliveryAndRetryTest(TestCase):
 
     def setUp(self):
         self.org = Organization.objects.create(name="Delta Corp", slug="delta-corp")
-        self.user = User.objects.create_user(
-            email="delta_user@example.com", password="password123"
-        )
+        self.user = User.objects.create_user(email="delta_user@example.com", password="password123")
         Membership.objects.create(organization=self.org, user=self.user, status="ACTIVE")
         self.notif = Notification.objects.create(
             organization=self.org,
@@ -402,9 +395,7 @@ class PlatformNotificationAPITest(TestCase):
         self.client = APIClient()
         self.org1 = Organization.objects.create(name="Org One", slug="org-one")
         self.org2 = Organization.objects.create(name="Org Two", slug="org-two")
-        self.user = User.objects.create_user(
-            email="api_user@example.com", password="password123"
-        )
+        self.user = User.objects.create_user(email="api_user@example.com", password="password123")
         self.user.email_verified_at = timezone.now()
         self.user.save()
         Membership.objects.create(organization=self.org1, user=self.user, status="ACTIVE")

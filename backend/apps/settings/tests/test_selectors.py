@@ -11,6 +11,7 @@ import uuid
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
+
 from organizations.models import Organization
 from settings.models import OrganizationSettings
 from settings.selectors import (
@@ -47,12 +48,8 @@ class GetSettingsForOrganizationSelectorTest(TestCase):
     def test_is_tenant_isolated(self):
         org_a = _make_org("Acme A", "acme-a")
         org_b = _make_org("Acme B", "acme-b")
-        OrganizationSettings.objects.create(
-            organization=org_a, default_incident_priority="P1"
-        )
-        OrganizationSettings.objects.create(
-            organization=org_b, default_incident_priority="P4"
-        )
+        OrganizationSettings.objects.create(organization=org_a, default_incident_priority="P1")
+        OrganizationSettings.objects.create(organization=org_b, default_incident_priority="P4")
 
         a_settings = get_settings_for_organization(org_a)
         b_settings = get_settings_for_organization(org_b)

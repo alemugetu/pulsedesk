@@ -1,4 +1,5 @@
 from django.db import transaction
+
 from incidents.models import IncidentPriority, IncidentStatus
 from organizations.models import Organization
 from settings.models import OrganizationSettings
@@ -68,9 +69,7 @@ class OrganizationSettingsService:
                     f"default_incident_priority must be str, got {type(value).__name__}"
                 )
             if len(value) > _PRIORITY_MAXLEN:
-                raise ValueError(
-                    f"default_incident_priority exceeds max length {_PRIORITY_MAXLEN}"
-                )
+                raise ValueError(f"default_incident_priority exceeds max length {_PRIORITY_MAXLEN}")
             if value not in _VALID_PRIORITIES:
                 raise ValueError(
                     f"invalid default_incident_priority {value!r}; "
@@ -78,13 +77,9 @@ class OrganizationSettingsService:
                 )
         elif field == "default_incident_status":
             if not isinstance(value, str):
-                raise ValueError(
-                    f"default_incident_status must be str, got {type(value).__name__}"
-                )
+                raise ValueError(f"default_incident_status must be str, got {type(value).__name__}")
             if len(value) > _STATUS_MAXLEN:
-                raise ValueError(
-                    f"default_incident_status exceeds max length {_STATUS_MAXLEN}"
-                )
+                raise ValueError(f"default_incident_status exceeds max length {_STATUS_MAXLEN}")
             if value not in _VALID_STATUSES:
                 raise ValueError(
                     f"invalid default_incident_status {value!r}; "

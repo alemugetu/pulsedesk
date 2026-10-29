@@ -1,7 +1,8 @@
 from typing import ClassVar
 
-from common.models import BaseModel
 from django.db import models
+
+from common.models import BaseModel
 from incidents.models import IncidentPriority, IncidentStatus
 from organizations.models import Organization
 

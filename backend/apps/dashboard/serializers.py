@@ -2,8 +2,9 @@ from typing import ClassVar
 
 from django.conf import settings
 from django.utils import timezone
-from incidents.models import Incident
 from rest_framework import serializers
+
+from incidents.models import Incident
 
 _DEFAULT_WARNING_THRESHOLD = 0.80
 
@@ -79,9 +80,7 @@ class DashboardIncidentSerializer(serializers.ModelSerializer):
             return "BREACHED"
 
         now = timezone.now()
-        threshold = float(
-            getattr(settings, "SLA_WARNING_THRESHOLD", _DEFAULT_WARNING_THRESHOLD)
-        )
+        threshold = float(getattr(settings, "SLA_WARNING_THRESHOLD", _DEFAULT_WARNING_THRESHOLD))
 
         # Check if either response or resolution is approaching
         for deadline, completed_at in [

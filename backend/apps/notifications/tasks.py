@@ -45,9 +45,7 @@ def deliver_notification_task(self, notification_id: str, channels: list[str]) -
         # Fetch notification
         notification = Notification.objects.get(id=notification_id)
 
-        logger.info(
-            f"Delivering notification {notification_id} through channels: {channels}"
-        )
+        logger.info(f"Delivering notification {notification_id} through channels: {channels}")
 
         # Use delivery dispatcher to deliver
         dispatcher = DeliveryDispatcher()
@@ -56,9 +54,7 @@ def deliver_notification_task(self, notification_id: str, channels: list[str]) -
         # Log results
         for channel, success in results.items():
             status = "SENT" if success else "FAILED"
-            logger.info(
-                f"Notification {notification_id} delivery to {channel}: {status}"
-            )
+            logger.info(f"Notification {notification_id} delivery to {channel}: {status}")
 
         return results
 
@@ -78,9 +74,7 @@ def deliver_notification_task(self, notification_id: str, channels: list[str]) -
             raise self.retry(exc=exc)
 
         # Non-retryable error - mark as failed
-        logger.error(
-            f"Notification {notification_id} delivery failed permanently: {exc}"
-        )
+        logger.error(f"Notification {notification_id} delivery failed permanently: {exc}")
         raise
 
 

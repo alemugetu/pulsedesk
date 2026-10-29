@@ -10,11 +10,12 @@ from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
-from audit_logs.models import AuditAction
-from audit_logs.services import AuditLogService
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
+
+from audit_logs.models import AuditAction
+from audit_logs.services import AuditLogService
 from organizations.models import Membership, MembershipStatus, Organization
 from subscriptions.models import (
     BillingCycle,
@@ -118,18 +119,11 @@ class PlanService:
         """Update an existing plan tier. Plan code remains immutable for stability."""
         plan = cls.get_plan_by_id(plan_id)
 
-        if (
-            plan.status == PlanStatus.ARCHIVED
-            and data.get("status") != PlanStatus.ARCHIVED
-        ):
-            raise ValidationError(
-                "Archived plans cannot be reopened. Create a new plan instead."
-            )
+        if plan.status == PlanStatus.ARCHIVED and data.get("status") != PlanStatus.ARCHIVED:
+            raise ValidationError("Archived plans cannot be reopened. Create a new plan instead.")
 
         if "is_default" in data and data["is_default"] and not plan.is_default:
-            Plan.objects.filter(is_default=True).exclude(id=plan.id).update(
-                is_default=False
-            )
+            Plan.objects.filter(is_default=True).exclude(id=plan.id).update(is_default=False)
             plan.is_default = True
 
         for field in [
@@ -168,9 +162,7 @@ class PlanService:
         return plan
 
     @classmethod
-    def transition_plan_status(
-        cls, plan_id: str, new_status: str, operator=None
-    ) -> Plan:
+    def transition_plan_status(cls, plan_id: str, new_status: str, operator=None) -> Plan:
         """Transition plan operational state between ACTIVE, INACTIVE, ARCHIVED."""
         plan = cls.get_plan_by_id(plan_id)
         new_status = new_status.upper()
@@ -371,7 +363,10 @@ class SubscriptionService:
                 subscription.status = new_status
                 updated_fields.append("status")
 
-        if cancel_at_period_end is not None and cancel_at_period_end != subscription.cancel_at_period_end:
+        if (
+            cancel_at_period_end is not None
+            and cancel_at_period_end != subscription.cancel_at_period_end
+        ):
             changes["cancel_at_period_end"] = cancel_at_period_end
             subscription.cancel_at_period_end = cancel_at_period_end
             updated_fields.append("cancel_at_period_end")

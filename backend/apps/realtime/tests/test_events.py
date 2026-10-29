@@ -3,6 +3,7 @@ Tests for realtime event types and structure.
 """
 
 from django.test import TestCase
+
 from realtime.events import RealtimeEventType
 
 

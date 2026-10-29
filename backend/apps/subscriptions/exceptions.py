@@ -46,9 +46,7 @@ class FeatureNotEntitled(APIException):
     """
 
     status_code = status.HTTP_403_FORBIDDEN
-    default_detail = (
-        "This capability is not included in your current subscription plan."
-    )
+    default_detail = "This capability is not included in your current subscription plan."
     default_code = "FEATURE_NOT_INCLUDED"
 
     def __init__(

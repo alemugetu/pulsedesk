@@ -1,10 +1,11 @@
-from common.services.dependency_health import check_redis_connectivity
 from django.conf import settings
 from django.urls import reverse
-from drf_spectacular.utils import OpenApiExample, OpenApiResponse, extend_schema
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
+
+from common.services.dependency_health import check_redis_connectivity
+from drf_spectacular.utils import OpenApiExample, OpenApiResponse, extend_schema
 
 
 @extend_schema(
@@ -84,11 +85,7 @@ class DependencyHealthCheckView(APIView):
                 "status": "healthy" if all_healthy else "degraded",
                 "dependencies": dependencies,
             },
-            status=(
-                status.HTTP_200_OK
-                if all_healthy
-                else status.HTTP_503_SERVICE_UNAVAILABLE
-            ),
+            status=(status.HTTP_200_OK if all_healthy else status.HTTP_503_SERVICE_UNAVAILABLE),
         )
 
 
@@ -114,9 +111,7 @@ class APIRootView(APIView):
                 "endpoints": {
                     "health": health_url,
                     "auth": request.build_absolute_uri("/api/v1/auth/"),
-                    "organizations": request.build_absolute_uri(
-                        "/api/v1/organizations/"
-                    ),
+                    "organizations": request.build_absolute_uri("/api/v1/organizations/"),
                 },
             },
             status=status.HTTP_200_OK,

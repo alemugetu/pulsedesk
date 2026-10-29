@@ -1,20 +1,17 @@
 from django.contrib.auth import get_user_model
-from incidents.services import CategoryService, IncidentService
-from organizations.services import OrganizationService
 from rest_framework import status
 from rest_framework.test import APITestCase
+
+from incidents.services import CategoryService, IncidentService
+from organizations.services import OrganizationService
 
 User = get_user_model()
 
 
 class IncidentCrossTenantSecurityTest(APITestCase):
     def setUp(self):
-        self.user_a = User.objects.create_user(
-            email="usera@example.com", password="Password123!"
-        )
-        self.user_b = User.objects.create_user(
-            email="userb@example.com", password="Password123!"
-        )
+        self.user_a = User.objects.create_user(email="usera@example.com", password="Password123!")
+        self.user_b = User.objects.create_user(email="userb@example.com", password="Password123!")
 
         self.org_a = OrganizationService.create_organization(self.user_a, "Org A")
         self.org_b = OrganizationService.create_organization(self.user_b, "Org B")
@@ -22,12 +19,8 @@ class IncidentCrossTenantSecurityTest(APITestCase):
         self.category_a = CategoryService.create_category(self.org_a, "Org A Category")
         self.category_b = CategoryService.create_category(self.org_b, "Org B Category")
 
-        self.incident_a = IncidentService.create_incident(
-            self.org_a, self.user_a, "Org A Incident"
-        )
-        self.incident_b = IncidentService.create_incident(
-            self.org_b, self.user_b, "Org B Incident"
-        )
+        self.incident_a = IncidentService.create_incident(self.org_a, self.user_a, "Org A Incident")
+        self.incident_b = IncidentService.create_incident(self.org_b, self.user_b, "Org B Incident")
 
     def test_user_a_cannot_view_org_b_incidents(self):
         self.client.force_authenticate(user=self.user_a)

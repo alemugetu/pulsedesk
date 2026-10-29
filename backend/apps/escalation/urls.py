@@ -1,4 +1,5 @@
 from django.urls import path
+
 from escalation import views
 
 app_name = "escalation"

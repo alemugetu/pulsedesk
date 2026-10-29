@@ -6,6 +6,7 @@ All selectors enforce tenant isolation by requiring an organization parameter.
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db.models import QuerySet
+
 from incidents.models import Incident, IncidentStatus
 from organizations.models import Organization
 from sla.models import IncidentSLA, SLAPolicy, SLATarget
@@ -52,16 +53,24 @@ def get_default_sla_policy(
     If no policy is explicitly marked as default, falls back to the first
     active policy for the organization to maintain continuous SLA monitoring.
     """
-    policy = SLAPolicy.objects.prefetch_related("targets").filter(
-        organization=organization,
-        is_active=True,
-        is_default=True,
-    ).first()
-    if policy is None:
-        policy = SLAPolicy.objects.prefetch_related("targets").filter(
+    policy = (
+        SLAPolicy.objects.prefetch_related("targets")
+        .filter(
             organization=organization,
             is_active=True,
-        ).first()
+            is_default=True,
+        )
+        .first()
+    )
+    if policy is None:
+        policy = (
+            SLAPolicy.objects.prefetch_related("targets")
+            .filter(
+                organization=organization,
+                is_active=True,
+            )
+            .first()
+        )
     return policy
 
 

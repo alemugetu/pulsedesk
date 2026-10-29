@@ -1,5 +1,6 @@
-from billing.models import Invoice, PaymentMethodConfig, PaymentTransaction
 from django.contrib import admin
+
+from billing.models import Invoice, PaymentMethodConfig, PaymentTransaction
 
 
 @admin.register(PaymentMethodConfig)

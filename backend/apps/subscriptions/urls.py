@@ -1,6 +1,7 @@
 """URL configuration for subscriptions app."""
 
 from django.urls import path
+
 from subscriptions import views
 
 app_name = "subscriptions"

@@ -1,7 +1,8 @@
 """Tenant-scoped URL patterns for Billing & Payment Operations."""
 
-from billing import views
 from django.urls import path
+
+from billing import views
 
 app_name = "tenant_billing"
 

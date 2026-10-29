@@ -2,6 +2,7 @@
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
+
 from platform_admin.selectors import (
     get_platform_auth_context,
     is_platform_staff,

@@ -7,6 +7,7 @@ that has been validated against the requesting user's organization.
 """
 
 from django.core.exceptions import ValidationError as DjangoValidationError
+
 from incidents.models import Incident
 
 

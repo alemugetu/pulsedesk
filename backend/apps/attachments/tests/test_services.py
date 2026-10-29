@@ -18,15 +18,16 @@ Covers:
 - DB/storage consistency: orphan cleanup documented
 """
 
+from django.conf import settings
+from django.contrib.auth import get_user_model
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TestCase
+
 from attachments.models import Attachment
 from attachments.services import (
     AttachmentService,
     AttachmentValidationError,
 )
-from django.conf import settings
-from django.contrib.auth import get_user_model
-from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase
 from incidents.services import IncidentService
 from organizations.models import Membership, MembershipStatus
 from organizations.services import OrganizationService
@@ -47,12 +48,8 @@ def _make_file(name, content, content_type):
 
 class AttachmentUploadTest(TestCase):
     def setUp(self):
-        self.user = User.objects.create_user(
-            email="owner@example.com", password="Password123!"
-        )
-        self.org = OrganizationService.create_organization(
-            user=self.user, name="Acme Corp"
-        )
+        self.user = User.objects.create_user(email="owner@example.com", password="Password123!")
+        self.org = OrganizationService.create_organization(user=self.user, name="Acme Corp")
         self.incident = IncidentService.create_incident(
             organization=self.org,
             reporter_user=self.user,
@@ -126,9 +123,7 @@ class AttachmentUploadTest(TestCase):
     # ------------------------------------------------------------------
 
     def test_upload_non_member_denied(self):
-        outsider = User.objects.create_user(
-            email="outsider@example.com", password="Password123!"
-        )
+        outsider = User.objects.create_user(email="outsider@example.com", password="Password123!")
         f = _make_file("report.pdf", _PDF_BYTES, "application/pdf")
         with self.assertRaises(AttachmentValidationError) as cm:
             AttachmentService.upload_attachment(
@@ -137,9 +132,7 @@ class AttachmentUploadTest(TestCase):
         self.assertEqual(cm.exception.code, "access_denied")
 
     def test_upload_suspended_member_denied(self):
-        other = User.objects.create_user(
-            email="suspended@example.com", password="Password123!"
-        )
+        other = User.objects.create_user(email="suspended@example.com", password="Password123!")
         Membership.objects.create(
             user=other,
             organization=self.org,
@@ -158,9 +151,7 @@ class AttachmentUploadTest(TestCase):
 
     def test_blocked_extension_rejected(self):
         for ext in [".exe", ".bat", ".sh", ".ps1", ".py", ".js"]:
-            f = _make_file(
-                f"evil{ext}", b"malicious", content_type="application/octet-stream"
-            )
+            f = _make_file(f"evil{ext}", b"malicious", content_type="application/octet-stream")
             with self.assertRaises(AttachmentValidationError) as cm:
                 AttachmentService.upload_attachment(
                     incident=self.incident, uploader=self.user, uploaded_file=f
@@ -182,9 +173,7 @@ class AttachmentUploadTest(TestCase):
             AttachmentService.upload_attachment(
                 incident=self.incident, uploader=self.user, uploaded_file=f
             )
-        self.assertIn(
-            cm.exception.code, ["invalid_mime_type", "mime_extension_mismatch"]
-        )
+        self.assertIn(cm.exception.code, ["invalid_mime_type", "mime_extension_mismatch"])
 
     def test_mime_extension_mismatch_rejected(self):
         # image/jpeg MIME but .pdf extension
@@ -297,12 +286,8 @@ class AttachmentUploadTest(TestCase):
 
 class AttachmentDeleteTest(TestCase):
     def setUp(self):
-        self.user = User.objects.create_user(
-            email="owner@example.com", password="Password123!"
-        )
-        self.org = OrganizationService.create_organization(
-            user=self.user, name="Acme Corp"
-        )
+        self.user = User.objects.create_user(email="owner@example.com", password="Password123!")
+        self.org = OrganizationService.create_organization(user=self.user, name="Acme Corp")
         self.incident = IncidentService.create_incident(
             organization=self.org,
             reporter_user=self.user,
@@ -320,9 +305,7 @@ class AttachmentDeleteTest(TestCase):
         self.assertFalse(Attachment.objects.filter(id=attachment_id).exists())
 
     def test_unrelated_member_cannot_delete(self):
-        other = User.objects.create_user(
-            email="other@example.com", password="Password123!"
-        )
+        other = User.objects.create_user(email="other@example.com", password="Password123!")
         Membership.objects.create(
             user=other,
             organization=self.org,

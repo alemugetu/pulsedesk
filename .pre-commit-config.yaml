@@ -1,0 +1,60 @@
+# PulseDesk Pre-Commit Configuration
+# To install hooks: backend/venv/bin/pre-commit install (or pre-commit install when venv is activated)
+# To run manually:  backend/venv/bin/pre-commit run --all-files
+
+default_language_version:
+  python: python3.14
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.6.0
+    hooks:
+      - id: trailing-whitespace
+        files: ^backend/
+        exclude: ^backend/apps/.*/migrations/
+      - id: end-of-file-fixer
+        files: ^backend/
+        exclude: ^backend/apps/.*/migrations/
+      - id: check-yaml
+        args: [--unsafe]
+      - id: check-added-large-files
+        args: ['--maxkb=1000']
+      - id: check-merge-conflict
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.9.10
+    hooks:
+      - id: ruff
+        name: ruff (linter)
+        args: [--config=backend/ruff.toml]
+        files: ^backend/
+        exclude: ^backend/apps/.*/migrations/
+
+  - repo: https://github.com/psf/black
+    rev: 26.5.1
+    hooks:
+      - id: black
+        name: black (code formatting)
+        args: [--config=backend/pyproject.toml]
+        files: ^backend/
+        exclude: ^backend/apps/.*/migrations/
+
+  - repo: https://github.com/pycqa/isort
+    rev: 8.0.1
+    hooks:
+      - id: isort
+        name: isort (import sorting)
+        args: [--settings-path=backend/setup.cfg]
+        files: ^backend/
+        exclude: ^backend/apps/.*/migrations/
+
+  - repo: local
+    hooks:
+      - id: mypy
+        name: mypy (type checking)
+        entry: backend/venv/bin/mypy
+        language: system
+        types: [python]
+        files: ^backend/apps/
+        pass_filenames: false
+        args: ["--config-file=backend/mypy.ini", "backend/apps"]

@@ -16,10 +16,11 @@ import os
 import uuid
 from typing import ClassVar
 
-from common.models import BaseModel
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
+
+from common.models import BaseModel
 
 
 def _attachment_upload_to(instance: "Attachment", filename: str) -> str:
@@ -98,9 +99,7 @@ class Attachment(BaseModel):
         ]
 
     def __str__(self) -> str:
-        return (
-            f"Attachment '{self.original_filename}' on {self.incident.incident_number}"
-        )
+        return f"Attachment '{self.original_filename}' on {self.incident.incident_number}"
 
     def clean(self) -> None:
         """Model-level validation for metadata sanity."""

@@ -10,13 +10,13 @@ Validates:
 - SLA graceful degradation on incident creation without policy.
 """
 
-from datetime import timedelta
-from datetime import timezone as dt_timezone
+from datetime import UTC, timedelta
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.utils import timezone
+
 from incidents.models import IncidentPriority, IncidentStatus
 from incidents.services import IncidentService
 from organizations.services import OrganizationService
@@ -26,7 +26,7 @@ from sla.services import SLACalculationService, SLAPolicyService
 
 User = get_user_model()
 
-FROZEN_NOW = timezone.datetime(2026, 1, 15, 10, 0, 0, tzinfo=dt_timezone.utc)
+FROZEN_NOW = timezone.datetime(2026, 1, 15, 10, 0, 0, tzinfo=UTC)
 
 
 def _make_org_with_sla(email_prefix: str, priority=IncidentPriority.P1):
@@ -34,12 +34,8 @@ def _make_org_with_sla(email_prefix: str, priority=IncidentPriority.P1):
     Helper: create org, owner, default SLA policy with a P1 target
     (response=15m, resolution=60m), and return (user, org, membership).
     """
-    user = User.objects.create_user(
-        email=f"{email_prefix}@calc.test", password="Password123!"
-    )
-    org = OrganizationService.create_organization(
-        user=user, name=f"SLA Org {email_prefix}"
-    )
+    user = User.objects.create_user(email=f"{email_prefix}@calc.test", password="Password123!")
+    org = OrganizationService.create_organization(user=user, name=f"SLA Org {email_prefix}")
     membership = user.memberships.get(organization=org)
 
     policy = SLAPolicyService.create_sla_policy(
@@ -154,9 +150,7 @@ class SLAGracefulDegradationTest(TestCase):
     """Incident creation must succeed even without a configured SLA policy."""
 
     def test_no_sla_record_when_no_policy(self):
-        user = User.objects.create_user(
-            email="no-sla@calc.test", password="Password123!"
-        )
+        user = User.objects.create_user(email="no-sla@calc.test", password="Password123!")
         org = OrganizationService.create_organization(user=user, name="No SLA Org")
         # No SLA policy created — org has no active default policy.
         incident = IncidentService.create_incident(org, user, "No Policy Incident")
@@ -164,9 +158,7 @@ class SLAGracefulDegradationTest(TestCase):
 
     def test_no_sla_when_policy_has_no_matching_target(self):
         """Policy exists but no target for the incident's priority."""
-        user = User.objects.create_user(
-            email="partial-sla@calc.test", password="Password123!"
-        )
+        user = User.objects.create_user(email="partial-sla@calc.test", password="Password123!")
         org = OrganizationService.create_organization(user=user, name="Partial SLA Org")
         membership = user.memberships.get(organization=org)
         policy = SLAPolicyService.create_sla_policy(
@@ -209,15 +201,11 @@ class SLABreachEvaluationTest(TestCase):
         self.assertFalse(sla.response_breached)
         self.assertFalse(sla.resolution_breached)
         self.assertEqual(
-            SLACalculationService.get_response_sla_status(
-                self.sla, now=before_deadline
-            ),
+            SLACalculationService.get_response_sla_status(self.sla, now=before_deadline),
             SLAStatus.ON_TRACK,
         )
         self.assertEqual(
-            SLACalculationService.get_resolution_sla_status(
-                self.sla, now=before_deadline
-            ),
+            SLACalculationService.get_resolution_sla_status(self.sla, now=before_deadline),
             SLAStatus.ON_TRACK,
         )
 
@@ -233,9 +221,7 @@ class SLABreachEvaluationTest(TestCase):
             SLAStatus.BREACHED,
         )
         self.assertEqual(
-            SLACalculationService.get_resolution_sla_status(
-                self.sla, now=after_response
-            ),
+            SLACalculationService.get_resolution_sla_status(self.sla, now=after_response),
             SLAStatus.ON_TRACK,
         )
 
@@ -272,9 +258,7 @@ class SLABreachEvaluationTest(TestCase):
             SLAStatus.COMPLETED,
         )
         self.assertEqual(
-            SLACalculationService.get_resolution_sla_status(
-                self.sla, now=after_deadline
-            ),
+            SLACalculationService.get_resolution_sla_status(self.sla, now=after_deadline),
             SLAStatus.COMPLETED,
         )
 
@@ -365,9 +349,7 @@ class SLACompletionOnTransitionTest(TestCase):
         user = User.objects.create_user(
             email="no-sla-transition@calc.test", password="Password123!"
         )
-        org = OrganizationService.create_organization(
-            user=user, name="No SLA Trans Org"
-        )
+        org = OrganizationService.create_organization(user=user, name="No SLA Trans Org")
         membership = user.memberships.get(organization=org)
         incident = IncidentService.create_incident(org, user, "No SLA")
         self.assertIsNone(get_incident_sla(incident))

@@ -9,14 +9,14 @@ Validates:
 - Concurrent evaluation produces exactly ONE escalation event (select_for_update).
 """
 
-from datetime import timedelta
-from datetime import timezone as dt_timezone
+from datetime import UTC, timedelta
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
 from django.test import TestCase, TransactionTestCase
 from django.utils import timezone
+
 from escalation.models import (
     EscalationEvent,
     EscalationEventStatus,
@@ -37,13 +37,11 @@ from sla.services import SLAPolicyService
 
 User = get_user_model()
 
-FROZEN_NOW = timezone.datetime(2026, 1, 15, 10, 0, 0, tzinfo=dt_timezone.utc)
+FROZEN_NOW = timezone.datetime(2026, 1, 15, 10, 0, 0, tzinfo=UTC)
 
 
 def _make_org(label: str):
-    user = User.objects.create_user(
-        email=f"{label}@dbconstr.test", password="Password123!"
-    )
+    user = User.objects.create_user(email=f"{label}@dbconstr.test", password="Password123!")
     org = OrganizationService.create_organization(user=user, name=f"Org {label}")
     return user, org
 
@@ -116,9 +114,7 @@ class EscalationPolicyPartialUniqueIndexTest(TestCase):
 
     def test_constraint_name_registered(self):
         constraint_names = {c.name for c in EscalationPolicy._meta.constraints}
-        self.assertIn(
-            "unique_active_default_escalation_policy_per_org", constraint_names
-        )
+        self.assertIn("unique_active_default_escalation_policy_per_org", constraint_names)
 
 
 class EscalationLevelUniqueConstraintTest(TestCase):

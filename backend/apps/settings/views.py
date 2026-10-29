@@ -1,5 +1,10 @@
 from typing import ClassVar
 
+from rest_framework import status
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
 from drf_spectacular.utils import (
     OpenApiExample,
     OpenApiParameter,
@@ -7,10 +12,6 @@ from drf_spectacular.utils import (
     extend_schema,
 )
 from organizations.permissions import IsOrganizationMember
-from rest_framework import status
-from rest_framework.permissions import IsAuthenticated
-from rest_framework.response import Response
-from rest_framework.views import APIView
 from settings.selectors import get_settings_for_organization
 from settings.serializers import (
     OrganizationSettingsReadSerializer,
@@ -52,18 +53,13 @@ class OrganizationSettingsDetailView(APIView):
         parameters=[_ORG_ID_PARAMETER],
         responses={
             200: OrganizationSettingsReadSerializer,
-            401: OpenApiResponse(
-                description="Authentication credentials not provided."
-            ),
+            401: OpenApiResponse(description="Authentication credentials not provided."),
             403: OpenApiResponse(
                 description=(
-                    "Missing `settings.view` permission, or membership is "
-                    "suspended/removed."
+                    "Missing `settings.view` permission, or membership is " "suspended/removed."
                 )
             ),
-            404: OpenApiResponse(
-                description="Organization not found or user is not a member."
-            ),
+            404: OpenApiResponse(description="Organization not found or user is not a member."),
         },
         examples=[
             OpenApiExample(
@@ -135,24 +131,17 @@ class OrganizationSettingsDetailView(APIView):
                     ),
                     OpenApiExample(
                         "Invalid priority",
-                        value={
-                            "default_incident_priority": ['"P9" is not a valid choice.']
-                        },
+                        value={"default_incident_priority": ['"P9" is not a valid choice.']},
                     ),
                 ],
             ),
-            401: OpenApiResponse(
-                description="Authentication credentials not provided."
-            ),
+            401: OpenApiResponse(description="Authentication credentials not provided."),
             403: OpenApiResponse(
                 description=(
-                    "Missing `settings.manage` permission, or membership is "
-                    "suspended/removed."
+                    "Missing `settings.manage` permission, or membership is " "suspended/removed."
                 )
             ),
-            404: OpenApiResponse(
-                description="Organization not found or user is not a member."
-            ),
+            404: OpenApiResponse(description="Organization not found or user is not a member."),
         },
         examples=[
             OpenApiExample(
@@ -185,13 +174,9 @@ class OrganizationSettingsDetailView(APIView):
     def patch(self, request, organization_id):
         from organizations.selectors import user_has_permission
 
-        if not user_has_permission(
-            request.user, request.organization, "settings.manage"
-        ):
+        if not user_has_permission(request.user, request.organization, "settings.manage"):
             return Response(
-                {
-                    "detail": "You do not have permission to manage organization settings."
-                },
+                {"detail": "You do not have permission to manage organization settings."},
                 status=status.HTTP_403_FORBIDDEN,
             )
 

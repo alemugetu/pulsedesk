@@ -226,7 +226,9 @@ class PlatformNotificationAdminTests(TestCase):
         self.client.force_authenticate(user=self.regular_user)
 
         # GET current preferences for active org
-        response = self.client.get(f"/api/v1/notifications/preferences/current/?organization_id={self.org.id}")
+        response = self.client.get(
+            f"/api/v1/notifications/preferences/current/?organization_id={self.org.id}"
+        )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertTrue(response.data["email_enabled"])
         self.assertTrue(response.data["in_app_enabled"])

@@ -3,10 +3,11 @@
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.utils import timezone
-from organizations.models import Membership, MembershipStatus, Role
-from organizations.services import OrganizationService
 from rest_framework import status
 from rest_framework.test import APIClient
+
+from organizations.models import Membership, MembershipStatus, Role
+from organizations.services import OrganizationService
 
 User = get_user_model()
 
@@ -14,22 +15,14 @@ User = get_user_model()
 class RBACViewBaseTest(TestCase):
     def setUp(self):
         self.client = APIClient()
-        self.owner_user = User.objects.create_user(
-            email="owner@example.com", password="pass123"
-        )
+        self.owner_user = User.objects.create_user(email="owner@example.com", password="pass123")
         self.owner_user.email_verified_at = timezone.now()
         self.owner_user.save()
-        self.org = OrganizationService.create_organization(
-            user=self.owner_user, name="Acme"
-        )
-        self.owner_membership = Membership.objects.get(
-            user=self.owner_user, organization=self.org
-        )
+        self.org = OrganizationService.create_organization(user=self.owner_user, name="Acme")
+        self.owner_membership = Membership.objects.get(user=self.owner_user, organization=self.org)
 
         # Additional users
-        self.viewer_user = User.objects.create_user(
-            email="viewer@example.com", password="pass123"
-        )
+        self.viewer_user = User.objects.create_user(email="viewer@example.com", password="pass123")
         self.viewer_user.email_verified_at = timezone.now()
         self.viewer_user.save()
         viewer_role = Role.objects.get(organization=self.org, slug="viewer")
@@ -135,9 +128,7 @@ class RoleDetailViewTest(RBACViewBaseTest):
 
     def test_owner_can_update_custom_role(self):
         self._auth_as(self.owner_user)
-        response = self.client.patch(
-            self._url(), {"name": "Renamed Role"}, format="json"
-        )
+        response = self.client.patch(self._url(), {"name": "Renamed Role"}, format="json")
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data["name"], "Renamed Role")
 
@@ -171,9 +162,7 @@ class RoleDetailViewTest(RBACViewBaseTest):
 class MembershipRoleAssignViewTest(RBACViewBaseTest):
     def setUp(self):
         super().setUp()
-        self.target_user = User.objects.create_user(
-            email="target@example.com", password="pass123"
-        )
+        self.target_user = User.objects.create_user(email="target@example.com", password="pass123")
         self.target_user.email_verified_at = timezone.now()
         self.target_user.save()
         agent_role = Role.objects.get(organization=self.org, slug="agent")
@@ -191,9 +180,7 @@ class MembershipRoleAssignViewTest(RBACViewBaseTest):
     def test_owner_can_assign_role(self):
         self._auth_as(self.owner_user)
         viewer_role = Role.objects.get(organization=self.org, slug="viewer")
-        response = self.client.patch(
-            self._url(), {"role_id": str(viewer_role.id)}, format="json"
-        )
+        response = self.client.patch(self._url(), {"role_id": str(viewer_role.id)}, format="json")
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data["role"]["slug"], "viewer")
 
@@ -206,9 +193,7 @@ class MembershipRoleAssignViewTest(RBACViewBaseTest):
     def test_viewer_cannot_assign_role(self):
         self._auth_as(self.viewer_user)
         viewer_role = Role.objects.get(organization=self.org, slug="viewer")
-        response = self.client.patch(
-            self._url(), {"role_id": str(viewer_role.id)}, format="json"
-        )
+        response = self.client.patch(self._url(), {"role_id": str(viewer_role.id)}, format="json")
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
     def test_nonexistent_membership_returns_404(self):
@@ -223,19 +208,13 @@ class MembershipRoleAssignViewTest(RBACViewBaseTest):
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
 
     def test_cross_tenant_role_rejected(self):
-        other_user = User.objects.create_user(
-            email="other@example.com", password="pass123"
-        )
+        other_user = User.objects.create_user(email="other@example.com", password="pass123")
         other_user.email_verified_at = timezone.now()
         other_user.save()
-        other_org = OrganizationService.create_organization(
-            user=other_user, name="Beta"
-        )
+        other_org = OrganizationService.create_organization(user=other_user, name="Beta")
         other_viewer = Role.objects.get(organization=other_org, slug="viewer")
         self._auth_as(self.owner_user)
-        response = self.client.patch(
-            self._url(), {"role_id": str(other_viewer.id)}, format="json"
-        )
+        response = self.client.patch(self._url(), {"role_id": str(other_viewer.id)}, format="json")
         # Role not found in this org → 400
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
@@ -252,9 +231,7 @@ class MembershipRoleAssignViewTest(RBACViewBaseTest):
 
     def test_unauthenticated_cannot_assign_role(self):
         viewer_role = Role.objects.get(organization=self.org, slug="viewer")
-        response = self.client.patch(
-            self._url(), {"role_id": str(viewer_role.id)}, format="json"
-        )
+        response = self.client.patch(self._url(), {"role_id": str(viewer_role.id)}, format="json")
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
 
@@ -272,9 +249,7 @@ class MemberListWithRBACTest(RBACViewBaseTest):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
 
     def test_member_without_role_cannot_list_members(self):
-        no_role_user = User.objects.create_user(
-            email="norole@example.com", password="pass123"
-        )
+        no_role_user = User.objects.create_user(email="norole@example.com", password="pass123")
         no_role_user.email_verified_at = timezone.now()
         no_role_user.save()
         Membership.objects.create(
@@ -384,4 +359,3 @@ class MemberListWithRBACTest(RBACViewBaseTest):
             f"/api/v1/organizations/{self.org.id}/members/{self.owner_membership.id}/"
         )
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
-

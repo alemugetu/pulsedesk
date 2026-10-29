@@ -17,11 +17,12 @@ from datetime import timedelta
 
 from django.contrib.auth import get_user_model
 from django.utils import timezone
+from rest_framework import status
+from rest_framework.test import APITestCase
+
 from incidents.services import CategoryService, IncidentService
 from organizations.models import Membership, MembershipStatus, Role
 from organizations.services import OrganizationService
-from rest_framework import status
-from rest_framework.test import APITestCase
 from sla.models import IncidentSLA, SLAPolicy, SLATarget
 
 User = get_user_model()
@@ -31,20 +32,12 @@ class _FilterTestBase(APITestCase):
     """Shared setUp for filter tests — one org, one owner, several incidents."""
 
     def setUp(self):
-        self.owner = User.objects.create_user(
-            email="owner@example.com", password="Password123!"
-        )
-        self.org = OrganizationService.create_organization(
-            user=self.owner, name="Acme Corp"
-        )
+        self.owner = User.objects.create_user(email="owner@example.com", password="Password123!")
+        self.org = OrganizationService.create_organization(user=self.owner, name="Acme Corp")
         # Owner gets an active membership with the system "viewer" role so
         # that incident.view permission is granted.
-        viewer_role = Role.objects.get(
-            organization=self.org, slug="viewer", is_system_role=True
-        )
-        owner_membership = Membership.objects.get(
-            user=self.owner, organization=self.org
-        )
+        viewer_role = Role.objects.get(organization=self.org, slug="viewer", is_system_role=True)
+        owner_membership = Membership.objects.get(user=self.owner, organization=self.org)
         owner_membership.role = viewer_role
         owner_membership.save()
 
@@ -182,19 +175,13 @@ class IncidentAssigneeFilterTest(_FilterTestBase):
         admin_role = Role.objects.get(
             organization=self.org, slug="organization-admin", is_system_role=True
         )
-        owner_membership = Membership.objects.get(
-            user=self.owner, organization=self.org
-        )
+        owner_membership = Membership.objects.get(user=self.owner, organization=self.org)
         owner_membership.role = admin_role
         owner_membership.save()
 
         # Create a second member and assign them to one incident.
-        self.agent = User.objects.create_user(
-            email="agent@example.com", password="Password123!"
-        )
-        agent_role = Role.objects.get(
-            organization=self.org, slug="agent", is_system_role=True
-        )
+        self.agent = User.objects.create_user(email="agent@example.com", password="Password123!")
+        agent_role = Role.objects.get(organization=self.org, slug="agent", is_system_role=True)
         self.agent_membership = Membership.objects.create(
             user=self.agent,
             organization=self.org,
@@ -221,13 +208,9 @@ class IncidentAssigneeFilterTest(_FilterTestBase):
 
     def test_cross_tenant_assignee_returns_empty(self):
         """Assignee UUID from another org → empty, no information leak."""
-        other_user = User.objects.create_user(
-            email="other@example.com", password="Password123!"
-        )
+        other_user = User.objects.create_user(email="other@example.com", password="Password123!")
         other_org = OrganizationService.create_organization(other_user, "Other Org")
-        other_membership = Membership.objects.get(
-            user=other_user, organization=other_org
-        )
+        other_membership = Membership.objects.get(user=other_user, organization=other_org)
         resp = self._get(f"?assignee={other_membership.id}")
         self.assertEqual(resp.data["count"], 0)
 
@@ -252,9 +235,7 @@ class IncidentCategoryFilterTest(_FilterTestBase):
         self.assertEqual(resp.data["count"], 2)
 
     def test_cross_tenant_category_returns_empty(self):
-        other_user = User.objects.create_user(
-            email="xtenant@example.com", password="Password123!"
-        )
+        other_user = User.objects.create_user(email="xtenant@example.com", password="Password123!")
         other_org = OrganizationService.create_organization(other_user, "Other")
         other_cat = CategoryService.create_category(other_org, "Other Cat")
         resp = self._get(f"?category={other_cat.id}")
@@ -541,9 +522,7 @@ class IncidentFilterSecurityTest(_FilterTestBase):
     def setUp(self):
         super().setUp()
         # Create a second organization with its own incidents.
-        self.user_b = User.objects.create_user(
-            email="userb@example.com", password="Password123!"
-        )
+        self.user_b = User.objects.create_user(email="userb@example.com", password="Password123!")
         self.org_b = OrganizationService.create_organization(self.user_b, "Org B")
         self.incident_b = IncidentService.create_incident(
             self.org_b, self.user_b, "Org B secret incident"

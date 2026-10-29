@@ -2,6 +2,10 @@
 
 from decimal import Decimal
 
+from django.contrib.auth import get_user_model
+from django.test import TestCase
+from django.utils import timezone
+
 from billing.models import (
     Invoice,
     InvoiceStatus,
@@ -11,9 +15,6 @@ from billing.models import (
     PaymentTransactionStatus,
     PaymentType,
 )
-from django.contrib.auth import get_user_model
-from django.test import TestCase
-from django.utils import timezone
 from organizations.models import Organization
 from subscriptions.models import BillingCycle, Plan
 
@@ -46,7 +47,9 @@ class BillingModelsTest(TestCase):
         )
 
     def test_payment_method_config_creation(self):
-        self.assertEqual(str(self.method_config), "Commercial Bank of Ethiopia (Bank Transfer) [Active]")
+        self.assertEqual(
+            str(self.method_config), "Commercial Bank of Ethiopia (Bank Transfer) [Active]"
+        )
         self.assertTrue(self.method_config.is_active)
         self.assertEqual(self.method_config.account_number, "1000111222")
 

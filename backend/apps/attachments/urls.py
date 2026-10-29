@@ -1,5 +1,6 @@
-from attachments import views
 from django.urls import path
+
+from attachments import views
 
 app_name = "attachments"
 

@@ -10,7 +10,17 @@ from django.db.models import (
 )
 from django.db.models.functions import Coalesce
 from django.utils.dateparse import parse_datetime
-from incidents.models import Incident, IncidentCategory, IncidentWatcher
+
+from incidents.models import (
+    CustomFieldDefinition,
+    Incident,
+    IncidentCategory,
+    IncidentRelationship,
+    IncidentRelationshipType,
+    IncidentTemplate,
+    IncidentWatcher,
+    RecurringIncidentSchedule,
+)
 from organizations.models import Membership, Organization
 
 # ---------------------------------------------------------------------------
@@ -58,6 +68,36 @@ def get_category(organization: Organization, category_id) -> IncidentCategory | 
         )
     except (
         IncidentCategory.DoesNotExist,
+        DjangoValidationError,
+        TypeError,
+        ValueError,
+    ):
+        return None
+
+
+def get_incident_templates(organization: Organization, is_active: bool | None = None):
+    """
+    Return incident templates scoped to an organization with optimized joins.
+    """
+    qs = IncidentTemplate.objects.filter(organization=organization).select_related(
+        "category", "created_by"
+    )
+    if is_active is not None:
+        qs = qs.filter(is_active=is_active)
+    return qs.order_by("name")
+
+
+def get_incident_template(organization: Organization, template_id: str) -> IncidentTemplate | None:
+    """
+    Retrieve a single incident template scoped to an organization.
+    """
+    try:
+        return IncidentTemplate.objects.select_related("category", "created_by").get(
+            id=template_id,
+            organization=organization,
+        )
+    except (
+        IncidentTemplate.DoesNotExist,
         DjangoValidationError,
         TypeError,
         ValueError,
@@ -121,9 +161,7 @@ def get_incident(organization: Organization, incident_id) -> Incident | None:
         return None
 
 
-def get_incident_by_number(
-    organization: Organization, incident_number: str
-) -> Incident | None:
+def get_incident_by_number(organization: Organization, incident_number: str) -> Incident | None:
     """
     Retrieve a single incident by human-readable incident number scoped to an organization.
     Includes SLA tracking record.
@@ -154,9 +192,7 @@ def get_assigned_incidents(organization: Organization, membership: Membership):
 # ---------------------------------------------------------------------------
 
 
-def _resolve_assignee_filter(
-    organization: Organization, assignee_id: str
-) -> str | None:
+def _resolve_assignee_filter(organization: Organization, assignee_id: str) -> str | None:
     """Validate that *assignee_id* is an active membership in this org.
 
     Returns the string UUID when valid, or ``None`` when the caller should
@@ -173,9 +209,7 @@ def _resolve_assignee_filter(
     return assignee_id if exists else None
 
 
-def _resolve_category_filter(
-    organization: Organization, category_id: str
-) -> str | None:
+def _resolve_category_filter(organization: Organization, category_id: str) -> str | None:
     """Validate that *category_id* is an active category in this org."""
     try:
         exists = IncidentCategory.objects.filter(
@@ -272,9 +306,7 @@ def filter_incidents(
     if requesting_user and getattr(requesting_user, "is_authenticated", False):
         qs = qs.annotate(
             user_is_watching=Exists(
-                IncidentWatcher.objects.filter(
-                    incident=OuterRef("pk"), user=requesting_user
-                )
+                IncidentWatcher.objects.filter(incident=OuterRef("pk"), user=requesting_user)
             )
         )
     else:
@@ -323,9 +355,7 @@ def filter_incidents(
     # -- SLA state filter (delegates to IncidentSLA data) --------------
     if sla_state:
         if sla_state == "BREACHED":
-            qs = qs.filter(
-                Q(sla__response_breached=True) | Q(sla__resolution_breached=True)
-            )
+            qs = qs.filter(Q(sla__response_breached=True) | Q(sla__resolution_breached=True))
         elif sla_state == "ON_TRACK":
             qs = qs.filter(
                 sla__isnull=False,
@@ -398,11 +428,7 @@ def get_incident_timeline(
     )
 
     for log in audit_logs:
-        actor_data = (
-            {"id": str(log.actor.id), "email": log.actor.email}
-            if log.actor
-            else None
-        )
+        actor_data = {"id": str(log.actor.id), "email": log.actor.email} if log.actor else None
         action = log.action
 
         event_type = "system"
@@ -413,7 +439,9 @@ def get_incident_timeline(
         if action == AuditAction.INCIDENT_CREATED:
             event_type = "created"
             event_category = "status"
-            title = f"Incident {log.changes.get('incident_number', incident.incident_number)} created"
+            title = (
+                f"Incident {log.changes.get('incident_number', incident.incident_number)} created"
+            )
             description = log.changes.get("title", incident.title)
         elif action == AuditAction.INCIDENT_STATUS_CHANGED:
             event_type = "status_change"
@@ -485,11 +513,7 @@ def get_incident_timeline(
         comments = comments.filter(is_internal=False)
 
     for c in comments:
-        actor_data = (
-            {"id": str(c.author.id), "email": c.author.email}
-            if c.author
-            else None
-        )
+        actor_data = {"id": str(c.author.id), "email": c.author.email} if c.author else None
         timeline_events.append(
             {
                 "id": f"comment-{c.id}",
@@ -516,9 +540,7 @@ def get_incident_timeline(
     )
     for att in attachments:
         actor_data = (
-            {"id": str(att.uploader.id), "email": att.uploader.email}
-            if att.uploader
-            else None
+            {"id": str(att.uploader.id), "email": att.uploader.email} if att.uploader else None
         )
         timeline_events.append(
             {
@@ -576,3 +598,319 @@ def get_incident_timeline(
     timeline_events.sort(key=lambda x: x["created_at"], reverse=reverse)
 
     return timeline_events
+
+
+def get_incident_relationships(incident: Incident) -> list[dict]:
+    """
+    Return all relationships where the incident is either source or target,
+    resolving the reciprocal relationship_type when the incident is the target.
+    """
+    source_rels = IncidentRelationship.objects.filter(source_incident=incident).select_related(
+        "target_incident", "target_incident__category", "created_by"
+    )
+
+    target_rels = IncidentRelationship.objects.filter(target_incident=incident).select_related(
+        "source_incident", "source_incident__category", "created_by"
+    )
+
+    results = []
+
+    for rel in source_rels:
+        results.append(
+            {
+                "id": str(rel.id),
+                "relationship_type": rel.relationship_type,
+                "raw_relationship_type": rel.relationship_type,
+                "is_source": True,
+                "related_incident": {
+                    "id": str(rel.target_incident.id),
+                    "incident_number": rel.target_incident.incident_number,
+                    "title": rel.target_incident.title,
+                    "status": rel.target_incident.status,
+                    "priority": rel.target_incident.priority,
+                    "category": (
+                        {
+                            "id": str(rel.target_incident.category.id),
+                            "name": rel.target_incident.category.name,
+                        }
+                        if rel.target_incident.category
+                        else None
+                    ),
+                },
+                "created_by": (
+                    {
+                        "id": str(rel.created_by.id),
+                        "email": rel.created_by.email,
+                    }
+                    if rel.created_by
+                    else None
+                ),
+                "created_at": rel.created_at.isoformat(),
+            }
+        )
+
+    for rel in target_rels:
+        results.append(
+            {
+                "id": str(rel.id),
+                "relationship_type": IncidentRelationshipType.get_inverse(rel.relationship_type),
+                "raw_relationship_type": rel.relationship_type,
+                "is_source": False,
+                "related_incident": {
+                    "id": str(rel.source_incident.id),
+                    "incident_number": rel.source_incident.incident_number,
+                    "title": rel.source_incident.title,
+                    "status": rel.source_incident.status,
+                    "priority": rel.source_incident.priority,
+                    "category": (
+                        {
+                            "id": str(rel.source_incident.category.id),
+                            "name": rel.source_incident.category.name,
+                        }
+                        if rel.source_incident.category
+                        else None
+                    ),
+                },
+                "created_by": (
+                    {
+                        "id": str(rel.created_by.id),
+                        "email": rel.created_by.email,
+                    }
+                    if rel.created_by
+                    else None
+                ),
+                "created_at": rel.created_at.isoformat(),
+            }
+        )
+
+    results.sort(key=lambda x: x["created_at"], reverse=True)
+    return results
+
+
+def get_incident_relationship(
+    organization: Organization, relationship_id: str
+) -> IncidentRelationship | None:
+    try:
+        return IncidentRelationship.objects.select_related(
+            "source_incident", "target_incident"
+        ).get(id=relationship_id, organization=organization)
+    except (
+        IncidentRelationship.DoesNotExist,
+        DjangoValidationError,
+        TypeError,
+        ValueError,
+    ):
+        return None
+
+
+def _tokenize(text: str) -> set[str]:
+    import re
+
+    stop_words = {
+        "the",
+        "a",
+        "an",
+        "is",
+        "in",
+        "to",
+        "of",
+        "and",
+        "or",
+        "for",
+        "on",
+        "at",
+        "by",
+        "from",
+        "with",
+        "this",
+        "that",
+        "it",
+        "as",
+        "be",
+        "are",
+        "was",
+        "were",
+    }
+    words = re.findall(r"\w+", text.lower())
+    return {w for w in words if len(w) > 1 and w not in stop_words}
+
+
+def get_potential_duplicates(
+    organization: Organization,
+    title: str,
+    incident: Incident | None = None,
+    description: str = "",
+    category_id: str | None = None,
+    limit: int = 5,
+) -> list[dict]:
+    """
+    Find candidate duplicate incidents in the organization based on title,
+    description, and category similarity.
+    """
+    clean_title = title.strip()
+    if not clean_title:
+        return []
+
+    query_tokens = _tokenize(clean_title)
+    if not query_tokens:
+        return []
+
+    desc_tokens = _tokenize(description) if description else set()
+
+    # Query active/recent incidents in the organization
+    candidates_qs = Incident.objects.filter(
+        organization=organization,
+        merged_into__isnull=True,
+    ).select_related("category")
+
+    if incident:
+        candidates_qs = candidates_qs.exclude(id=incident.id)
+
+    candidates = candidates_qs.order_by("-created_at")[:100]
+
+    matches = []
+
+    for cand in candidates:
+        cand_title_tokens = _tokenize(cand.title)
+        if not cand_title_tokens:
+            continue
+
+        intersection = query_tokens & cand_title_tokens
+        union = query_tokens | cand_title_tokens
+        jaccard = len(intersection) / len(union) if union else 0.0
+
+        reasons = []
+
+        # Description similarity
+        desc_sim = 0.0
+        if desc_tokens and cand.description:
+            cand_desc_tokens = _tokenize(cand.description)
+            if cand_desc_tokens:
+                desc_intersection = desc_tokens & cand_desc_tokens
+                desc_union = desc_tokens | cand_desc_tokens
+                desc_sim = len(desc_intersection) / len(desc_union) if desc_union else 0.0
+
+        # Category bonus
+        category_match = False
+        if category_id and cand.category_id and str(cand.category_id) == str(category_id):
+            category_match = True
+            reasons.append("Matching category")
+        elif cand.category and incident and incident.category_id == cand.category_id:
+            category_match = True
+            reasons.append("Matching category")
+
+        # Score computation
+        score = jaccard * 0.7 + desc_sim * 0.15
+        if category_match:
+            score += 0.15
+
+        if jaccard >= 0.7:
+            reasons.insert(0, f"Very high title similarity ({int(jaccard * 100)}%)")
+        elif jaccard >= 0.4:
+            reasons.insert(0, f"Title similarity ({int(jaccard * 100)}%)")
+        elif intersection:
+            common_words = ", ".join(list(intersection)[:3])
+            reasons.insert(0, f"Shared keywords: {common_words}")
+
+        if score >= 0.35:
+            matches.append(
+                {
+                    "incident": {
+                        "id": str(cand.id),
+                        "incident_number": cand.incident_number,
+                        "title": cand.title,
+                        "status": cand.status,
+                        "priority": cand.priority,
+                        "category": (
+                            {
+                                "id": str(cand.category.id),
+                                "name": cand.category.name,
+                            }
+                            if cand.category
+                            else None
+                        ),
+                        "created_at": cand.created_at.isoformat(),
+                    },
+                    "similarity_score": round(min(1.0, score), 2),
+                    "match_reasons": reasons,
+                }
+            )
+
+    matches.sort(key=lambda x: float(str(x["similarity_score"])), reverse=True)
+    return matches[:limit]
+
+
+def get_custom_field_definitions(organization: Organization, is_active: bool | None = None):
+    qs = CustomFieldDefinition.objects.filter(organization=organization)
+    if is_active is not None:
+        qs = qs.filter(is_active=is_active)
+    return qs.order_by("name")
+
+
+def get_custom_field_definition(
+    organization: Organization, field_id: str
+) -> CustomFieldDefinition | None:
+    try:
+        return CustomFieldDefinition.objects.get(id=field_id, organization=organization)
+    except (
+        CustomFieldDefinition.DoesNotExist,
+        DjangoValidationError,
+        TypeError,
+        ValueError,
+    ):
+        return None
+
+
+def get_custom_field_definition_by_key(
+    organization: Organization, field_key: str
+) -> CustomFieldDefinition | None:
+    try:
+        return CustomFieldDefinition.objects.get(field_key=field_key, organization=organization)
+    except (
+        CustomFieldDefinition.DoesNotExist,
+        DjangoValidationError,
+        TypeError,
+        ValueError,
+    ):
+        return None
+
+
+def get_recurring_schedules(organization: Organization, is_active: bool | None = None):
+    qs = RecurringIncidentSchedule.objects.filter(organization=organization).select_related(
+        "category", "assignee", "assignee__user", "template", "created_by"
+    )
+    if is_active is not None:
+        qs = qs.filter(is_active=is_active)
+    return qs.order_by("next_run_at")
+
+
+def get_recurring_schedule(
+    organization: Organization, schedule_id: str
+) -> RecurringIncidentSchedule | None:
+    try:
+        return RecurringIncidentSchedule.objects.select_related(
+            "category", "assignee", "assignee__user", "template", "created_by"
+        ).get(id=schedule_id, organization=organization)
+    except (
+        RecurringIncidentSchedule.DoesNotExist,
+        DjangoValidationError,
+        TypeError,
+        ValueError,
+    ):
+        return None
+
+
+def get_due_recurring_schedules(now=None):
+    from django.utils import timezone
+
+    current_time = now or timezone.now()
+    return RecurringIncidentSchedule.objects.filter(
+        is_active=True, next_run_at__lte=current_time
+    ).select_related(
+        "organization",
+        "category",
+        "assignee",
+        "assignee__user",
+        "template",
+        "created_by",
+    )

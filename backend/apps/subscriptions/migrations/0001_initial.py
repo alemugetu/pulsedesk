@@ -129,12 +129,8 @@ class Migration(migrations.Migration):
                 "ordering": ["price_monthly", "name"],
                 "indexes": [
                     models.Index(fields=["code"], name="subscriptio_code_e250fc_idx"),
-                    models.Index(
-                        fields=["status"], name="subscriptio_status_6f6caa_idx"
-                    ),
-                    models.Index(
-                        fields=["is_default"], name="subscriptio_is_defa_29b486_idx"
-                    ),
+                    models.Index(fields=["status"], name="subscriptio_status_6f6caa_idx"),
+                    models.Index(fields=["is_default"], name="subscriptio_is_defa_29b486_idx"),
                 ],
             },
         ),
@@ -211,16 +207,12 @@ class Migration(migrations.Migration):
                 "verbose_name_plural": "Organization Subscriptions",
                 "db_table": "organization_subscriptions",
                 "indexes": [
-                    models.Index(
-                        fields=["status"], name="organizatio_status_ed28b0_idx"
-                    ),
+                    models.Index(fields=["status"], name="organizatio_status_ed28b0_idx"),
                     models.Index(
                         fields=["current_period_end"],
                         name="organizatio_current_27561c_idx",
                     ),
-                    models.Index(
-                        fields=["trial_end"], name="organizatio_trial_e_6506a4_idx"
-                    ),
+                    models.Index(fields=["trial_end"], name="organizatio_trial_e_6506a4_idx"),
                 ],
             },
         ),

@@ -1,8 +1,9 @@
-from comments.models import Comment
 from django.db import transaction
+from rest_framework.exceptions import ValidationError
+
+from comments.models import Comment
 from incidents.models import Incident
 from organizations.models import Membership, MembershipStatus
-from rest_framework.exceptions import ValidationError
 
 
 class CommentValidationError(ValidationError):
@@ -69,11 +70,7 @@ class CommentService:
 
                 if not membership:
                     raise CommentValidationError(
-                        {
-                            "body": [
-                                f"@{username} is not a member of this organization."
-                            ]
-                        },
+                        {"body": [f"@{username} is not a member of this organization."]},
                         code="invalid_mention",
                     )
 
@@ -121,9 +118,7 @@ class CommentService:
             )
 
         # Validate and resolve mentions
-        mentioned_users = CommentService._validate_and_resolve_mentions(
-            incident, clean_body
-        )
+        mentioned_users = CommentService._validate_and_resolve_mentions(incident, clean_body)
 
         # Create comment (author is derived from authenticated user, not client input)
         comment = Comment.objects.create(
@@ -292,6 +287,4 @@ class CommentService:
         # Publish realtime event after successful transaction
         from realtime.services import RealtimeEventService
 
-        RealtimeEventService.publish_comment_deleted(
-            comment_id, incident_id, str(organization.id)
-        )
+        RealtimeEventService.publish_comment_deleted(comment_id, incident_id, str(organization.id))

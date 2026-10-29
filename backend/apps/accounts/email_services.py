@@ -33,10 +33,7 @@ class EmailVerificationTokenGenerator:
         """
         try:
             data = signing.loads(token, salt=self.salt, max_age=self.timeout)
-            return (
-                str(data.get("user_id")) == str(user.id)
-                and data.get("email") == user.email
-            )
+            return str(data.get("user_id")) == str(user.id) and data.get("email") == user.email
         except (signing.BadSignature, signing.SignatureExpired):
             return False
 
@@ -59,12 +56,8 @@ class EmailService:
         When a frontend is available, swap BACKEND_URL for FRONTEND_URL
         and update the path to the frontend route.
         """
-        frontend_url = getattr(settings, "FRONTEND_URL", "http://localhost:5173").rstrip(
-            "/"
-        )
-        verification_url = (
-            f"{frontend_url}/verify-email?token={verification_token}"
-        )
+        frontend_url = getattr(settings, "FRONTEND_URL", "http://localhost:5173").rstrip("/")
+        verification_url = f"{frontend_url}/verify-email?token={verification_token}"
 
         context = {
             "user": user,
@@ -92,13 +85,8 @@ class EmailService:
         The reset link now points to the frontend Reset Password page.
         The frontend will handle the token and user_id parameters.
         """
-        frontend_url = getattr(settings, "FRONTEND_URL", "http://localhost:5173").rstrip(
-            "/"
-        )
-        reset_url = (
-            f"{frontend_url}/reset-password"
-            f"?token={reset_token}&user_id={user.id}"
-        )
+        frontend_url = getattr(settings, "FRONTEND_URL", "http://localhost:5173").rstrip("/")
+        reset_url = f"{frontend_url}/reset-password" f"?token={reset_token}&user_id={user.id}"
 
         context = {
             "user": user,

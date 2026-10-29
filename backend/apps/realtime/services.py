@@ -7,12 +7,13 @@ using transaction.on_commit() and validates organization context.
 """
 
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
+
+from django.db import transaction
 
 import asgiref.sync
 from channels.layers import get_channel_layer
-from django.db import transaction
 from realtime.events import CHANNEL_GROUP_PREFIX, EVENT_VERSION, RealtimeEventType
 from realtime.serializers import (
     AttachmentEventSerializer,
@@ -56,14 +57,12 @@ class RealtimeEventService:
             "event": event_type,
             "version": EVENT_VERSION,
             "organization_id": str(organization_id),
-            "timestamp": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+            "timestamp": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
             "data": data,
         }
 
     @staticmethod
-    async def _publish_event_async(
-        group_name: str, event_envelope: dict[str, Any]
-    ) -> None:
+    async def _publish_event_async(group_name: str, event_envelope: dict[str, Any]) -> None:
         """
         Async method to publish event to channel group.
 
@@ -125,9 +124,7 @@ class RealtimeEventService:
             str(incident.organization_id),
             incident_data,
         )
-        group_name = RealtimeEventService._get_channel_group_name(
-            str(incident.organization_id)
-        )
+        group_name = RealtimeEventService._get_channel_group_name(str(incident.organization_id))
 
         # Publish only after transaction commits
         transaction.on_commit(
@@ -150,26 +147,20 @@ class RealtimeEventService:
             str(incident.organization_id),
             incident_data,
         )
-        group_name = RealtimeEventService._get_channel_group_name(
-            str(incident.organization_id)
-        )
+        group_name = RealtimeEventService._get_channel_group_name(str(incident.organization_id))
 
         transaction.on_commit(
             lambda: RealtimeEventService._publish_event_sync(group_name, event_envelope)
         )
 
     @staticmethod
-    def publish_incident_status_changed(
-        incident, old_status: str, new_status: str
-    ) -> None:
+    def publish_incident_status_changed(incident, old_status: str, new_status: str) -> None:
         """
         Publish incident.status_changed event.
 
         Called after successful incident status transition.
         """
-        if not RealtimeEventType.is_valid(
-            RealtimeEventType.INCIDENT_STATUS_CHANGED.value
-        ):
+        if not RealtimeEventType.is_valid(RealtimeEventType.INCIDENT_STATUS_CHANGED.value):
             return
 
         incident_data = IncidentEventSerializer.serialize_incident(incident)
@@ -181,9 +172,7 @@ class RealtimeEventService:
             str(incident.organization_id),
             incident_data,
         )
-        group_name = RealtimeEventService._get_channel_group_name(
-            str(incident.organization_id)
-        )
+        group_name = RealtimeEventService._get_channel_group_name(str(incident.organization_id))
 
         transaction.on_commit(
             lambda: RealtimeEventService._publish_event_sync(group_name, event_envelope)
@@ -207,9 +196,7 @@ class RealtimeEventService:
             str(incident.organization_id),
             incident_data,
         )
-        group_name = RealtimeEventService._get_channel_group_name(
-            str(incident.organization_id)
-        )
+        group_name = RealtimeEventService._get_channel_group_name(str(incident.organization_id))
 
         transaction.on_commit(
             lambda: RealtimeEventService._publish_event_sync(group_name, event_envelope)
@@ -455,9 +442,7 @@ class RealtimeEventService:
         )
 
     @staticmethod
-    def publish_comment_deleted(
-        comment_id: str, incident_id: str, organization_id: str
-    ) -> None:
+    def publish_comment_deleted(comment_id: str, incident_id: str, organization_id: str) -> None:
         """
         Publish comment.deleted event.
 
@@ -518,9 +503,7 @@ class RealtimeEventService:
         if not RealtimeEventType.is_valid(RealtimeEventType.ATTACHMENT_DELETED.value):
             return
 
-        data = AttachmentEventSerializer.serialize_attachment_deleted(
-            attachment_id, incident_id
-        )
+        data = AttachmentEventSerializer.serialize_attachment_deleted(attachment_id, incident_id)
         event_envelope = RealtimeEventService._construct_event_envelope(
             RealtimeEventType.ATTACHMENT_DELETED.value,
             str(organization_id),

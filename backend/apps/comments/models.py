@@ -1,10 +1,11 @@
 import re
 from typing import ClassVar
 
-from common.models import BaseModel
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
+
+from common.models import BaseModel
 
 
 class Comment(BaseModel):

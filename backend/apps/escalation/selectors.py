@@ -6,6 +6,7 @@ All selectors enforce tenant isolation by requiring an organization parameter.
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db.models import QuerySet
+
 from escalation.models import (
     EscalationEvent,
     EscalationLevel,
@@ -70,16 +71,24 @@ def get_default_escalation_policy(
     If no policy is explicitly marked as default, falls back to the first
     active policy for the organization to maintain continuous escalation.
     """
-    policy = EscalationPolicy.objects.prefetch_related("levels", "rules").filter(
-        organization=organization,
-        is_active=True,
-        is_default=True,
-    ).first()
-    if policy is None:
-        policy = EscalationPolicy.objects.prefetch_related("levels", "rules").filter(
+    policy = (
+        EscalationPolicy.objects.prefetch_related("levels", "rules")
+        .filter(
             organization=organization,
             is_active=True,
-        ).first()
+            is_default=True,
+        )
+        .first()
+    )
+    if policy is None:
+        policy = (
+            EscalationPolicy.objects.prefetch_related("levels", "rules")
+            .filter(
+                organization=organization,
+                is_active=True,
+            )
+            .first()
+        )
     return policy
 
 
@@ -132,9 +141,7 @@ def get_incident_escalations(
     Organization isolation is implicit — the incident itself is org-scoped,
     and the policy FK is always from the same org.
     """
-    qs = IncidentEscalation.objects.filter(incident=incident).select_related(
-        "policy", "incident"
-    )
+    qs = IncidentEscalation.objects.filter(incident=incident).select_related("policy", "incident")
     if status:
         qs = qs.filter(status=status)
     if trigger_type:
@@ -196,6 +203,6 @@ def get_escalation_events(
     incident_escalation: IncidentEscalation,
 ) -> "QuerySet[EscalationEvent]":
     """Return all events for an IncidentEscalation, ordered chronologically."""
-    return EscalationEvent.objects.filter(
-        incident_escalation=incident_escalation
-    ).order_by("triggered_at", "level")
+    return EscalationEvent.objects.filter(incident_escalation=incident_escalation).order_by(
+        "triggered_at", "level"
+    )

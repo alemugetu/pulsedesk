@@ -43,6 +43,8 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 logger = logging.getLogger(__name__)
+from rest_framework.exceptions import ValidationError
+
 from escalation.models import (
     EscalationEvent,
     EscalationEventStatus,
@@ -61,7 +63,6 @@ from escalation.selectors import (
 from incidents.models import Incident, IncidentStatus
 from organizations.models import Membership, MembershipStatus, Organization, Role
 from organizations.selectors import user_has_permission
-from rest_framework.exceptions import ValidationError
 
 
 class EscalationValidationError(ValidationError):
@@ -128,9 +129,7 @@ class EscalationPolicyService:
         If is_default=True, any existing active default policy is unset first.
         Requires escalation.manage permission.
         """
-        if not user_has_permission(
-            actor_membership.user, organization, "escalation.manage"
-        ):
+        if not user_has_permission(actor_membership.user, organization, "escalation.manage"):
             raise EscalationValidationError(
                 {"detail": "You do not have permission to manage escalation policies."},
                 code="permission_denied",
@@ -187,9 +186,7 @@ class EscalationPolicyService:
         When is_default=True is set, any other active-default policy in the
         same organization is unset first to maintain the single-default invariant.
         """
-        if not user_has_permission(
-            actor_membership.user, policy.organization, "escalation.manage"
-        ):
+        if not user_has_permission(actor_membership.user, policy.organization, "escalation.manage"):
             raise EscalationValidationError(
                 {"detail": "You do not have permission to manage escalation policies."},
                 code="permission_denied",
@@ -268,9 +265,7 @@ class EscalationPolicyService:
                 code="cross_tenant",
             )
 
-        if not user_has_permission(
-            actor_membership.user, policy.organization, "escalation.manage"
-        ):
+        if not user_has_permission(actor_membership.user, policy.organization, "escalation.manage"):
             raise EscalationValidationError(
                 {"detail": "You do not have permission to manage escalation policies."},
                 code="permission_denied",
@@ -290,11 +285,7 @@ class EscalationPolicyService:
 
         if delay_minutes < 0:
             raise EscalationValidationError(
-                {
-                    "delay_minutes": [
-                        "Delay must be zero or a positive number of minutes."
-                    ]
-                },
+                {"delay_minutes": ["Delay must be zero or a positive number of minutes."]},
                 code="invalid_delay",
             )
 
@@ -306,9 +297,7 @@ class EscalationPolicyService:
 
         # Validate ROLE target: the referenced role must belong to the policy's org.
         if target_type == EscalationTargetType.ROLE:
-            EscalationPolicyService._validate_role_target(
-                target_reference, policy.organization
-            )
+            EscalationPolicyService._validate_role_target(target_reference, policy.organization)
         else:
             # ASSIGNEE: target_reference is not used — enforce empty.
             target_reference = ""
@@ -368,23 +357,15 @@ class EscalationPolicyService:
         if delay_minutes is not None:
             if delay_minutes < 0:
                 raise EscalationValidationError(
-                    {
-                        "delay_minutes": [
-                            "Delay must be zero or a positive number of minutes."
-                        ]
-                    },
+                    {"delay_minutes": ["Delay must be zero or a positive number of minutes."]},
                     code="invalid_delay",
                 )
             escalation_level.delay_minutes = delay_minutes
 
         # Handle target_type / target_reference updates atomically.
-        new_target_type = (
-            target_type if target_type is not None else escalation_level.target_type
-        )
+        new_target_type = target_type if target_type is not None else escalation_level.target_type
         new_target_reference = (
-            target_reference
-            if target_reference is not None
-            else escalation_level.target_reference
+            target_reference if target_reference is not None else escalation_level.target_reference
         )
 
         if target_type is not None and target_type not in EscalationTargetType.values:
@@ -428,9 +409,7 @@ class EscalationPolicyService:
                 code="cross_tenant",
             )
 
-        if not user_has_permission(
-            actor_membership.user, policy.organization, "escalation.manage"
-        ):
+        if not user_has_permission(actor_membership.user, policy.organization, "escalation.manage"):
             raise EscalationValidationError(
                 {"detail": "You do not have permission to manage escalation policies."},
                 code="permission_denied",
@@ -442,9 +421,7 @@ class EscalationPolicyService:
                 code="invalid_trigger_type",
             )
 
-        if EscalationRule.objects.filter(
-            policy=policy, trigger_type=trigger_type
-        ).exists():
+        if EscalationRule.objects.filter(policy=policy, trigger_type=trigger_type).exists():
             raise EscalationValidationError(
                 {
                     "trigger_type": [
@@ -465,9 +442,7 @@ class EscalationPolicyService:
     # ------------------------------------------------------------------
 
     @staticmethod
-    def _validate_role_target(
-        target_reference: str, organization: Organization
-    ) -> Role:
+    def _validate_role_target(target_reference: str, organization: Organization) -> Role:
         """
         Validate that target_reference is a UUID of a Role belonging to organization.
         Raises EscalationValidationError if invalid or cross-tenant.
@@ -481,11 +456,7 @@ class EscalationPolicyService:
             role = Role.objects.get(id=target_reference, organization=organization)
         except (Role.DoesNotExist, ValueError, TypeError):
             raise EscalationValidationError(
-                {
-                    "target_reference": [
-                        "Role not found or does not belong to this organization."
-                    ]
-                },
+                {"target_reference": ["Role not found or does not belong to this organization."]},
                 code="invalid_role_reference",
             )
         return role
@@ -540,19 +511,13 @@ class EscalationEvaluationService:
 
         # 2. Skip terminal incidents
         if incident.status in {IncidentStatus.RESOLVED, IncidentStatus.CLOSED}:
-            result.skipped_reason = (
-                f"Incident is {incident.status}. Escalation will not continue."
-            )
+            result.skipped_reason = f"Incident is {incident.status}. Escalation will not continue."
             return result
 
         # 3. Check SLA breach state
-        breach_time = EscalationEvaluationService._get_breach_time(
-            incident, trigger_type
-        )
+        breach_time = EscalationEvaluationService._get_breach_time(incident, trigger_type)
         if breach_time is None:
-            result.skipped_reason = (
-                f"No SLA breach detected for trigger_type='{trigger_type}'."
-            )
+            result.skipped_reason = f"No SLA breach detected for trigger_type='{trigger_type}'."
             return result
 
         # 4. Load escalation policy
@@ -623,15 +588,9 @@ class EscalationEvaluationService:
         if sla is None:
             return None
 
-        if (
-            trigger_type == EscalationTriggerType.RESPONSE_BREACH
-            and sla.response_breached
-        ):
+        if trigger_type == EscalationTriggerType.RESPONSE_BREACH and sla.response_breached:
             return sla.response_deadline
-        if (
-            trigger_type == EscalationTriggerType.RESOLUTION_BREACH
-            and sla.resolution_breached
-        ):
+        if trigger_type == EscalationTriggerType.RESOLUTION_BREACH and sla.resolution_breached:
             return sla.resolution_deadline
 
         return None
@@ -665,9 +624,7 @@ class EscalationEvaluationService:
         )
 
         # Re-acquire with row lock inside the transaction.
-        escalation = IncidentEscalation.objects.select_for_update().get(
-            pk=escalation.pk
-        )
+        escalation = IncidentEscalation.objects.select_for_update().get(pk=escalation.pk)
 
         if escalation.status != EscalationStatus.ACTIVE:
             return []

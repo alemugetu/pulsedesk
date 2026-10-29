@@ -1,6 +1,7 @@
 """URL routing for platform administration foundation."""
 
 from django.urls import include, path
+
 from platform_admin import views
 from subscriptions import views as subscription_views
 
@@ -49,7 +50,6 @@ urlpatterns = [
         views.PlatformOrganizationUnarchiveView.as_view(),
         name="organization-unarchive",
     ),
-
     # Platform Administrators Management (Phase 01C)
     path(
         "administrators/",
@@ -98,4 +98,3 @@ urlpatterns = [
         include("notifications.platform_urls"),
     ),
 ]
-

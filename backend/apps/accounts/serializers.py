@@ -33,9 +33,7 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
 
     def validate(self, attrs):
         if attrs["password"] != attrs["password_confirm"]:
-            raise serializers.ValidationError(
-                {"password_confirm": ["Passwords do not match."]}
-            )
+            raise serializers.ValidationError({"password_confirm": ["Passwords do not match."]})
 
         try:
             validate_password(attrs["password"])
@@ -117,16 +115,10 @@ class PasswordResetConfirmSerializer(serializers.Serializer):
 
     user_id = serializers.UUIDField(required=True)
     token = serializers.CharField(required=True)
-    new_password = serializers.CharField(
-        required=True, style={"input_type": "password"}
-    )
-    new_password_confirm = serializers.CharField(
-        required=True, style={"input_type": "password"}
-    )
+    new_password = serializers.CharField(required=True, style={"input_type": "password"})
+    new_password_confirm = serializers.CharField(required=True, style={"input_type": "password"})
 
     def validate(self, attrs):
         if attrs["new_password"] != attrs["new_password_confirm"]:
-            raise serializers.ValidationError(
-                {"new_password_confirm": ["Passwords do not match."]}
-            )
+            raise serializers.ValidationError({"new_password_confirm": ["Passwords do not match."]})
         return attrs

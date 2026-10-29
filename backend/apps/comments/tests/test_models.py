@@ -1,7 +1,8 @@
-from comments.models import Comment
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.test import TestCase
+
+from comments.models import Comment
 from incidents.services import IncidentService
 from organizations.services import OrganizationService
 
@@ -10,12 +11,8 @@ User = get_user_model()
 
 class CommentModelTest(TestCase):
     def setUp(self):
-        self.user = User.objects.create_user(
-            email="owner@example.com", password="Password123!"
-        )
-        self.org = OrganizationService.create_organization(
-            user=self.user, name="Acme Corp"
-        )
+        self.user = User.objects.create_user(email="owner@example.com", password="Password123!")
+        self.org = OrganizationService.create_organization(user=self.user, name="Acme Corp")
         self.incident = IncidentService.create_incident(
             organization=self.org,
             reporter_user=self.user,
@@ -86,9 +83,7 @@ class CommentModelTest(TestCase):
         self.assertEqual(len(mentions), 0)
 
     def test_comment_mentioned_users_relationship(self):
-        user2 = User.objects.create_user(
-            email="mentioned@example.com", password="Password123!"
-        )
+        user2 = User.objects.create_user(email="mentioned@example.com", password="Password123!")
         comment = Comment.objects.create(
             incident=self.incident,
             author=self.user,

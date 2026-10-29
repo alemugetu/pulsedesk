@@ -2,11 +2,12 @@
 
 from django.contrib.auth import get_user_model
 from django.urls import reverse
+from rest_framework import status
+from rest_framework.test import APITestCase
+
 from organizations.models import OrganizationStatus
 from organizations.services import OrganizationService
 from platform_admin.services import PlatformOrganizationService
-from rest_framework import status
-from rest_framework.test import APITestCase
 from rest_framework_simplejwt.tokens import RefreshToken
 
 User = get_user_model()

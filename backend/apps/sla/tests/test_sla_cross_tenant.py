@@ -11,11 +11,12 @@ Validates every cross-tenant attack vector:
 """
 
 from django.contrib.auth import get_user_model
+from rest_framework import status
+from rest_framework.test import APITestCase
+
 from incidents.models import IncidentPriority
 from incidents.services import IncidentService
 from organizations.services import OrganizationService
-from rest_framework import status
-from rest_framework.test import APITestCase
 from sla.services import SLAPolicyService
 
 User = get_user_model()
@@ -24,21 +25,13 @@ User = get_user_model()
 class SLACrossTenantTest(APITestCase):
     def setUp(self):
         # Org A
-        self.user_a = User.objects.create_user(
-            email="usera@cross.test", password="Password123!"
-        )
-        self.org_a = OrganizationService.create_organization(
-            user=self.user_a, name="Org A Cross"
-        )
+        self.user_a = User.objects.create_user(email="usera@cross.test", password="Password123!")
+        self.org_a = OrganizationService.create_organization(user=self.user_a, name="Org A Cross")
         self.membership_a = self.user_a.memberships.get(organization=self.org_a)
 
         # Org B
-        self.user_b = User.objects.create_user(
-            email="userb@cross.test", password="Password123!"
-        )
-        self.org_b = OrganizationService.create_organization(
-            user=self.user_b, name="Org B Cross"
-        )
+        self.user_b = User.objects.create_user(email="userb@cross.test", password="Password123!")
+        self.org_b = OrganizationService.create_organization(user=self.user_b, name="Org B Cross")
         self.membership_b = self.user_b.memberships.get(organization=self.org_b)
 
         # Policy A (belongs to Org A)
@@ -151,16 +144,14 @@ class SLACrossTenantTest(APITestCase):
     def test_user_a_cannot_list_targets_of_policy_b(self):
         self.client.force_authenticate(user=self.user_a)
         res = self.client.get(
-            f"/api/v1/organizations/{self.org_b.id}"
-            f"/sla-policies/{self.policy_b.id}/targets/"
+            f"/api/v1/organizations/{self.org_b.id}" f"/sla-policies/{self.policy_b.id}/targets/"
         )
         self.assertEqual(res.status_code, status.HTTP_404_NOT_FOUND)
 
     def test_user_a_cannot_create_target_in_policy_b(self):
         self.client.force_authenticate(user=self.user_a)
         res = self.client.post(
-            f"/api/v1/organizations/{self.org_b.id}"
-            f"/sla-policies/{self.policy_b.id}/targets/",
+            f"/api/v1/organizations/{self.org_b.id}" f"/sla-policies/{self.policy_b.id}/targets/",
             {
                 "priority": "P2",
                 "response_time_minutes": 30,
@@ -239,7 +230,5 @@ class SLACrossTenantTest(APITestCase):
             self.org_a, self.user_a, "Private Incident", priority=IncidentPriority.P1
         )
         self.client.force_authenticate(user=self.user_b)
-        res = self.client.get(
-            f"/api/v1/organizations/{self.org_a.id}/incidents/{incident_a.id}/"
-        )
+        res = self.client.get(f"/api/v1/organizations/{self.org_a.id}/incidents/{incident_a.id}/")
         self.assertEqual(res.status_code, status.HTTP_404_NOT_FOUND)

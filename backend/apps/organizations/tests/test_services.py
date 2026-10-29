@@ -2,9 +2,10 @@ from django.contrib.auth import get_user_model
 from django.core import mail
 from django.db import transaction
 from django.test import TestCase
+from rest_framework.exceptions import ValidationError
+
 from organizations.models import Membership, MembershipStatus, Organization
 from organizations.services import OrganizationService
-from rest_framework.exceptions import ValidationError
 
 User = get_user_model()
 
@@ -115,7 +116,7 @@ class OrganizationServiceTest(TestCase):
             user=self.user,
             name="Acme Corp",
         )
-        
+
         # Create an unverified user
         unverified_user = User.objects.create_user(
             email="unverified@example.com",
@@ -123,21 +124,21 @@ class OrganizationServiceTest(TestCase):
             first_name="John",
             last_name="Doe",
         )
-        
+
         # Clear mail outbox
         mail.outbox = []
-        
+
         # Add the unverified user to the organization
         membership = OrganizationService.add_member(
             organization=organization,
             user=unverified_user,
         )
-        
+
         # Check that membership was created
         self.assertEqual(membership.user, unverified_user)
         self.assertEqual(membership.organization, organization)
         self.assertEqual(membership.status, MembershipStatus.ACTIVE)
-        
+
         # Check that verification email was sent
         self.assertEqual(len(mail.outbox), 1)
         email = mail.outbox[0]
@@ -150,7 +151,7 @@ class OrganizationServiceTest(TestCase):
             user=self.user,
             name="Acme Corp",
         )
-        
+
         # Create a verified user
         verified_user = User.objects.create_user(
             email="verified@example.com",
@@ -160,22 +161,23 @@ class OrganizationServiceTest(TestCase):
         )
         # Mark user as verified
         from django.utils import timezone
+
         verified_user.email_verified_at = timezone.now()
         verified_user.save(update_fields=["email_verified_at"])
-        
+
         # Clear mail outbox
         mail.outbox = []
-        
+
         # Add the verified user to the organization
         membership = OrganizationService.add_member(
             organization=organization,
             user=verified_user,
         )
-        
+
         # Check that membership was created
         self.assertEqual(membership.user, verified_user)
         self.assertEqual(membership.organization, organization)
         self.assertEqual(membership.status, MembershipStatus.ACTIVE)
-        
+
         # Check that verification email was NOT sent
         self.assertEqual(len(mail.outbox), 0)

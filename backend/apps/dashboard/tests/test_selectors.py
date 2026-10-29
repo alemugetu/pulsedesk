@@ -1,14 +1,15 @@
 from datetime import timedelta
 
+from django.contrib.auth import get_user_model
+from django.test import TestCase
+from django.utils import timezone
+
 from dashboard.selectors import (
     get_dashboard_incidents,
     get_dashboard_summary,
     get_priority_distribution,
     get_sla_metrics,
 )
-from django.contrib.auth import get_user_model
-from django.test import TestCase
-from django.utils import timezone
 from escalation.models import EscalationTriggerType
 from escalation.services import EscalationEvaluationService, EscalationPolicyService
 from incidents.services import IncidentService
@@ -20,12 +21,8 @@ User = get_user_model()
 
 class DashboardSelectorsTest(TestCase):
     def setUp(self):
-        self.user = User.objects.create_user(
-            email="test@example.com", password="Password123!"
-        )
-        self.org = OrganizationService.create_organization(
-            user=self.user, name="Test Org"
-        )
+        self.user = User.objects.create_user(email="test@example.com", password="Password123!")
+        self.org = OrganizationService.create_organization(user=self.user, name="Test Org")
         self.membership = self.user.memberships.get(organization=self.org)
 
         # Setup SLA Policy
@@ -83,14 +80,10 @@ class DashboardSelectorsTest(TestCase):
 
     def test_get_dashboard_summary(self):
         # 1. Unassigned, Open, Healthy SLA
-        IncidentService.create_incident(
-            self.org, self.user, "Incident 1", priority="P3"
-        )
+        IncidentService.create_incident(self.org, self.user, "Incident 1", priority="P3")
 
         # 2. Assigned, Open, Breached SLA
-        inc2 = IncidentService.create_incident(
-            self.org, self.user, "Incident 2", priority="P1"
-        )
+        inc2 = IncidentService.create_incident(self.org, self.user, "Incident 2", priority="P1")
         IncidentService.assign_incident(inc2, self.membership, self.membership)
 
         # Manually breach inc2 SLA
@@ -105,9 +98,7 @@ class DashboardSelectorsTest(TestCase):
         )
 
         # 3. At Risk SLA (90% elapsed)
-        inc3 = IncidentService.create_incident(
-            self.org, self.user, "Incident 3", priority="P1"
-        )
+        inc3 = IncidentService.create_incident(self.org, self.user, "Incident 3", priority="P1")
         sla3 = inc3.sla
         # total_window is 10m. elapsed = 9m => 90%
         sla3.created_at = timezone.now() - timedelta(minutes=9)
@@ -139,21 +130,15 @@ class DashboardSelectorsTest(TestCase):
         IncidentService.create_incident(self.org, self.user, "Healthy", priority="P3")
 
         # Breached
-        inc2 = IncidentService.create_incident(
-            self.org, self.user, "Breached", priority="P1"
-        )
+        inc2 = IncidentService.create_incident(self.org, self.user, "Breached", priority="P1")
         sla2 = inc2.sla
         sla2.response_deadline = timezone.now() - timedelta(minutes=1)
         sla2.save()
         SLACalculationService.evaluate_sla_status(sla2)
 
         # Resolved within SLA
-        inc3 = IncidentService.create_incident(
-            self.org, self.user, "Resolved", priority="P1"
-        )
-        IncidentService.transition_incident_status(
-            inc3, self.membership, "ACKNOWLEDGED"
-        )
+        inc3 = IncidentService.create_incident(self.org, self.user, "Resolved", priority="P1")
+        IncidentService.transition_incident_status(inc3, self.membership, "ACKNOWLEDGED")
         IncidentService.transition_incident_status(inc3, self.membership, "IN_PROGRESS")
         IncidentService.transition_incident_status(inc3, self.membership, "RESOLVED")
 
@@ -163,9 +148,7 @@ class DashboardSelectorsTest(TestCase):
         self.assertEqual(metrics["resolved_within_sla"], 1)
 
     def test_get_dashboard_incidents_filtering(self):
-        inc1 = IncidentService.create_incident(
-            self.org, self.user, "Inc 1", priority="P1"
-        )
+        inc1 = IncidentService.create_incident(self.org, self.user, "Inc 1", priority="P1")
         IncidentService.create_incident(self.org, self.user, "Inc 2", priority="P3")
 
         # Filter by priority
@@ -184,12 +167,8 @@ class DashboardSelectorsTest(TestCase):
         self.assertEqual(qs[0].id, inc1.id)
 
     def test_tenant_isolation(self):
-        other_user = User.objects.create_user(
-            email="other@example.com", password="Password123!"
-        )
-        other_org = OrganizationService.create_organization(
-            user=other_user, name="Other Org"
-        )
+        other_user = User.objects.create_user(email="other@example.com", password="Password123!")
+        other_org = OrganizationService.create_organization(user=other_user, name="Other Org")
         IncidentService.create_incident(other_org, other_user, "Other Incident")
 
         summary = get_dashboard_summary(self.org)

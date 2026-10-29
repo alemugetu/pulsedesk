@@ -27,10 +27,11 @@ import os
 
 from django.conf import settings
 from django.db import transaction
+from rest_framework.exceptions import ValidationError
+
 from incidents.models import Incident
 from organizations.models import Membership, MembershipStatus
 from organizations.selectors import user_has_permission
-from rest_framework.exceptions import ValidationError
 
 logger = logging.getLogger(__name__)
 
@@ -54,9 +55,7 @@ ALLOWED_EXTENSIONS: dict[str, set[str]] = {
 }
 
 # Flat set of all permitted MIME types (derived from the map above).
-ALLOWED_MIME_TYPES: set[str] = {
-    mime for mimes in ALLOWED_EXTENSIONS.values() for mime in mimes
-}
+ALLOWED_MIME_TYPES: set[str] = {mime for mimes in ALLOWED_EXTENSIONS.values() for mime in mimes}
 
 # Explicitly blocked dangerous extensions (defence-in-depth — reject even if
 # somehow slipping through MIME validation).
@@ -356,9 +355,7 @@ class AttachmentService:
         organization = attachment.incident.organization
 
         is_uploader = attachment.uploader == requesting_user
-        has_manage_perm = user_has_permission(
-            requesting_user, organization, "incident.manage"
-        )
+        has_manage_perm = user_has_permission(requesting_user, organization, "incident.manage")
 
         if not is_uploader and not has_manage_perm:
             raise AttachmentValidationError(
@@ -411,6 +408,4 @@ class AttachmentService:
         # Realtime event.
         from realtime.services import RealtimeEventService
 
-        RealtimeEventService.publish_attachment_deleted(
-            attachment_id, incident_id, organization_id
-        )
+        RealtimeEventService.publish_attachment_deleted(attachment_id, incident_id, organization_id)

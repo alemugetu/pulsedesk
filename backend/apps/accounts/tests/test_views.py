@@ -1,9 +1,10 @@
-from accounts.email_services import email_verification_token_generator
 from django.contrib.auth import get_user_model
 from django.core import mail
 from django.test import TestCase
 from rest_framework import status
 from rest_framework.test import APIClient
+
+from accounts.email_services import email_verification_token_generator
 
 User = get_user_model()
 
@@ -94,7 +95,10 @@ class AuthViewTest(TestCase):
             "password": "newpass123",
             "password_confirm": "newpass123",
         }
-        with patch("accounts.email_services.EmailService.send_verification_email", side_effect=Exception("SMTP Connection Error")):
+        with patch(
+            "accounts.email_services.EmailService.send_verification_email",
+            side_effect=Exception("SMTP Connection Error"),
+        ):
             response = self.client.post("/api/v1/auth/register/", data, format="json")
 
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
@@ -107,11 +111,14 @@ class AuthViewTest(TestCase):
         """Test that resend verification returns 200 even when email delivery throws."""
         from unittest.mock import patch
 
-        user = User.objects.create_user(
+        User.objects.create_user(
             email="resendfail@example.com",
             password="testpass123",
         )
-        with patch("accounts.email_services.EmailService.send_verification_email", side_effect=Exception("SMTP Connection Error")):
+        with patch(
+            "accounts.email_services.EmailService.send_verification_email",
+            side_effect=Exception("SMTP Connection Error"),
+        ):
             response = self.client.post(
                 "/api/v1/auth/resend-verification/",
                 {"email": "resendfail@example.com"},
@@ -178,9 +185,7 @@ class AuthViewTest(TestCase):
             "password": "newpass123",
             "password_confirm": "newpass123",
         }
-        registration_response = self.client.post(
-            "/api/v1/auth/register/", data, format="json"
-        )
+        registration_response = self.client.post("/api/v1/auth/register/", data, format="json")
         user_id = registration_response.data["user"]["id"]
 
         # Get the verification token from the email

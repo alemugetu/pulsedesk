@@ -18,15 +18,16 @@ Covers:
 - Malformed multipart request handled gracefully
 """
 
-from attachments.models import Attachment
-from attachments.services import AttachmentService
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
+from rest_framework.test import APIClient
+
+from attachments.models import Attachment
+from attachments.services import AttachmentService
 from incidents.services import IncidentService
 from organizations.models import Membership, MembershipStatus, Permission, Role
 from organizations.services import OrganizationService
-from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
 User = get_user_model()
@@ -71,19 +72,13 @@ def _download_url(org_id, incident_id, att_id):
 
 
 def _delete_url(org_id, incident_id, att_id):
-    return (
-        f"/api/v1/organizations/{org_id}/incidents/{incident_id}/attachments/{att_id}/"
-    )
+    return f"/api/v1/organizations/{org_id}/incidents/{incident_id}/attachments/{att_id}/"
 
 
 class AttachmentListTest(TestCase):
     def setUp(self):
-        self.user = User.objects.create_user(
-            email="owner@example.com", password="Password123!"
-        )
-        self.org = OrganizationService.create_organization(
-            user=self.user, name="Acme Corp"
-        )
+        self.user = User.objects.create_user(email="owner@example.com", password="Password123!")
+        self.org = OrganizationService.create_organization(user=self.user, name="Acme Corp")
         self.incident = IncidentService.create_incident(
             organization=self.org,
             reporter_user=self.user,
@@ -120,12 +115,8 @@ class AttachmentListTest(TestCase):
         self.assertEqual(response.status_code, 401)
 
     def test_list_wrong_organization_404(self):
-        other_user = User.objects.create_user(
-            email="other@example.com", password="Password123!"
-        )
-        other_org = OrganizationService.create_organization(
-            user=other_user, name="Other Corp"
-        )
+        other_user = User.objects.create_user(email="other@example.com", password="Password123!")
+        other_org = OrganizationService.create_organization(user=other_user, name="Other Corp")
         _give_permission(other_user, other_org, "incident.view")
         other_client = _auth_client(other_user)
         url = _upload_url(other_org.id, self.incident.id)
@@ -143,12 +134,8 @@ class AttachmentListTest(TestCase):
 
 class AttachmentUploadTest(TestCase):
     def setUp(self):
-        self.user = User.objects.create_user(
-            email="owner@example.com", password="Password123!"
-        )
-        self.org = OrganizationService.create_organization(
-            user=self.user, name="Acme Corp"
-        )
+        self.user = User.objects.create_user(email="owner@example.com", password="Password123!")
+        self.org = OrganizationService.create_organization(user=self.user, name="Acme Corp")
         self.incident = IncidentService.create_incident(
             organization=self.org,
             reporter_user=self.user,
@@ -266,9 +253,7 @@ class AttachmentUploadTest(TestCase):
         self.assertEqual(response.status_code, 400)
 
     def test_blocked_extension_py_rejected(self):
-        response = self._post(
-            "evil.py", b"import os;os.system('rm -rf /')", "text/plain"
-        )
+        response = self._post("evil.py", b"import os;os.system('rm -rf /')", "text/plain")
         self.assertEqual(response.status_code, 400)
 
     def test_mime_mismatch_rejected(self):
@@ -294,12 +279,8 @@ class AttachmentUploadTest(TestCase):
         self.assertEqual(response.status_code, 401)
 
     def test_non_member_upload_denied(self):
-        outsider = User.objects.create_user(
-            email="outsider@example.com", password="Password123!"
-        )
-        other_org = OrganizationService.create_organization(
-            user=outsider, name="Evil Corp"
-        )
+        outsider = User.objects.create_user(email="outsider@example.com", password="Password123!")
+        other_org = OrganizationService.create_organization(user=outsider, name="Evil Corp")
         _give_permission(outsider, other_org, "incident.view")
         outsider_client = _auth_client(outsider)
         url = _upload_url(self.org.id, self.incident.id)
@@ -324,12 +305,8 @@ class AttachmentUploadTest(TestCase):
 
 class AttachmentDownloadTest(TestCase):
     def setUp(self):
-        self.user = User.objects.create_user(
-            email="owner@example.com", password="Password123!"
-        )
-        self.org = OrganizationService.create_organization(
-            user=self.user, name="Acme Corp"
-        )
+        self.user = User.objects.create_user(email="owner@example.com", password="Password123!")
+        self.org = OrganizationService.create_organization(user=self.user, name="Acme Corp")
         self.incident = IncidentService.create_incident(
             organization=self.org,
             reporter_user=self.user,
@@ -377,12 +354,8 @@ class AttachmentDownloadTest(TestCase):
         self.assertEqual(response.status_code, 404)
 
     def test_download_wrong_org_404(self):
-        other_user = User.objects.create_user(
-            email="other@example.com", password="Password123!"
-        )
-        other_org = OrganizationService.create_organization(
-            user=other_user, name="Other Corp"
-        )
+        other_user = User.objects.create_user(email="other@example.com", password="Password123!")
+        other_org = OrganizationService.create_organization(user=other_user, name="Other Corp")
         _give_permission(other_user, other_org, "incident.view")
         other_client = _auth_client(other_user)
         # Try to download using other_org's context — incident doesn't belong there
@@ -395,12 +368,8 @@ class AttachmentDownloadTest(TestCase):
         Even if attacker knows the attachment UUID, the incident scope
         prevents cross-tenant access.
         """
-        attacker = User.objects.create_user(
-            email="attacker@example.com", password="Password123!"
-        )
-        attacker_org = OrganizationService.create_organization(
-            user=attacker, name="Attacker Corp"
-        )
+        attacker = User.objects.create_user(email="attacker@example.com", password="Password123!")
+        attacker_org = OrganizationService.create_organization(user=attacker, name="Attacker Corp")
         attacker_incident = IncidentService.create_incident(
             organization=attacker_org,
             reporter_user=attacker,
@@ -416,12 +385,8 @@ class AttachmentDownloadTest(TestCase):
 
 class AttachmentDeleteViewTest(TestCase):
     def setUp(self):
-        self.user = User.objects.create_user(
-            email="owner@example.com", password="Password123!"
-        )
-        self.org = OrganizationService.create_organization(
-            user=self.user, name="Acme Corp"
-        )
+        self.user = User.objects.create_user(email="owner@example.com", password="Password123!")
+        self.org = OrganizationService.create_organization(user=self.user, name="Acme Corp")
         self.incident = IncidentService.create_incident(
             organization=self.org,
             reporter_user=self.user,
@@ -442,12 +407,8 @@ class AttachmentDeleteViewTest(TestCase):
         self.assertFalse(Attachment.objects.filter(id=self.attachment.id).exists())
 
     def test_unrelated_member_cannot_delete(self):
-        other = User.objects.create_user(
-            email="other@example.com", password="Password123!"
-        )
-        Membership.objects.create(
-            user=other, organization=self.org, status=MembershipStatus.ACTIVE
-        )
+        other = User.objects.create_user(email="other@example.com", password="Password123!")
+        Membership.objects.create(user=other, organization=self.org, status=MembershipStatus.ACTIVE)
         _give_permission(other, self.org, "incident.view")
         other_client = _auth_client(other)
         url = _delete_url(self.org.id, self.incident.id, self.attachment.id)
@@ -468,12 +429,8 @@ class AttachmentDeleteViewTest(TestCase):
         self.assertEqual(response.status_code, 404)
 
     def test_delete_cross_tenant_404(self):
-        attacker = User.objects.create_user(
-            email="attacker@example.com", password="Password123!"
-        )
-        attacker_org = OrganizationService.create_organization(
-            user=attacker, name="Attacker Corp"
-        )
+        attacker = User.objects.create_user(email="attacker@example.com", password="Password123!")
+        attacker_org = OrganizationService.create_organization(user=attacker, name="Attacker Corp")
         attacker_incident = IncidentService.create_incident(
             organization=attacker_org,
             reporter_user=attacker,

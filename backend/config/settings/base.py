@@ -118,9 +118,7 @@ AUTH_PASSWORD_VALIDATORS = [
 # Email — shared defaults only
 # Each environment overrides EMAIL_BACKEND and credentials.
 # ---------------------------------------------------------------------------
-DEFAULT_FROM_EMAIL = env(
-    "DEFAULT_FROM_EMAIL", default="PulseDesk <onboarding@resend.dev>"
-)
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="PulseDesk <onboarding@resend.dev>")
 
 # Email verification / password-reset token lifetimes (seconds)
 EMAIL_VERIFICATION_TIMEOUT = 60 * 60 * 24  # 24 hours
@@ -186,8 +184,7 @@ SPECTACULAR_SETTINGS = {
                 "scheme": "bearer",
                 "bearerFormat": "JWT",
                 "description": (
-                    "Enter your JWT access token. "
-                    "Obtain one via POST /api/v1/auth/login/."
+                    "Enter your JWT access token. " "Obtain one via POST /api/v1/auth/login/."
                 ),
             }
         }
@@ -307,6 +304,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "subscriptions.expire_overdue_trials",
         "schedule": 3600,  # Run hourly to sweep expired trials
     },
+    "recurring-incidents-generation": {
+        "task": "incidents.generate_recurring_incidents",
+        "schedule": 300,  # Run every 5 minutes to sweep and instantiate due recurring incidents
+    },
 }
 
 # Use the database scheduler backend for Beat.  This allows the schedule to be
@@ -401,4 +402,3 @@ CHAPA_ENCRYPTION_KEY: str = env.str("CHAPA_ENCRYPTION_KEY", default="")
 CHAPA_API_URL: str = env.str("CHAPA_API_URL", default="https://api.chapa.co/v1")
 FRONTEND_BASE_URL: str = env.str("FRONTEND_BASE_URL", default="http://localhost:5173")
 BACKEND_BASE_URL: str = env.str("BACKEND_BASE_URL", default="http://localhost:8000")
-

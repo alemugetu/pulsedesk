@@ -12,6 +12,7 @@ Validates:
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
+
 from escalation.models import (
     EscalationTargetType,
     EscalationTriggerType,
@@ -28,9 +29,7 @@ User = get_user_model()
 
 
 def _make_org(email_prefix: str):
-    user = User.objects.create_user(
-        email=f"{email_prefix}@esc.test", password="Password123!"
-    )
+    user = User.objects.create_user(email=f"{email_prefix}@esc.test", password="Password123!")
     org = OrganizationService.create_organization(user=user, name=f"Org {email_prefix}")
     membership = user.memberships.get(organization=org)
     return user, org, membership
@@ -141,9 +140,7 @@ class EscalationPolicyCreationTest(TestCase):
         """Viewer cannot create an escalation policy."""
         from organizations.models import Membership, MembershipStatus
 
-        viewer_user = User.objects.create_user(
-            email="viewer@esc.test", password="Password123!"
-        )
+        viewer_user = User.objects.create_user(email="viewer@esc.test", password="Password123!")
         role = self.org.roles.get(slug="viewer")
         viewer_membership = Membership.objects.create(
             user=viewer_user,

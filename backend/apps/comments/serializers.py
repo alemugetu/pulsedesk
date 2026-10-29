@@ -1,8 +1,9 @@
 from typing import ClassVar
 
+from rest_framework import serializers
+
 from comments.models import Comment
 from drf_spectacular.utils import extend_schema_field
-from rest_framework import serializers
 
 
 class MentionedUserSerializer(serializers.Serializer):
