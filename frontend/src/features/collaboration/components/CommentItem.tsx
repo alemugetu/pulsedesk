@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pencil, Trash2, Check, X, Clock } from 'lucide-react';
+import { Pencil, Trash2, Check, X, Clock, Lock } from 'lucide-react';
 import { Button } from '../../../components/ui/Button';
 import type { Comment } from '../types/comment.types';
 import {
@@ -83,12 +83,18 @@ export function CommentItem({ comment, onRefetch }: CommentItemProps) {
 
   return (
     <div
-      className="flex gap-3 p-3 rounded-md border border-surface-400 hover:bg-surface-300 transition-colors"
+      className={`flex gap-3 p-3.5 rounded-xl border transition-colors ${
+        comment.is_internal
+          ? 'bg-amber-500/5 border-amber-500/35 hover:bg-amber-500/10'
+          : 'border-surface-400 bg-card hover:bg-surface-300'
+      }`}
       data-testid="comment-item"
       id={`comment-${comment.id}`}
     >
       <div
-        className="flex-shrink-0 w-9 h-9 rounded-full flex items-center justify-center text-xs font-semibold text-white bg-primary-600"
+        className={`flex-shrink-0 w-9 h-9 rounded-full flex items-center justify-center text-xs font-semibold text-white ${
+          comment.is_internal ? 'bg-amber-600' : 'bg-primary-600'
+        }`}
         aria-hidden="true"
       >
         {initials}
@@ -103,10 +109,15 @@ export function CommentItem({ comment, onRefetch }: CommentItemProps) {
             <time dateTime={comment.created_at}>{timestamp}</time>
           </span>
           {comment.is_internal ? (
-            <span className="text-xs px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30">
+            <span className="inline-flex items-center gap-1 text-xs px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-500 border border-amber-500/30 font-medium">
+              <Lock size={11} aria-hidden="true" />
               Internal
             </span>
-          ) : null}
+          ) : (
+            <span className="text-xs px-2 py-0.5 rounded-full bg-muted text-muted-foreground border border-border">
+              Customer Visible
+            </span>
+          )}
           {comment.is_owner && !isEditing ? (
             <div className="ml-auto flex items-center gap-1">
               <Button

@@ -133,6 +133,13 @@ INITIAL_PERMISSIONS = [
         "action": "close",
         "description": "Mark incidents as closed.",
     },
+    {
+        "codename": "incident.view_internal_notes",
+        "name": "View Internal Notes",
+        "resource": "incident",
+        "action": "view_internal_notes",
+        "description": "View internal notes and private comments on incidents.",
+    },
     # SLA (Phase 6)
     {
         "codename": "sla.view",
@@ -210,7 +217,11 @@ INITIAL_PERMISSIONS = [
 _ALL_PERMISSIONS = {p["codename"] for p in INITIAL_PERMISSIONS}
 _BASE_READ_ONLY = {"organization.view", "member.view", "role.view"}
 _INCIDENT_VIEW = {"incident.view"}
-_INCIDENT_AGENT = _INCIDENT_VIEW | {"incident.create", "incident.update"}
+_INCIDENT_AGENT = _INCIDENT_VIEW | {
+    "incident.create",
+    "incident.update",
+    "incident.view_internal_notes",
+}
 _INCIDENT_FULL = _INCIDENT_AGENT | {
     "incident.assign",
     "incident.resolve",
@@ -689,10 +700,6 @@ class RBACService:
     @transaction.atomic
     def seed_permissions() -> None:
         """Create all initial permissions if they don't exist. Idempotent."""
-        # Early exit if permissions are already seeded (check if any permission exists)
-        if Permission.objects.exists():
-            return
-
         for pdata in INITIAL_PERMISSIONS:
             Permission.objects.get_or_create(
                 codename=pdata["codename"],

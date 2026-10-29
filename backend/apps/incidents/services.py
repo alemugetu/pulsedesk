@@ -6,6 +6,7 @@ from incidents.models import (
     IncidentCategory,
     IncidentPriority,
     IncidentStatus,
+    IncidentWatcher,
 )
 from incidents.selectors import get_category
 from organizations.models import Membership, MembershipStatus, Organization
@@ -376,6 +377,18 @@ class IncidentService:
 
         RealtimeEventService.publish_incident_updated(incident)
 
+        if "old_priority" in changes:
+            try:
+                IncidentWatcherService.notify_watchers(
+                    incident=incident,
+                    notification_type="INCIDENT_UPDATED",
+                    title=f"Incident {incident.incident_number} priority changed",
+                    message=f"Priority updated from {changes['old_priority']} to {incident.priority}",
+                    exclude_user=actor_membership.user,
+                )
+            except Exception:  # noqa: BLE001
+                pass
+
         return incident
 
     @staticmethod
@@ -433,6 +446,20 @@ class IncidentService:
         RealtimeEventService.publish_incident_assigned(
             incident, str(assignee_membership.id) if assignee_membership else None
         )
+
+        try:
+            assignee_name = (
+                assignee_membership.user.email if assignee_membership else "Unassigned"
+            )
+            IncidentWatcherService.notify_watchers(
+                incident=incident,
+                notification_type="INCIDENT_ASSIGNED",
+                title=f"Incident {incident.incident_number} assignment updated",
+                message=f"Incident assigned to {assignee_name}",
+                exclude_user=actor_membership.user,
+            )
+        except Exception:  # noqa: BLE001
+            pass
 
         return incident
 
@@ -524,4 +551,147 @@ class IncidentService:
             incident, old_status, new_status
         )
 
+        try:
+            IncidentWatcherService.notify_watchers(
+                incident=incident,
+                notification_type="INCIDENT_UPDATED",
+                title=f"Incident {incident.incident_number} status changed to {new_status}",
+                message=f"Status transitioned from {old_status} to {new_status}",
+                exclude_user=actor_membership.user,
+            )
+        except Exception:  # noqa: BLE001
+            pass
+
         return incident
+
+
+class IncidentWatcherService:
+    """Business logic for Incident Watchers / Subscribers."""
+
+    @staticmethod
+    def get_watchers(incident: Incident):
+        """Return all active watchers for an incident."""
+        return (
+            incident.watchers.select_related("user")
+            .filter(organization=incident.organization)
+            .order_by("-created_at")
+        )
+
+    @staticmethod
+    def is_watching(incident: Incident, user) -> bool:
+        """Check if a user is actively watching an incident."""
+        if not user or not user.is_authenticated:
+            return False
+        return incident.watchers.filter(
+            user=user, organization=incident.organization
+        ).exists()
+
+    @staticmethod
+    @transaction.atomic
+    def add_watcher(incident: Incident, user, actor=None) -> IncidentWatcher:
+        """Add a user as a watcher of the incident."""
+        is_member = Membership.objects.filter(
+            user=user,
+            organization=incident.organization,
+            status=MembershipStatus.ACTIVE,
+        ).exists()
+        if not is_member:
+            raise IncidentValidationError(
+                {"user": ["User must be an active member of this organization."]},
+                code="invalid_watcher",
+            )
+
+        watcher, created = IncidentWatcher.objects.get_or_create(
+            incident=incident,
+            user=user,
+            defaults={"organization": incident.organization},
+        )
+
+        if created:
+            from audit_logs.models import AuditAction
+            from audit_logs.services import AuditLogService
+
+            AuditLogService.log(
+                organization=incident.organization,
+                actor=actor or user,
+                action=AuditAction.INCIDENT_WATCHED,
+                resource_type="incident",
+                resource_id=str(incident.id),
+                changes={
+                    "user_id": str(user.id),
+                    "user_email": user.email,
+                },
+            )
+
+        return watcher
+
+    @staticmethod
+    @transaction.atomic
+    def remove_watcher(incident: Incident, user, actor=None) -> bool:
+        """Remove a user from watchers of the incident."""
+        deleted_count, _ = IncidentWatcher.objects.filter(
+            incident=incident,
+            user=user,
+            organization=incident.organization,
+        ).delete()
+
+        if deleted_count > 0:
+            from audit_logs.models import AuditAction
+            from audit_logs.services import AuditLogService
+
+            AuditLogService.log(
+                organization=incident.organization,
+                actor=actor or user,
+                action=AuditAction.INCIDENT_UNWATCHED,
+                resource_type="incident",
+                resource_id=str(incident.id),
+                changes={
+                    "user_id": str(user.id),
+                    "user_email": user.email,
+                },
+            )
+            return True
+        return False
+
+    @staticmethod
+    def notify_watchers(
+        incident: Incident,
+        notification_type: str,
+        title: str,
+        message: str,
+        severity: str = "INFO",
+        exclude_user=None,
+        is_internal: bool = False,
+    ) -> None:
+        """
+        Notify all watchers of the incident, respecting internal note visibility.
+        """
+        watchers = incident.watchers.select_related("user").filter(
+            organization=incident.organization
+        )
+
+        from notifications.services import NotificationService
+        from organizations.selectors import user_has_permission
+
+        for w in watchers:
+            if exclude_user and w.user_id == exclude_user.id:
+                continue
+
+            if is_internal and not user_has_permission(
+                w.user, incident.organization, "incident.view_internal_notes"
+            ):
+                continue
+
+            try:
+                NotificationService.notify(
+                    recipient=w.user,
+                    notification_type=notification_type,
+                    title=title,
+                    message=message,
+                    organization=incident.organization,
+                    severity=severity,
+                    incident_id=str(incident.id),
+                )
+            except Exception:  # noqa: BLE001
+                pass
+

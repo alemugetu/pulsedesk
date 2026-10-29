@@ -1,7 +1,16 @@
 from django.core.exceptions import ValidationError as DjangoValidationError
-from django.db.models import Q
+from django.db.models import (
+    Count,
+    Exists,
+    IntegerField,
+    OuterRef,
+    Q,
+    Subquery,
+    Value,
+)
+from django.db.models.functions import Coalesce
 from django.utils.dateparse import parse_datetime
-from incidents.models import Incident, IncidentCategory
+from incidents.models import Incident, IncidentCategory, IncidentWatcher
 from organizations.models import Membership, Organization
 
 # ---------------------------------------------------------------------------
@@ -223,6 +232,7 @@ def filter_incidents(
     sla_state: str | None = None,
     team_id: str | None = None,
     ordering: str | None = None,
+    requesting_user=None,
 ):
     """Return a filtered, searched, and sorted queryset of incidents.
 
@@ -245,6 +255,30 @@ def filter_incidents(
         "sla",
         "sla__policy",
     )
+
+    # Annotate watcher statistics to guarantee 0 extra queries (avoids N+1)
+    watchers_subquery = (
+        IncidentWatcher.objects.filter(incident=OuterRef("pk"))
+        .values("incident")
+        .annotate(c=Count("id"))
+        .values("c")
+    )
+    qs = qs.annotate(
+        watchers_annotated_count=Coalesce(
+            Subquery(watchers_subquery, output_field=IntegerField()), Value(0)
+        )
+    )
+
+    if requesting_user and getattr(requesting_user, "is_authenticated", False):
+        qs = qs.annotate(
+            user_is_watching=Exists(
+                IncidentWatcher.objects.filter(
+                    incident=OuterRef("pk"), user=requesting_user
+                )
+            )
+        )
+    else:
+        qs = qs.annotate(user_is_watching=Value(False))
 
     # -- Text search (title, description, incident_number) -------------
     if search:
@@ -326,3 +360,219 @@ def filter_incidents(
     qs = qs.order_by(*order_clauses)
 
     return qs
+
+
+def get_incident_timeline(
+    incident: Incident,
+    requesting_user=None,
+    category: str | None = None,
+    ordering: str = "-created_at",
+) -> list[dict]:
+    """
+    Return an aggregated, chronological timeline / activity feed for an incident.
+    Integrates incident audit logs, comments (with internal note filtering),
+    attachments, and escalation events.
+    """
+    from attachments.models import Attachment
+    from audit_logs.models import AuditAction, AuditLog
+    from comments.models import Comment
+    from organizations.selectors import user_has_permission
+
+    can_view_internal = True
+    if requesting_user is not None:
+        can_view_internal = user_has_permission(
+            requesting_user, incident.organization, "incident.view_internal_notes"
+        )
+
+    timeline_events: list[dict] = []
+
+    # 1. Audit logs for this incident
+    audit_logs = (
+        AuditLog.objects.filter(
+            organization=incident.organization,
+            resource_type="incident",
+            resource_id=str(incident.id),
+        )
+        .select_related("actor")
+        .order_by("created_at")
+    )
+
+    for log in audit_logs:
+        actor_data = (
+            {"id": str(log.actor.id), "email": log.actor.email}
+            if log.actor
+            else None
+        )
+        action = log.action
+
+        event_type = "system"
+        event_category = "status"
+        title = "Incident event"
+        description = ""
+
+        if action == AuditAction.INCIDENT_CREATED:
+            event_type = "created"
+            event_category = "status"
+            title = f"Incident {log.changes.get('incident_number', incident.incident_number)} created"
+            description = log.changes.get("title", incident.title)
+        elif action == AuditAction.INCIDENT_STATUS_CHANGED:
+            event_type = "status_change"
+            event_category = "status"
+            new_st = log.changes.get("new_status", "")
+            old_st = log.changes.get("old_status", "")
+            title = f"Status changed to {new_st}"
+            description = f"Transitioned from {old_st} to {new_st}"
+        elif action == AuditAction.INCIDENT_RESOLVED:
+            event_type = "status_change"
+            event_category = "status"
+            title = "Incident marked as Resolved"
+            description = "Incident successfully resolved."
+        elif action == AuditAction.INCIDENT_CLOSED:
+            event_type = "status_change"
+            event_category = "status"
+            title = "Incident Closed"
+            description = "Incident closed."
+        elif action == AuditAction.INCIDENT_PRIORITY_CHANGED:
+            event_type = "priority_change"
+            event_category = "status"
+            old_p = log.changes.get("old_priority", "")
+            new_p = log.changes.get("new_priority", incident.priority)
+            title = f"Priority changed to {new_p}"
+            description = f"Priority updated from {old_p} to {new_p}"
+        elif action == AuditAction.INCIDENT_ASSIGNED:
+            event_type = "assignment"
+            event_category = "assignment"
+            title = "Incident assigned"
+            description = "Assignee updated"
+        elif action == AuditAction.INCIDENT_UPDATED:
+            event_type = "updated"
+            event_category = "status"
+            title = "Incident updated"
+            description = ", ".join(f"{k}: {v}" for k, v in log.changes.items())
+        elif action == AuditAction.INCIDENT_WATCHED:
+            event_type = "watch"
+            event_category = "system"
+            title = "Watcher subscribed"
+            description = f"{log.changes.get('user_email', 'User')} is now watching this incident"
+        elif action == AuditAction.INCIDENT_UNWATCHED:
+            event_type = "watch"
+            event_category = "system"
+            title = "Watcher unsubscribed"
+            description = f"{log.changes.get('user_email', 'User')} stopped watching this incident"
+
+        timeline_events.append(
+            {
+                "id": f"audit-{log.id}",
+                "event_type": event_type,
+                "category": event_category,
+                "title": title,
+                "description": description,
+                "actor": actor_data,
+                "created_at": log.created_at.isoformat(),
+                "is_internal": False,
+                "metadata": log.changes or {},
+            }
+        )
+
+    # 2. Comments
+    comments = (
+        Comment.objects.filter(incident=incident)
+        .select_related("author")
+        .prefetch_related("mentioned_users")
+        .order_by("created_at")
+    )
+    if not can_view_internal:
+        comments = comments.filter(is_internal=False)
+
+    for c in comments:
+        actor_data = (
+            {"id": str(c.author.id), "email": c.author.email}
+            if c.author
+            else None
+        )
+        timeline_events.append(
+            {
+                "id": f"comment-{c.id}",
+                "event_type": "comment",
+                "category": "comment",
+                "title": "Internal note" if c.is_internal else "Public comment",
+                "description": c.body,
+                "actor": actor_data,
+                "created_at": c.created_at.isoformat(),
+                "is_internal": c.is_internal,
+                "metadata": {
+                    "comment_id": str(c.id),
+                    "is_internal": c.is_internal,
+                    "mentions": [u.email for u in c.mentioned_users.all()],
+                },
+            }
+        )
+
+    # 3. Attachments
+    attachments = (
+        Attachment.objects.filter(incident=incident)
+        .select_related("uploader")
+        .order_by("created_at")
+    )
+    for att in attachments:
+        actor_data = (
+            {"id": str(att.uploader.id), "email": att.uploader.email}
+            if att.uploader
+            else None
+        )
+        timeline_events.append(
+            {
+                "id": f"attachment-{att.id}",
+                "event_type": "attachment",
+                "category": "attachment",
+                "title": f"Attachment uploaded: {att.original_filename}",
+                "description": f"File size: {att.file_size} bytes ({att.content_type})",
+                "actor": actor_data,
+                "created_at": att.created_at.isoformat(),
+                "is_internal": False,
+                "metadata": {
+                    "attachment_id": str(att.id),
+                    "original_filename": att.original_filename,
+                    "content_type": att.content_type,
+                    "file_size": att.file_size,
+                },
+            }
+        )
+
+    # 4. Escalations
+    try:
+        from escalation.models import EscalationEvent
+
+        esc_events = EscalationEvent.objects.filter(
+            incident_escalation__incident=incident
+        ).select_related("level", "rule")
+        for esc in esc_events:
+            timeline_events.append(
+                {
+                    "id": f"escalation-{esc.id}",
+                    "event_type": "escalation",
+                    "category": "system",
+                    "title": f"Escalation Level {esc.level.level_number} Triggered",
+                    "description": f"Trigger condition: {esc.trigger_type}",
+                    "actor": None,
+                    "created_at": esc.created_at.isoformat(),
+                    "is_internal": False,
+                    "metadata": {
+                        "level_number": esc.level.level_number,
+                        "trigger_type": esc.trigger_type,
+                    },
+                }
+            )
+    except Exception:
+        pass
+
+    # Filter by category if requested
+    if category and category.lower() != "all":
+        cat_lower = category.lower()
+        timeline_events = [e for e in timeline_events if e["category"] == cat_lower]
+
+    # Sort
+    reverse = not ordering.startswith("+") and not ordering == "created_at"
+    timeline_events.sort(key=lambda x: x["created_at"], reverse=reverse)
+
+    return timeline_events

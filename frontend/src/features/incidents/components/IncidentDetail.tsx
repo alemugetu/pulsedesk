@@ -11,12 +11,15 @@
  * - Collaboration Hub (Comments & Attachments)
  */
 
+import { useState } from 'react';
+import { MessageSquare, Activity } from 'lucide-react';
 import type { Incident } from '../types/incident.types';
 import { IncidentHeader } from './IncidentHeader';
 import { IncidentStatusStepper } from './IncidentStatusStepper';
 import { IncidentMetadata } from './IncidentMetadata';
 import { IncidentStatusActions } from './IncidentStatusActions';
 import { IncidentAssignee } from './IncidentAssignee';
+import { IncidentTimeline } from './IncidentTimeline';
 import { Loading } from '../../../components/ui/Loading';
 import { ErrorState } from '../../../components/ui/ErrorState';
 import { Card } from '../../../components/ui/Card';
@@ -38,6 +41,7 @@ export function IncidentDetail({
   onStatusChange,
   className = '',
 }: IncidentDetailProps) {
+  const [activeTab, setActiveTab] = useState<'collaboration' | 'timeline'>('collaboration');
   if (isLoading) {
     return (
       <div className={`flex flex-col items-center justify-center py-20 ${className}`}>
@@ -92,9 +96,44 @@ export function IncidentDetail({
             </div>
           </Card>
 
-          {/* Collaboration Section (Comments & Attachments) */}
-          <div className="space-y-2">
-            <CollaborationSection incidentId={incident.id} />
+          {/* Workspace Tabs: Discussion & Notes vs Activity Feed Timeline */}
+          <div className="space-y-4">
+            <div className="flex items-center gap-1.5 p-1 rounded-xl bg-muted/50 border border-border w-fit text-xs font-medium">
+              <button
+                type="button"
+                onClick={() => setActiveTab('collaboration')}
+                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg transition-all ${
+                  activeTab === 'collaboration'
+                    ? 'bg-card text-foreground shadow-xs font-semibold'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
+                data-testid="tab-collaboration"
+              >
+                <MessageSquare className="w-3.5 h-3.5 text-primary" />
+                <span>Discussion & Attachments</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('timeline')}
+                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg transition-all ${
+                  activeTab === 'timeline'
+                    ? 'bg-card text-foreground shadow-xs font-semibold'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
+                data-testid="tab-timeline"
+              >
+                <Activity className="w-3.5 h-3.5 text-primary" />
+                <span>Unified Activity Timeline</span>
+              </button>
+            </div>
+
+            {activeTab === 'collaboration' ? (
+              <div className="space-y-2">
+                <CollaborationSection incidentId={incident.id} />
+              </div>
+            ) : (
+              <IncidentTimeline incidentId={incident.id} />
+            )}
           </div>
         </div>
 

@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react';
 import type { FormEvent, ChangeEvent } from 'react';
-import { Send, Lock, Unlock, Paperclip, X, Loader2 } from 'lucide-react';
+import { Send, Lock, Unlock, Paperclip, X, Loader2, Globe } from 'lucide-react';
 import { Button } from '../../../components/ui/Button';
 import { validateCommentBody } from '../utils/commentUtils';
 import { getFieldError, normalizeApiError } from '../../../api/errors';
@@ -115,10 +115,58 @@ export function CommentForm({
       data-testid="comment-form"
       aria-label="Add comment"
     >
+      {/* Mode Selector Tabs */}
+      <div className="flex items-center gap-1 p-0.5 rounded-lg bg-muted/60 border border-border w-fit text-xs font-medium">
+        <button
+          type="button"
+          onClick={() => setIsInternal(false)}
+          disabled={isDisabled}
+          className={`flex items-center gap-1.5 px-3 py-1 rounded-md transition-all ${
+            !isInternal
+              ? 'bg-background text-foreground shadow-xs font-semibold'
+              : 'text-muted-foreground hover:text-foreground'
+          }`}
+        >
+          <Globe className="w-3.5 h-3.5 text-sky-500" />
+          <span>Public Response</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setIsInternal(true)}
+          disabled={isDisabled}
+          className={`flex items-center gap-1.5 px-3 py-1 rounded-md transition-all ${
+            isInternal
+              ? 'bg-amber-500/20 text-amber-500 border border-amber-500/30 font-semibold'
+              : 'text-muted-foreground hover:text-foreground'
+          }`}
+        >
+          <Lock className="w-3.5 h-3.5 text-amber-500" />
+          <span>Internal Note</span>
+        </button>
+      </div>
+
+      {/* Internal Note Banner */}
+      {isInternal && (
+        <div className="flex items-center gap-2 p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/25 text-[11px] text-amber-600 dark:text-amber-400">
+          <Lock className="w-3.5 h-3.5 shrink-0" />
+          <span>
+            <strong>Private Team Note:</strong> This note is strictly confidential and visible only to authorized internal team members.
+          </span>
+        </div>
+      )}
+
       <textarea
         name="comment-body"
-        className="w-full rounded-md border border-input bg-background text-foreground px-3 py-2 text-sm focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500 min-h-[96px] resize-y placeholder:text-gray-500"
-        placeholder="Add an operational update or comment..."
+        className={`w-full rounded-md border px-3 py-2 text-sm focus:outline-none focus:ring-2 min-h-[96px] resize-y placeholder:text-gray-500 ${
+          isInternal
+            ? 'border-amber-500/40 bg-amber-500/5 text-foreground focus:border-amber-500 focus:ring-amber-500/30'
+            : 'border-input bg-background text-foreground focus:border-primary-500 focus:ring-primary-500'
+        }`}
+        placeholder={
+          isInternal
+            ? 'Write a private internal note for the team (root causes, triage, credentials)...'
+            : 'Add a customer-visible response or update...'
+        }
         value={body}
         onChange={handleChange}
         disabled={isDisabled}

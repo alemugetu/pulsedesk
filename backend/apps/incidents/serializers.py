@@ -5,6 +5,7 @@ from incidents.models import (
     IncidentCategory,
     IncidentPriority,
     IncidentStatus,
+    IncidentWatcher,
 )
 from rest_framework import serializers
 
@@ -67,9 +68,41 @@ class IncidentAssigneeSerializer(serializers.Serializer):
     user = IncidentAssigneeUserSerializer()
 
 
+class IncidentWatcherUserSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    email = serializers.EmailField()
+
+
+class IncidentWatcherSerializer(serializers.ModelSerializer):
+    user = IncidentWatcherUserSerializer(read_only=True)
+
+    class Meta:
+        model = IncidentWatcher
+        fields: ClassVar = ["id", "user", "created_at"]
+        read_only_fields: ClassVar = fields
+
+
+class IncidentWatcherListResponseSerializer(serializers.Serializer):
+    is_watching = serializers.BooleanField()
+    watchers_count = serializers.IntegerField()
+    watchers = IncidentWatcherSerializer(many=True)
+
+
+class IncidentTimelineEventSerializer(serializers.Serializer):
+    id = serializers.CharField()
+    event_type = serializers.CharField()
+    category = serializers.CharField()
+    title = serializers.CharField()
+    description = serializers.CharField(allow_blank=True)
+    actor = serializers.DictField(allow_null=True)
+    created_at = serializers.CharField()
+    is_internal = serializers.BooleanField()
+    metadata = serializers.DictField()
+
+
 class IncidentSerializer(serializers.ModelSerializer):
     """
-    Full incident representation including embedded SLA summary.
+    Full incident representation including embedded SLA summary and watcher info.
 
     The `sla` field is None when no SLA policy was configured at incident
     creation time (graceful degradation).
@@ -79,6 +112,8 @@ class IncidentSerializer(serializers.ModelSerializer):
     reporter = serializers.SerializerMethodField()
     assignee = serializers.SerializerMethodField()
     sla = serializers.SerializerMethodField()
+    is_watching = serializers.SerializerMethodField()
+    watchers_count = serializers.SerializerMethodField()
 
     class Meta:
         model = Incident
@@ -93,6 +128,8 @@ class IncidentSerializer(serializers.ModelSerializer):
             "reporter",
             "assignee",
             "sla",
+            "is_watching",
+            "watchers_count",
             "created_at",
             "updated_at",
             "resolved_at",
@@ -134,6 +171,19 @@ class IncidentSerializer(serializers.ModelSerializer):
         from sla.serializers import IncidentSLASummarySerializer
 
         return IncidentSLASummarySerializer(sla).data
+
+    def get_is_watching(self, obj) -> bool:
+        if hasattr(obj, "user_is_watching"):
+            return bool(obj.user_is_watching)
+        request = self.context.get("request")
+        if not request or not request.user or not request.user.is_authenticated:
+            return False
+        return obj.watchers.filter(user=request.user).exists()
+
+    def get_watchers_count(self, obj) -> int:
+        if hasattr(obj, "watchers_annotated_count"):
+            return obj.watchers_annotated_count
+        return obj.watchers.count()
 
 
 class IncidentCreateSerializer(serializers.Serializer):

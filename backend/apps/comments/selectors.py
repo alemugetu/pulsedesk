@@ -2,7 +2,7 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from incidents.models import Incident
 
 
-def get_comments(incident: Incident):
+def get_comments(incident: Incident, include_internal: bool = True):
     """
     Return all comments for an incident.
 
@@ -12,18 +12,22 @@ def get_comments(incident: Incident):
 
     Args:
         incident: The incident to get comments for
+        include_internal: Whether to include private/internal notes
 
     Returns:
         QuerySet of comments ordered by creation time
     """
     from comments.models import Comment
 
-    return (
+    qs = (
         Comment.objects.filter(incident=incident)
         .select_related("author", "incident")
         .prefetch_related("mentioned_users")
         .order_by("created_at")
     )
+    if not include_internal:
+        qs = qs.filter(is_internal=False)
+    return qs
 
 
 def get_comment(incident: Incident, comment_id):

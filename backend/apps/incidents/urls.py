@@ -28,4 +28,21 @@ urlpatterns = [
         views.IncidentDetailView.as_view(),
         name="incident-detail",
     ),
+    # Incident watchers (list / toggle)
+    path(
+        "incidents/<uuid:incident_id>/watchers/",
+        views.IncidentWatchersView.as_view(),
+        name="incident-watchers",
+    ),
+    path(
+        "incidents/<uuid:incident_id>/watch/",
+        views.IncidentWatchersView.as_view(),
+        name="incident-watch-toggle",
+    ),
+    # Incident timeline / unified activity feed
+    path(
+        "incidents/<uuid:incident_id>/timeline/",
+        views.IncidentTimelineView.as_view(),
+        name="incident-timeline",
+    ),
 ]

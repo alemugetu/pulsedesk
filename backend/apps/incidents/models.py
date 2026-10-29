@@ -130,3 +130,46 @@ class Incident(BaseModel):
 
     def __str__(self) -> str:
         return f"{self.incident_number}: {self.title}"
+
+
+class IncidentWatcher(BaseModel):
+    """
+    Organization-scoped subscriber / watcher for an incident.
+
+    Watchers receive notifications when incident status, priority, or comments update.
+    """
+
+    organization = models.ForeignKey(
+        Organization,
+        on_delete=models.CASCADE,
+        related_name="incident_watchers",
+    )
+    incident = models.ForeignKey(
+        Incident,
+        on_delete=models.CASCADE,
+        related_name="watchers",
+    )
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="watched_incidents",
+    )
+
+    class Meta:
+        db_table = "incident_watchers"
+        verbose_name = "Incident Watcher"
+        verbose_name_plural = "Incident Watchers"
+        ordering: ClassVar = ["-created_at"]
+        constraints: ClassVar = [
+            models.UniqueConstraint(
+                fields=["incident", "user"],
+                name="unique_incident_watcher",
+            )
+        ]
+        indexes: ClassVar = [
+            models.Index(fields=["organization", "incident"]),
+            models.Index(fields=["user"]),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.user.email} watching {self.incident.incident_number}"

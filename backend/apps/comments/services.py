@@ -155,6 +155,21 @@ class CommentService:
 
         RealtimeEventService.publish_comment_created(comment)
 
+        # Notify incident watchers (respecting internal notes permission)
+        try:
+            from incidents.services import IncidentWatcherService
+
+            IncidentWatcherService.notify_watchers(
+                incident=incident,
+                notification_type="INCIDENT_COMMENT",
+                title=f"New {'internal note' if is_internal else 'comment'} on {incident.incident_number}",
+                message=f"{author.email}: {clean_body[:100]}",
+                exclude_user=author,
+                is_internal=is_internal,
+            )
+        except Exception:  # noqa: BLE001
+            pass
+
         return comment
 
     @staticmethod

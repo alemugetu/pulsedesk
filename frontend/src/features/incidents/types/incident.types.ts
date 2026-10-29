@@ -73,6 +73,8 @@ export interface Incident {
   reporter: UserReference | null;
   assignee: AssigneeReference | null;
   sla: IncidentSLASummary | null;
+  is_watching?: boolean;
+  watchers_count?: number;
   created_at: string;
   updated_at: string;
   resolved_at: string | null;
@@ -177,3 +179,62 @@ export interface IncidentValidationError {
   status?: string[];
   non_field_errors?: string[];
 }
+
+/**
+ * Watcher user reference
+ */
+export interface IncidentWatcherUser {
+  id: string;
+  email: string;
+  first_name?: string;
+  last_name?: string;
+}
+
+/**
+ * Incident watcher subscription record
+ */
+export interface IncidentWatcher {
+  id: string;
+  user: IncidentWatcherUser;
+  created_at: string;
+}
+
+/**
+ * Incident watchers API response
+ */
+export interface IncidentWatchersResponse {
+  is_watching: boolean;
+  watchers_count: number;
+  watchers: IncidentWatcher[];
+}
+
+/**
+ * Incident timeline event categories
+ */
+export type TimelineCategory = 'all' | 'status' | 'comment' | 'attachment' | 'system';
+
+/**
+ * Timeline actor reference
+ */
+export interface TimelineActor {
+  id: string;
+  email: string;
+  first_name?: string;
+  last_name?: string;
+}
+
+/**
+ * Incident unified timeline / activity feed event
+ */
+export interface TimelineEvent {
+  id: string;
+  event_type: string;
+  category: 'status' | 'comment' | 'attachment' | 'system' | string;
+  title: string;
+  description: string;
+  actor: TimelineActor | null;
+  created_at: string;
+  is_internal: boolean;
+  metadata: Record<string, unknown>;
+}
+

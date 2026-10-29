@@ -19,8 +19,9 @@ from drf_spectacular.utils import (
 )
 from incidents.selectors import get_incident
 from organizations.permissions import IsOrganizationMember
+from organizations.selectors import user_has_permission
 from rest_framework import status
-from rest_framework.exceptions import NotFound
+from rest_framework.exceptions import NotFound, PermissionDenied
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -99,7 +100,10 @@ class CommentListCreateView(APIView):
         if not incident:
             raise NotFound("Incident not found.")
 
-        comments_qs = get_comments(incident)
+        can_view_internal = user_has_permission(
+            request.user, request.organization, "incident.view_internal_notes"
+        )
+        comments_qs = get_comments(incident, include_internal=can_view_internal)
 
         paginator = self.pagination_class()
         page = paginator.paginate_queryset(comments_qs, request, view=self)
@@ -135,11 +139,19 @@ class CommentListCreateView(APIView):
         serializer = CommentCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
+        is_internal = serializer.validated_data.get("is_internal", False)
+        if is_internal and not user_has_permission(
+            request.user, request.organization, "incident.view_internal_notes"
+        ):
+            raise PermissionDenied(
+                "You do not have permission to create internal notes."
+            )
+
         comment = CommentService.create_comment(
             incident=incident,
             author=request.user,
             body=serializer.validated_data["body"],
-            is_internal=serializer.validated_data.get("is_internal", False),
+            is_internal=is_internal,
         )
 
         output_serializer = CommentSerializer(comment, context={"request": request})
@@ -176,8 +188,11 @@ class CommentDetailView(APIView):
         if not incident:
             raise NotFound("Incident not found.")
 
+        can_view_internal = user_has_permission(
+            request.user, request.organization, "incident.view_internal_notes"
+        )
         comment = get_comment(incident, comment_id)
-        if not comment:
+        if not comment or (comment.is_internal and not can_view_internal):
             raise NotFound("Comment not found.")
 
         serializer = CommentSerializer(comment, context={"request": request})
@@ -201,18 +216,27 @@ class CommentDetailView(APIView):
         if not incident:
             raise NotFound("Incident not found.")
 
+        can_view_internal = user_has_permission(
+            request.user, request.organization, "incident.view_internal_notes"
+        )
         comment = get_comment(incident, comment_id)
-        if not comment:
+        if not comment or (comment.is_internal and not can_view_internal):
             raise NotFound("Comment not found.")
 
         serializer = CommentUpdateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
+        new_is_internal = serializer.validated_data.get("is_internal")
+        if new_is_internal is not None and not can_view_internal:
+            raise PermissionDenied(
+                "You do not have permission to manage internal notes."
+            )
+
         updated_comment = CommentService.update_comment(
             comment=comment,
             author=request.user,
             body=serializer.validated_data.get("body"),
-            is_internal=serializer.validated_data.get("is_internal"),
+            is_internal=new_is_internal,
         )
 
         output_serializer = CommentSerializer(

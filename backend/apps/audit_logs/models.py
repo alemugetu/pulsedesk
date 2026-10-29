@@ -42,6 +42,8 @@ class AuditAction(models.TextChoices):
     INCIDENT_ASSIGNED = "incident.assigned", "Incident Assigned"
     INCIDENT_RESOLVED = "incident.resolved", "Incident Resolved"
     INCIDENT_CLOSED = "incident.closed", "Incident Closed"
+    INCIDENT_WATCHED = "incident.watched", "Incident Watched"
+    INCIDENT_UNWATCHED = "incident.unwatched", "Incident Unwatched"
 
     # ── Comments ───────────────────────────────────────────────────────
     COMMENT_CREATED = "comment.created", "Comment Created"

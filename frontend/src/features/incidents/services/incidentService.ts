@@ -24,6 +24,8 @@ import type {
   IncidentCategory,
   CreateCategoryRequest,
   UpdateCategoryRequest,
+  IncidentWatchersResponse,
+  TimelineEvent,
 } from '../types/incident.types';
 
 /**
@@ -174,3 +176,48 @@ export async function updateIncidentCategory(
   const url = `${getCategoriesBaseUrl(organizationId)}/${categoryId}/`;
   return api.patch<IncidentCategory>(url, data);
 }
+
+/**
+ * Get incident unified activity timeline
+ * GET /api/v1/organizations/<organization_id>/incidents/<incident_id>/timeline/
+ */
+export async function getIncidentTimeline(
+  organizationId: string,
+  incidentId: string,
+  params?: {
+    category?: string;
+    ordering?: string;
+  }
+): Promise<TimelineEvent[]> {
+  const url = `${getIncidentsBaseUrl(organizationId)}/${incidentId}/timeline/`;
+  return api.get<TimelineEvent[]>(url, { params });
+}
+
+/**
+ * Get incident watchers list and current user watching status
+ * GET /api/v1/organizations/<organization_id>/incidents/<incident_id>/watchers/
+ */
+export async function getIncidentWatchers(
+  organizationId: string,
+  incidentId: string
+): Promise<IncidentWatchersResponse> {
+  const url = `${getIncidentsBaseUrl(organizationId)}/${incidentId}/watchers/`;
+  return api.get<IncidentWatchersResponse>(url);
+}
+
+/**
+ * Toggle incident watch status or subscribe/unsubscribe specific user
+ * POST /api/v1/organizations/<organization_id>/incidents/<incident_id>/watch/
+ */
+export async function toggleIncidentWatch(
+  organizationId: string,
+  incidentId: string,
+  data?: {
+    watch?: boolean;
+    user_id?: string;
+  }
+): Promise<IncidentWatchersResponse> {
+  const url = `${getIncidentsBaseUrl(organizationId)}/${incidentId}/watch/`;
+  return api.post<IncidentWatchersResponse>(url, data ?? {});
+}
+
