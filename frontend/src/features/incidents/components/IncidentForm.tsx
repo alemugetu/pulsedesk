@@ -23,7 +23,16 @@ import {
   Users,
   Info,
 } from 'lucide-react';
-import type { Incident, CreateIncidentRequest, UpdateIncidentRequest, IncidentPriority } from '../types/incident.types';
+import type {
+  Incident,
+  CreateIncidentRequest,
+  UpdateIncidentRequest,
+  IncidentPriority,
+  IncidentImpact,
+  IncidentUrgency,
+} from '../types/incident.types';
+import { DuplicateDetectionAlert } from './DuplicateDetectionAlert';
+import { PriorityMatrixSelector } from './PriorityMatrixSelector';
 import { Input } from '../../../components/ui/Input';
 import { Select, type SelectOption } from '../../../components/ui/Select';
 import { Button } from '../../../components/ui/Button';
@@ -77,6 +86,8 @@ export function IncidentForm({
   const [title, setTitle] = useState(incident?.title || '');
   const [description, setDescription] = useState(incident?.description || '');
   const [priority, setPriority] = useState<IncidentPriority>(incident?.priority || 'P3');
+  const [impact, setImpact] = useState<IncidentImpact | null>(incident?.impact || null);
+  const [urgency, setUrgency] = useState<IncidentUrgency | null>(incident?.urgency || null);
   const [categoryId, setCategoryId] = useState<string>(incident?.category?.id || '');
   const [assigneeId, setAssigneeId] = useState<string>(incident?.assignee?.id || '');
   const [titleError, setTitleError] = useState('');
@@ -241,6 +252,8 @@ export function IncidentForm({
       priority,
       category_id: categoryId || null,
       assignee_id: assigneeId || null,
+      ...(impact ? { impact } : {}),
+      ...(urgency ? { urgency } : {}),
       ...(selectedSlaPolicyId ? { sla_policy_id: selectedSlaPolicyId } : {}),
     };
 
@@ -279,6 +292,15 @@ export function IncidentForm({
             <p className="mt-1 text-xs text-muted-foreground">
               A concise, descriptive summary of the problem.
             </p>
+
+            {/* Real-time duplicate incident detection alert */}
+            <DuplicateDetectionAlert
+              title={title}
+              description={description}
+              categoryId={categoryId}
+              incidentId={incident?.id}
+              className="mt-3"
+            />
           </div>
 
           <div>
@@ -307,14 +329,30 @@ export function IncidentForm({
         <CardHeader>
           <div className="flex items-center gap-2">
             <AlertTriangle className="h-5 w-5 text-amber-500" />
-            <CardTitle className="text-lg">Classification</CardTitle>
+            <CardTitle className="text-lg">Classification & Priority Matrix</CardTitle>
           </div>
           <CardDescription>
-            Categorize severity and domain to determine operational urgency and SLA targets.
+            Determine operational urgency, impact, and SLA targets according to ITIL priority matrices.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+            <div className="md:col-span-2">
+              <PriorityMatrixSelector
+                impact={impact}
+                urgency={urgency}
+                priority={priority}
+                onChange={(newImpact, newUrgency, computedPriority) => {
+                  setImpact(newImpact);
+                  setUrgency(newUrgency);
+                  setPriority(computedPriority);
+                }}
+                onPriorityOverride={(manualPriority) => {
+                  setPriority(manualPriority);
+                }}
+              />
+            </div>
+
             <div>
               <Select
                 id="priority"

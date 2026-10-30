@@ -20,7 +20,7 @@ export function DuplicateDetectionAlert({
   className = '',
 }: DuplicateDetectionAlertProps) {
   const [isDismissed, setIsDismissed] = useState(false);
-  const { duplicates, isLoading } = useDuplicateDetection({
+  const { duplicates } = useDuplicateDetection({
     title,
     description,
     categoryId,

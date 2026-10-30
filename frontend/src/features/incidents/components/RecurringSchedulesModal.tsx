@@ -5,9 +5,7 @@ import {
   Plus,
   Play,
   Trash2,
-  Calendar,
   Clock,
-  Layers,
   AlertCircle,
   CheckCircle2,
 } from 'lucide-react';
@@ -210,7 +208,7 @@ export const RecurringSchedulesModal: React.FC<RecurringSchedulesModalProps> = (
                         <div className="flex items-center gap-4 text-[11px] text-slate-500 pt-1">
                           <span className="flex items-center gap-1">
                             <Clock className="w-3.5 h-3.5 text-slate-400" />
-                            Next run: {new Date(schedule.next_run_at).toLocaleString()}
+                            Next run: {schedule.next_run_at ? new Date(schedule.next_run_at).toLocaleString() : 'Not scheduled'}
                           </span>
                           {schedule.last_run_at && (
                             <span>Last run: {new Date(schedule.last_run_at).toLocaleDateString()}</span>

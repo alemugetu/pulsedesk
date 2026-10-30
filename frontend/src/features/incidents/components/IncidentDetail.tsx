@@ -9,10 +9,11 @@
  * - Visual Lifecycle Progression Stepper
  * - Integrated SLA Targets and Escalation Monitoring
  * - Collaboration Hub (Comments & Attachments)
+ * - Incident Relationships Card
  */
 
 import { useState } from 'react';
-import { MessageSquare, Activity } from 'lucide-react';
+import { MessageSquare, Activity, GitMerge } from 'lucide-react';
 import type { Incident } from '../types/incident.types';
 import { IncidentHeader } from './IncidentHeader';
 import { IncidentStatusStepper } from './IncidentStatusStepper';
@@ -20,6 +21,7 @@ import { IncidentMetadata } from './IncidentMetadata';
 import { IncidentStatusActions } from './IncidentStatusActions';
 import { IncidentAssignee } from './IncidentAssignee';
 import { IncidentTimeline } from './IncidentTimeline';
+import { IncidentRelationshipsCard } from './IncidentRelationshipsCard';
 import { Loading } from '../../../components/ui/Loading';
 import { ErrorState } from '../../../components/ui/ErrorState';
 import { Card } from '../../../components/ui/Card';
@@ -42,6 +44,7 @@ export function IncidentDetail({
   className = '',
 }: IncidentDetailProps) {
   const [activeTab, setActiveTab] = useState<'collaboration' | 'timeline'>('collaboration');
+
   if (isLoading) {
     return (
       <div className={`flex flex-col items-center justify-center py-20 ${className}`}>
@@ -70,6 +73,16 @@ export function IncidentDetail({
 
   return (
     <div className={`space-y-6 ${className}`}>
+      {/* Merged Incident Warning Banner */}
+      {incident.merged_into_id && (
+        <div className="flex items-center gap-3 p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-500 text-sm">
+          <GitMerge className="w-5 h-5 shrink-0" />
+          <div>
+            <span className="font-semibold">Merged Incident:</span> This incident has been merged into incident #{incident.merged_into_id} and closed.
+          </div>
+        </div>
+      )}
+
       {/* Top Header Card */}
       <Card className="p-6 shadow-sm border-border bg-card">
         <IncidentHeader incident={incident} />
@@ -161,6 +174,9 @@ export function IncidentDetail({
               isClosed={isClosed}
             />
           </Card>
+
+          {/* Incident Relationships Card */}
+          <IncidentRelationshipsCard incident={incident} />
 
           {/* SLA & Escalation Section */}
           <SlaEscalationSection incident={incident} />

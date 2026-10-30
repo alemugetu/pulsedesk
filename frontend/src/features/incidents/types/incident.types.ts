@@ -18,6 +18,16 @@ export type IncidentStatus = 'OPEN' | 'ACKNOWLEDGED' | 'IN_PROGRESS' | 'RESOLVED
 export type IncidentPriority = 'P1' | 'P2' | 'P3' | 'P4';
 
 /**
+ * ITIL incident impact enum
+ */
+export type IncidentImpact = 'HIGH' | 'MEDIUM' | 'LOW';
+
+/**
+ * ITIL incident urgency enum
+ */
+export type IncidentUrgency = 'HIGH' | 'MEDIUM' | 'LOW';
+
+/**
  * Re-export SLA types for convenience
  */
 export type { SLAState, IncidentSLASummary };
@@ -69,12 +79,16 @@ export interface Incident {
   description: string;
   status: IncidentStatus;
   priority: IncidentPriority;
+  impact?: IncidentImpact;
+  urgency?: IncidentUrgency;
+  custom_fields?: Record<string, unknown>;
   category: IncidentCategoryMinimal | null;
   reporter: UserReference | null;
   assignee: AssigneeReference | null;
   sla: IncidentSLASummary | null;
   is_watching?: boolean;
   watchers_count?: number;
+  merged_into_id?: string | null;
   created_at: string;
   updated_at: string;
   resolved_at: string | null;
@@ -107,9 +121,13 @@ export interface CreateIncidentRequest {
   title: string;
   description?: string;
   priority?: IncidentPriority;
+  impact?: IncidentImpact;
+  urgency?: IncidentUrgency;
   category_id?: string | null;
   assignee_id?: string | null;
   sla_policy_id?: string | null;
+  template_id?: string | null;
+  custom_fields?: Record<string, unknown>;
 }
 
 /**
@@ -119,9 +137,12 @@ export interface UpdateIncidentRequest {
   title?: string;
   description?: string;
   priority?: IncidentPriority;
+  impact?: IncidentImpact;
+  urgency?: IncidentUrgency;
   category_id?: string | null;
   assignee_id?: string | null;
   status?: IncidentStatus;
+  custom_fields?: Record<string, unknown>;
 }
 
 /**
@@ -238,3 +259,279 @@ export interface TimelineEvent {
   metadata: Record<string, unknown>;
 }
 
+// ============================================================================
+// Phase 07: Advanced Incident Workflows Types
+// ============================================================================
+
+/**
+ * Bulk Action Request
+ */
+export interface BulkActionRequest {
+  incident_ids: string[];
+  action: 'set_status' | 'set_priority' | 'set_assignee';
+  status?: IncidentStatus;
+  priority?: IncidentPriority;
+  assignee_id?: string | null;
+}
+
+/**
+ * Single Bulk Action Result Item
+ */
+export interface BulkActionResult {
+  incident_id: string;
+  success: boolean;
+  error?: string | null;
+}
+
+/**
+ * Bulk Action Response
+ */
+export interface BulkActionResponse {
+  total: number;
+  succeeded: number;
+  failed: number;
+  results: BulkActionResult[];
+}
+
+/**
+ * Clone Incident Request
+ */
+export interface CloneIncidentRequest {
+  title?: string;
+  description?: string;
+  priority?: IncidentPriority;
+  category_id?: string | null;
+  copy_assignee?: boolean;
+  sla_policy_id?: string | null;
+}
+
+/**
+ * Incident Relationship Types
+ */
+export type IncidentRelationshipType =
+  | 'RELATES_TO'
+  | 'BLOCKS'
+  | 'IS_BLOCKED_BY'
+  | 'DUPLICATE_OF'
+  | 'CAUSED_BY'
+  | 'CAUSES';
+
+export type RelationshipType = IncidentRelationshipType;
+
+/**
+ * Minimal Incident representation in relationship contexts
+ */
+export interface IncidentRelationshipMinimalIncident {
+  id: string;
+  incident_number: string;
+  title: string;
+  status: IncidentStatus;
+  priority: IncidentPriority;
+  category: IncidentCategoryMinimal | null;
+}
+
+/**
+ * Incident Relationship
+ */
+export interface IncidentRelationship {
+  id: string;
+  relationship_type: IncidentRelationshipType;
+  raw_relationship_type?: string;
+  is_source: boolean;
+  related_incident: IncidentRelationshipMinimalIncident;
+  created_by?: UserReference | null;
+  created_at?: string;
+}
+
+/**
+ * Create Relationship Request
+ */
+export interface CreateRelationshipRequest {
+  target_incident_id: string;
+  relationship_type: IncidentRelationshipType | string;
+}
+
+/**
+ * Merge Incidents Request
+ */
+export interface MergeIncidentsRequest {
+  secondary_incident_ids: string[];
+  reason?: string;
+}
+
+/**
+ * Merge Incidents Response
+ */
+export interface MergeIncidentsResponse {
+  merged_count: number;
+  merged_incident_ids: string[];
+}
+
+/**
+ * Duplicate Detection Item
+ */
+export interface DuplicateDetectionItem {
+  incident: IncidentRelationshipMinimalIncident;
+  similarity_score: number;
+  match_reasons: string[];
+}
+
+/**
+ * Duplicate Detection Response
+ */
+export interface DuplicateDetectionResponse {
+  results: DuplicateDetectionItem[];
+}
+
+/**
+ * Duplicate Detection Pre-Creation Request
+ */
+export interface DuplicateDetectionRequest {
+  title: string;
+  description?: string;
+  category_id?: string;
+}
+
+/**
+ * Incident Template
+ */
+export interface IncidentTemplate {
+  id: string;
+  name: string;
+  description: string;
+  title_pattern: string;
+  incident_description: string;
+  category: IncidentCategoryMinimal | null;
+  default_priority: IncidentPriority;
+  is_active: boolean;
+  created_by?: UserReference | null;
+  created_at: string;
+  updated_at: string;
+}
+
+/**
+ * Create Incident Template Request
+ */
+export interface CreateTemplateRequest {
+  name: string;
+  description?: string;
+  title_pattern?: string;
+  incident_description?: string;
+  category_id?: string | null;
+  default_priority?: IncidentPriority;
+  is_active?: boolean;
+}
+
+/**
+ * Update Incident Template Request
+ */
+export interface UpdateTemplateRequest {
+  name?: string;
+  description?: string;
+  title_pattern?: string;
+  incident_description?: string;
+  category_id?: string | null;
+  default_priority?: IncidentPriority;
+  is_active?: boolean;
+}
+
+/**
+ * Recurring Frequency
+ */
+export type RecurringFrequency = 'DAILY' | 'WEEKLY' | 'MONTHLY';
+
+/**
+ * Recurring Incident Schedule
+ */
+export interface RecurringIncidentSchedule {
+  id: string;
+  title: string;
+  description: string;
+  priority: IncidentPriority;
+  category: IncidentCategoryMinimal | null;
+  assignee: AssigneeReference | null;
+  template: { id: string; name: string } | null;
+  frequency: RecurringFrequency;
+  interval_count: number;
+  next_run_at: string | null;
+  last_run_at: string | null;
+  is_active: boolean;
+  created_by?: UserReference | null;
+  created_at: string;
+  updated_at: string;
+}
+
+/**
+ * Create Recurring Schedule Request
+ */
+export interface CreateRecurringScheduleRequest {
+  title: string;
+  description?: string;
+  priority?: IncidentPriority;
+  category_id?: string | null;
+  assignee_id?: string | null;
+  template_id?: string | null;
+  frequency: RecurringFrequency;
+  interval_count?: number;
+  next_run_at?: string | null;
+}
+
+/**
+ * Update Recurring Schedule Request
+ */
+export interface UpdateRecurringScheduleRequest {
+  title?: string;
+  description?: string;
+  priority?: IncidentPriority;
+  category_id?: string | null;
+  assignee_id?: string | null;
+  template_id?: string | null;
+  frequency?: RecurringFrequency;
+  interval_count?: number;
+  next_run_at?: string | null;
+  is_active?: boolean;
+}
+
+/**
+ * Custom Field Types
+ */
+export type CustomFieldType = 'TEXT' | 'NUMBER' | 'BOOLEAN' | 'DROPDOWN' | 'DATE';
+
+/**
+ * Custom Field Definition
+ */
+export interface CustomFieldDefinition {
+  id: string;
+  name: string;
+  field_key: string;
+  field_type: CustomFieldType;
+  options: string[];
+  is_required: boolean;
+  is_active: boolean;
+  default_value?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+/**
+ * Create Custom Field Request
+ */
+export interface CreateCustomFieldRequest {
+  name: string;
+  field_key?: string;
+  field_type: CustomFieldType;
+  options?: string[];
+  is_required?: boolean;
+  default_value?: string | null;
+}
+
+/**
+ * Update Custom Field Request
+ */
+export interface UpdateCustomFieldRequest {
+  name?: string;
+  options?: string[];
+  is_required?: boolean;
+  is_active?: boolean;
+  default_value?: string | null;
+}

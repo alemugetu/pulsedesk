@@ -7,6 +7,7 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
 import { IncidentDetail } from '../components/IncidentDetail';
 import type { Incident } from '../types/incident.types';
 import { OrganizationContext, type OrganizationContextValue } from '../../organizations/context/organizationContextDef';
@@ -36,11 +37,13 @@ function renderWithContext(ui: React.ReactElement) {
   };
 
   return render(
-    <QueryClientProvider client={queryClient}>
-      <OrganizationContext.Provider value={mockContext}>
-        {ui}
-      </OrganizationContext.Provider>
-    </QueryClientProvider>
+    <MemoryRouter>
+      <QueryClientProvider client={queryClient}>
+        <OrganizationContext.Provider value={mockContext}>
+          {ui}
+        </OrganizationContext.Provider>
+      </QueryClientProvider>
+    </MemoryRouter>
   );
 }
 

@@ -38,7 +38,6 @@ export function IncidentRelationshipsCard({
     relationships,
     isLoading,
     isCreating,
-    isDeleting,
     createRelationship,
     deleteRelationship,
   } = useIncidentRelationships(incident.id);
