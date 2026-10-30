@@ -71,8 +71,13 @@ export function useIncidentTemplates(isActive?: boolean) {
     },
   });
 
+  const rawData = templatesQuery.data;
+  const templates: IncidentTemplate[] = Array.isArray(rawData)
+    ? rawData
+    : (rawData as unknown as { results?: IncidentTemplate[] })?.results ?? [];
+
   return {
-    templates: templatesQuery.data ?? [],
+    templates,
     isLoading: templatesQuery.isLoading,
     error: templatesQuery.error,
     createTemplate: createMutation.mutateAsync,

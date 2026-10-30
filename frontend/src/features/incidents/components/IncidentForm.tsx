@@ -22,6 +22,9 @@ import {
   FileText,
   Users,
   Info,
+  Bookmark,
+  RotateCcw,
+  Sparkles,
 } from 'lucide-react';
 import type {
   Incident,
@@ -44,6 +47,8 @@ import { useOrganizationMembers } from '../../organizations/hooks/useOrganizatio
 import { useOrganizationRoles } from '../../organizations/hooks/useOrganizationRoles';
 import { useSlaPolicies } from '../../sla/hooks/useSlaPolicies';
 import { useEscalationPolicies } from '../../sla/hooks/useEscalationPolicies';
+import { useIncidentTemplates } from '../hooks/useIncidentTemplates';
+import { useCustomFields } from '../hooks/useCustomFields';
 import { validateFile, formatFileSize } from '../../collaboration/utils/attachmentUtils';
 import { ALLOWED_ATTACHMENT_EXTENSIONS } from '../../collaboration/types/attachment.types';
 import { cn } from '../../../utils/cn';
@@ -81,6 +86,8 @@ export function IncidentForm({
   const { data: roles = [] } = useOrganizationRoles(orgId);
   const { data: slaPolicies = [], isLoading: isLoadingSla } = useSlaPolicies(true);
   const { data: escalationPolicies = [], isLoading: isLoadingEscalation } = useEscalationPolicies(true);
+  const { templates = [] } = useIncidentTemplates(true);
+  const { customFields = [] } = useCustomFields(true);
 
   // Form states
   const [title, setTitle] = useState(incident?.title || '');
@@ -91,6 +98,10 @@ export function IncidentForm({
   const [categoryId, setCategoryId] = useState<string>(incident?.category?.id || '');
   const [assigneeId, setAssigneeId] = useState<string>(incident?.assignee?.id || '');
   const [titleError, setTitleError] = useState('');
+  const [selectedTemplateId, setSelectedTemplateId] = useState<string>('');
+  const [customFieldValues, setCustomFieldValues] = useState<Record<string, unknown>>(
+    (incident?.custom_fields as Record<string, unknown>) || {}
+  );
 
   // Policy selection states (for creation & preview)
   const defaultSla = useMemo(() => slaPolicies.find((p) => p.is_default) || slaPolicies[0], [slaPolicies]);
@@ -255,9 +266,26 @@ export function IncidentForm({
       ...(impact ? { impact } : {}),
       ...(urgency ? { urgency } : {}),
       ...(selectedSlaPolicyId ? { sla_policy_id: selectedSlaPolicyId } : {}),
+      ...(Object.keys(customFieldValues).length > 0 ? { custom_fields: customFieldValues } : {}),
     };
 
     onSubmit(data, stagedFiles);
+  };
+
+  const handleApplyTemplate = (templateId: string) => {
+    setSelectedTemplateId(templateId);
+    if (!templateId) return;
+    const tpl = templates.find((t) => t.id === templateId);
+    if (!tpl) return;
+    if (tpl.title_pattern) setTitle(tpl.title_pattern);
+    if (tpl.incident_description) setDescription(tpl.incident_description);
+    if (tpl.default_priority) setPriority(tpl.default_priority);
+    if (tpl.category?.id) setCategoryId(tpl.category.id);
+    setTitleError('');
+  };
+
+  const handleClearTemplate = () => {
+    setSelectedTemplateId('');
   };
 
   return (
@@ -274,6 +302,50 @@ export function IncidentForm({
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
+          {!incident && (
+            <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-primary/5 border border-primary/20">
+              <div className="flex items-center gap-2 text-xs font-medium text-foreground">
+                <Bookmark className="w-4 h-4 text-primary shrink-0" />
+                <span>Apply Reusable Template:</span>
+              </div>
+              <div className="flex items-center gap-2">
+                {templates.length > 0 ? (
+                  <>
+                    <select
+                      id="incident-template"
+                      aria-label="Select incident template"
+                      value={selectedTemplateId}
+                      onChange={(e) => handleApplyTemplate(e.target.value)}
+                      className="text-xs rounded-lg border border-input bg-background px-3 py-1.5 focus:outline-hidden focus:ring-1 focus:ring-primary text-foreground shadow-2xs cursor-pointer"
+                    >
+                      <option value="">-- Choose a template --</option>
+                      {templates.map((tpl) => (
+                        <option key={tpl.id} value={tpl.id}>
+                          {tpl.name} ({tpl.default_priority})
+                        </option>
+                      ))}
+                    </select>
+                    {selectedTemplateId && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground gap-1"
+                        onClick={handleClearTemplate}
+                      >
+                        <RotateCcw className="w-3 h-3" />
+                        <span>Reset</span>
+                      </Button>
+                    )}
+                  </>
+                ) : (
+                  <span className="text-xs text-muted-foreground italic">
+                    No templates configured yet (create templates in Settings)
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
           <div>
             <Input
               id="title"
@@ -416,7 +488,110 @@ export function IncidentForm({
         </CardContent>
       </Card>
 
-      {/* 4. SLA & Escalation Section */}
+      {/* 4. Custom Fields Section */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center gap-2">
+            <Sparkles className="h-5 w-5 text-amber-500" />
+            <CardTitle className="text-lg">Custom Fields</CardTitle>
+          </div>
+          <CardDescription>
+            Custom metadata attributes configured for this organization.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {customFields.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {customFields.map((field) => (
+                <div key={field.id} className="space-y-1.5">
+                  <label htmlFor={`cf-${field.field_key}`} className="block text-sm font-medium text-foreground">
+                    {field.name}
+                    {field.is_required && <span className="text-destructive ml-1">*</span>}
+                  </label>
+                  {field.field_type === 'TEXT' && (
+                    <Input
+                      id={`cf-${field.field_key}`}
+                      value={String(customFieldValues[field.field_key] ?? '')}
+                      onChange={(e) =>
+                        setCustomFieldValues((prev) => ({ ...prev, [field.field_key]: e.target.value }))
+                      }
+                      placeholder={field.default_value || `Enter ${field.name.toLowerCase()}...`}
+                      required={field.is_required}
+                    />
+                  )}
+                  {field.field_type === 'NUMBER' && (
+                    <Input
+                      id={`cf-${field.field_key}`}
+                      type="number"
+                      value={customFieldValues[field.field_key] !== undefined ? String(customFieldValues[field.field_key]) : ''}
+                      onChange={(e) =>
+                        setCustomFieldValues((prev) => ({
+                          ...prev,
+                          [field.field_key]: e.target.value === '' ? undefined : Number(e.target.value),
+                        }))
+                      }
+                      placeholder={field.default_value || '0'}
+                      required={field.is_required}
+                    />
+                  )}
+                  {field.field_type === 'DROPDOWN' && (
+                    <Select
+                      id={`cf-${field.field_key}`}
+                      value={String(customFieldValues[field.field_key] ?? '')}
+                      onChange={(e) =>
+                        setCustomFieldValues((prev) => ({ ...prev, [field.field_key]: e.target.value }))
+                      }
+                      options={[
+                        { value: '', label: `-- Select ${field.name} --` },
+                        ...field.options.map((opt) => ({ value: opt, label: opt })),
+                      ]}
+                      required={field.is_required}
+                    />
+                  )}
+                  {field.field_type === 'BOOLEAN' && (
+                    <label className="flex items-center gap-2.5 pt-2 cursor-pointer">
+                      <input
+                        id={`cf-${field.field_key}`}
+                        type="checkbox"
+                        checked={Boolean(customFieldValues[field.field_key])}
+                        onChange={(e) =>
+                          setCustomFieldValues((prev) => ({
+                            ...prev,
+                            [field.field_key]: e.target.checked,
+                          }))
+                        }
+                        className="h-4 w-4 rounded border-input text-primary focus:ring-primary"
+                      />
+                      <span className="text-sm text-foreground">Yes / Active</span>
+                    </label>
+                  )}
+                  {field.field_type === 'DATE' && (
+                    <Input
+                      id={`cf-${field.field_key}`}
+                      type="date"
+                      value={String(customFieldValues[field.field_key] ?? '')}
+                      onChange={(e) =>
+                        setCustomFieldValues((prev) => ({ ...prev, [field.field_key]: e.target.value }))
+                      }
+                      required={field.is_required}
+                    />
+                  )}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="py-6 text-center rounded-xl border border-dashed border-border/80 bg-muted/20">
+              <Sparkles className="w-6 h-6 text-amber-500/60 mx-auto mb-2" />
+              <p className="text-sm font-semibold text-foreground">No Custom Fields Configured</p>
+              <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
+                No custom fields defined for this organization yet. Admins can configure custom fields in Organization Settings.
+              </p>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* 5. SLA & Escalation Section */}
       <Card>
         <CardHeader>
           <div className="flex items-center gap-2">

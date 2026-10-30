@@ -71,8 +71,13 @@ export function useCustomFields(isActive?: boolean) {
     },
   });
 
+  const rawData = customFieldsQuery.data;
+  const customFields: CustomFieldDefinition[] = Array.isArray(rawData)
+    ? rawData
+    : (rawData as unknown as { results?: CustomFieldDefinition[] })?.results ?? [];
+
   return {
-    customFields: customFieldsQuery.data ?? [],
+    customFields,
     isLoading: customFieldsQuery.isLoading,
     error: customFieldsQuery.error,
     createCustomField: createMutation.mutateAsync,

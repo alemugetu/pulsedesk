@@ -37,6 +37,8 @@ export { SettingsSection } from './components/SettingsSection';
 export { SettingsField } from './components/SettingsField';
 export { SettingsSaveBar } from './components/SettingsSaveBar';
 export { SubscriptionEntitlementsCard } from './components/SubscriptionEntitlementsCard';
+export { CustomFieldsSettingsCard } from './components/CustomFieldsSettingsCard';
+export { IncidentTemplatesSettingsCard } from './components/IncidentTemplatesSettingsCard';
 
 // Utils
 export {

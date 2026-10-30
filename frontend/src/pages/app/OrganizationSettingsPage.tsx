@@ -9,12 +9,15 @@
  * - Manage: settings.manage
  */
 
-import { ArrowRight, CreditCard } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowRight, CreditCard, Sliders, Bookmark, Sparkles } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useOrganizationContext } from '../../features/organizations/context/organizationContextDef';
 import { useOrganizationSettings } from '../../features/organization-settings';
 import {
   OrganizationSettingsForm,
+  CustomFieldsSettingsCard,
+  IncidentTemplatesSettingsCard,
 } from '../../features/organization-settings';
 import { OrganizationBrandingSection } from '../../features/organization-settings/components/OrganizationBrandingSection';
 import { OrganizationBrand } from '../../features/organizations/components/OrganizationBrand';
@@ -24,6 +27,7 @@ import { Card, CardContent } from '../../components/ui/Card';
 
 export function OrganizationSettingsPage() {
   const { currentOrganization, hasPermission } = useOrganizationContext();
+  const [activeTab, setActiveTab] = useState<'general' | 'templates' | 'custom_fields'>('general');
   const {
     data: settings,
     isLoading,
@@ -128,45 +132,100 @@ export function OrganizationSettingsPage() {
         </div>
       </div>
 
-      {/* Company Branding Section */}
-      <OrganizationBrandingSection
-        organizationId={currentOrganization.id}
-        organizationName={currentOrganization.name}
-        canManage={canManage}
-      />
-
-      {/* Subscription & Plan Tier Navigation Banner */}
-      <div className="p-4 rounded-xl border border-primary/20 bg-primary/5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
-        <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-lg bg-primary/10 text-primary">
-            <CreditCard className="w-5 h-5" />
-          </div>
-          <div>
-            <h4 className="text-sm font-bold text-foreground">
-              Subscription & Plan Tier
-            </h4>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              Manage commercial plan upgrades, agent seat limits, payment methods, and billing history in the dedicated Subscription center.
-            </p>
-          </div>
-        </div>
-        <Link
-          to="/app/subscription"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold px-3.5 py-2 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors shrink-0 shadow-xs"
+      {/* Settings Navigation Tabs */}
+      <div className="flex items-center gap-1.5 p-1 bg-muted/50 rounded-xl border border-border/80 w-fit">
+        <button
+          type="button"
+          onClick={() => setActiveTab('general')}
+          className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-sm transition-all ${
+            activeTab === 'general'
+              ? 'bg-card text-foreground font-semibold shadow-xs'
+              : 'text-muted-foreground hover:text-foreground'
+          }`}
+          data-testid="tab-general-settings"
         >
-          <span>View Subscription</span>
-          <ArrowRight className="w-3.5 h-3.5" />
-        </Link>
+          <Sliders className="w-4 h-4 text-primary" />
+          <span>General & Defaults</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('templates')}
+          className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-sm transition-all ${
+            activeTab === 'templates'
+              ? 'bg-card text-foreground font-semibold shadow-xs'
+              : 'text-muted-foreground hover:text-foreground'
+          }`}
+          data-testid="tab-templates"
+        >
+          <Bookmark className="w-4 h-4 text-primary" />
+          <span>Incident Templates</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('custom_fields')}
+          className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-sm transition-all ${
+            activeTab === 'custom_fields'
+              ? 'bg-card text-foreground font-semibold shadow-xs'
+              : 'text-muted-foreground hover:text-foreground'
+          }`}
+          data-testid="tab-custom-fields"
+        >
+          <Sparkles className="w-4 h-4 text-amber-500" />
+          <span>Custom Fields</span>
+        </button>
       </div>
 
-      {/* Settings Form */}
-      <OrganizationSettingsForm
-        settings={settings}
-        canManage={canManage}
-        onSave={handleSave}
-        isSaving={isUpdating}
-        saveError={updateError}
-      />
+      {activeTab === 'general' && (
+        <div className="space-y-6">
+          {/* Company Branding Section */}
+          <OrganizationBrandingSection
+            organizationId={currentOrganization.id}
+            organizationName={currentOrganization.name}
+            canManage={canManage}
+          />
+
+          {/* Subscription & Plan Tier Navigation Banner */}
+          <div className="p-4 rounded-xl border border-primary/20 bg-primary/5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 rounded-lg bg-primary/10 text-primary">
+                <CreditCard className="w-5 h-5" />
+              </div>
+              <div>
+                <h4 className="text-sm font-bold text-foreground">
+                  Subscription & Plan Tier
+                </h4>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Manage commercial plan upgrades, agent seat limits, payment methods, and billing history in the dedicated Subscription center.
+                </p>
+              </div>
+            </div>
+            <Link
+              to="/app/subscription"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold px-3.5 py-2 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors shrink-0 shadow-xs"
+            >
+              <span>View Subscription</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+
+          {/* Settings Form */}
+          <OrganizationSettingsForm
+            settings={settings}
+            canManage={canManage}
+            onSave={handleSave}
+            isSaving={isUpdating}
+            saveError={updateError}
+          />
+        </div>
+      )}
+
+      {activeTab === 'templates' && (
+        <IncidentTemplatesSettingsCard canManage={canManage} />
+      )}
+
+      {activeTab === 'custom_fields' && (
+        <CustomFieldsSettingsCard canManage={canManage} />
+      )}
     </div>
   );
 }

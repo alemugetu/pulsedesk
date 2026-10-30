@@ -88,6 +88,39 @@ vi.mock('../../sla/hooks/useEscalationPolicies', () => ({
   }),
 }));
 
+vi.mock('../hooks/useIncidentTemplates', () => ({
+  useIncidentTemplates: () => ({
+    templates: [
+      {
+        id: 'tpl-1',
+        name: 'Database Outage Runbook',
+        title_pattern: '[OUTAGE] Primary DB High Load',
+        incident_description: 'Check slow query logs and failover replica.',
+        default_priority: 'P1',
+        category: { id: 'cat-1', name: 'Infrastructure' },
+        is_active: true,
+      },
+    ],
+    isLoading: false,
+  }),
+}));
+
+vi.mock('../hooks/useCustomFields', () => ({
+  useCustomFields: () => ({
+    customFields: [
+      {
+        id: 'cf-1',
+        name: 'Deployment Region',
+        field_key: 'deployment_region',
+        field_type: 'TEXT',
+        is_required: false,
+        is_active: true,
+      },
+    ],
+    isLoading: false,
+  }),
+}));
+
 describe('IncidentForm', () => {
   let queryClient: QueryClient;
 
@@ -276,5 +309,63 @@ describe('IncidentForm', () => {
     fireEvent.click(removeBtn);
 
     expect(screen.queryByText('error.log')).not.toBeInTheDocument();
+  });
+
+  it('should allow applying an incident template to pre-fill form fields', async () => {
+    const handleSubmit = vi.fn();
+    renderWithProviders(
+      <IncidentForm
+        onSubmit={handleSubmit}
+        isLoading={false}
+        submitLabel="Create Incident"
+      />
+    );
+
+    const templateSelect = screen.getByLabelText('Select incident template');
+    expect(templateSelect).toBeInTheDocument();
+
+    // Select the template
+    fireEvent.change(templateSelect, { target: { value: 'tpl-1' } });
+
+    const titleInput = screen.getByLabelText(/Incident Title/i) as HTMLInputElement;
+    expect(titleInput.value).toBe('[OUTAGE] Primary DB High Load');
+
+    const descInput = screen.getByLabelText(/Description/i) as HTMLTextAreaElement;
+    expect(descInput.value).toBe('Check slow query logs and failover replica.');
+  });
+
+  it('should render custom fields and submit custom_fields in the payload', async () => {
+    const handleSubmit = vi.fn();
+    renderWithProviders(
+      <IncidentForm
+        onSubmit={handleSubmit}
+        isLoading={false}
+        submitLabel="Create Incident"
+      />
+    );
+
+    expect(screen.getByText('Custom Fields')).toBeInTheDocument();
+    expect(screen.getByText('Deployment Region')).toBeInTheDocument();
+
+    const regionInput = screen.getByLabelText(/Deployment Region/i);
+    fireEvent.change(regionInput, { target: { value: 'us-west-2' } });
+
+    const titleInput = screen.getByLabelText(/Incident Title/i);
+    fireEvent.change(titleInput, { target: { value: 'Custom field test' } });
+
+    const submitBtn = screen.getByText('Create Incident');
+    fireEvent.click(submitBtn);
+
+    await waitFor(() => {
+      expect(handleSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'Custom field test',
+          custom_fields: {
+            deployment_region: 'us-west-2',
+          },
+        }),
+        expect.any(Array)
+      );
+    });
   });
 });
