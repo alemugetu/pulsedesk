@@ -5,12 +5,17 @@ class IsCommentAuthorOrReadOnly(permissions.BasePermission):
     """
     Custom permission to only allow comment authors to edit or delete their comments.
 
-    Read access is allowed for any authenticated organization member.
-    Write access (update/delete) is only allowed to the comment author.
+    For public comments, read access is allowed for any authenticated organization member.
+    For internal notes (is_internal=True), access is strictly restricted to the comment author.
+    Write access (update/delete) is always only allowed to the comment author.
     """
 
     def has_object_permission(self, request, view, obj):
-        # Read permissions are allowed to any authenticated member
+        # Internal notes are strictly restricted to the comment author for both read and write
+        if getattr(obj, "is_internal", False):
+            return obj.author == request.user
+
+        # Read permissions are allowed to any authenticated member for public comments
         if request.method in permissions.SAFE_METHODS:
             return True
 

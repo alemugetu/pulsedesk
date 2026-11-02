@@ -74,14 +74,33 @@ export function SlaEscalationSection({ incident, className = '' }: SlaEscalation
     setIsEvaluating(true);
     setEvalResult(null);
     try {
-      const res = await evaluateIncidentEscalation(organization.id, incident.id, {
-        trigger_type: 'RESPONSE_BREACH',
-      });
-      if ('detail' in res && typeof res.detail === 'string') {
-        setEvalResult(res.detail);
-      } else {
-        setEvalResult('Escalation evaluated successfully.');
+      const messages: string[] = [];
+      const triggersToEvaluate: ('RESPONSE_BREACH' | 'RESOLUTION_BREACH')[] = [];
+
+      if (sla?.response_breached) triggersToEvaluate.push('RESPONSE_BREACH');
+      if (sla?.resolution_breached) triggersToEvaluate.push('RESOLUTION_BREACH');
+      if (triggersToEvaluate.length === 0) {
+        triggersToEvaluate.push('RESPONSE_BREACH', 'RESOLUTION_BREACH');
       }
+
+      for (const triggerType of triggersToEvaluate) {
+        try {
+          const res = await evaluateIncidentEscalation(organization.id, incident.id, {
+            trigger_type: triggerType,
+          });
+          if ('detail' in res && typeof res.detail === 'string') {
+            messages.push(`${triggerType.replace('_', ' ')}: ${res.detail}`);
+          } else {
+            messages.push(`${triggerType.replace('_', ' ')}: Escalation level executed successfully.`);
+          }
+        } catch (innerErr) {
+          messages.push(
+            `${triggerType.replace('_', ' ')}: ${innerErr instanceof Error ? innerErr.message : 'Evaluation failed'}`
+          );
+        }
+      }
+
+      setEvalResult(messages.join(' · ') || 'Escalation evaluated successfully.');
       refetch();
     } catch (err) {
       setEvalResult(err instanceof Error ? err.message : 'Evaluation request failed.');

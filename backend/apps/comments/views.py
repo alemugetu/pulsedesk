@@ -104,7 +104,11 @@ class CommentListCreateView(APIView):
         can_view_internal = user_has_permission(
             request.user, request.organization, "incident.view_internal_notes"
         )
-        comments_qs = get_comments(incident, include_internal=can_view_internal)
+        comments_qs = get_comments(
+            incident,
+            requesting_user=request.user,
+            include_internal=can_view_internal,
+        )
 
         paginator = self.pagination_class()
         page = paginator.paginate_queryset(comments_qs, request, view=self)
@@ -186,7 +190,7 @@ class CommentDetailView(APIView):
         can_view_internal = user_has_permission(
             request.user, request.organization, "incident.view_internal_notes"
         )
-        comment = get_comment(incident, comment_id)
+        comment = get_comment(incident, comment_id, requesting_user=request.user)
         if not comment or (comment.is_internal and not can_view_internal):
             raise NotFound("Comment not found.")
 
@@ -214,7 +218,7 @@ class CommentDetailView(APIView):
         can_view_internal = user_has_permission(
             request.user, request.organization, "incident.view_internal_notes"
         )
-        comment = get_comment(incident, comment_id)
+        comment = get_comment(incident, comment_id, requesting_user=request.user)
         if not comment or (comment.is_internal and not can_view_internal):
             raise NotFound("Comment not found.")
 
@@ -251,7 +255,7 @@ class CommentDetailView(APIView):
         if not incident:
             raise NotFound("Incident not found.")
 
-        comment = get_comment(incident, comment_id)
+        comment = get_comment(incident, comment_id, requesting_user=request.user)
         if not comment:
             raise NotFound("Comment not found.")
 

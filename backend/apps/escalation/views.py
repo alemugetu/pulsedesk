@@ -162,6 +162,7 @@ class EscalationPolicyListCreateView(APIView):
             description=data.get("description", ""),
             is_active=data.get("is_active", True),
             is_default=data.get("is_default", False),
+            auto_create_rules=data.get("auto_create_rules", False),
         )
         return Response(EscalationPolicySerializer(policy).data, status=status.HTTP_201_CREATED)
 

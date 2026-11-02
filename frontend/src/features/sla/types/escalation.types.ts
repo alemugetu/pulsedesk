@@ -101,6 +101,7 @@ export interface EscalationPolicyCreateRequest {
   description?: string;
   is_active?: boolean;
   is_default?: boolean;
+  auto_create_rules?: boolean;
 }
 
 /**

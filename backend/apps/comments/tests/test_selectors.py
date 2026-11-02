@@ -41,8 +41,18 @@ class CommentSelectorTest(TestCase):
             is_internal=False,
         )
 
-        comments = get_comments(self.incident)
+        # Author can see their own internal notes (3)
+        comments = get_comments(self.incident, requesting_user=self.user)
         self.assertEqual(comments.count(), 3)
+
+        # Other user can only see public comments (2)
+        from accounts.models import User
+
+        other_user = User.objects.create_user(
+            email="other_sel@example.com", password="Password123!"
+        )
+        other_comments = get_comments(self.incident, requesting_user=other_user)
+        self.assertEqual(other_comments.count(), 2)
 
     def test_get_comments_empty_incident(self):
         comments = get_comments(self.incident)

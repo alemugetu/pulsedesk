@@ -10,6 +10,7 @@ import {
   Clock,
   User,
   Shield,
+  ShieldAlert,
   ArrowUpDown,
   Filter,
 } from 'lucide-react';
@@ -51,6 +52,9 @@ export const IncidentTimeline: React.FC<IncidentTimelineProps> = ({
   };
 
   const getEventIcon = (event: TimelineEvent) => {
+    if (event.event_type === 'escalation' || event.category === 'escalation') {
+      return <ShieldAlert className="w-4 h-4 text-rose-500" />;
+    }
     if (event.is_internal) {
       return <Lock className="w-4 h-4 text-amber-500" />;
     }
@@ -68,6 +72,9 @@ export const IncidentTimeline: React.FC<IncidentTimelineProps> = ({
   };
 
   const getEventBg = (event: TimelineEvent) => {
+    if (event.event_type === 'escalation' || event.category === 'escalation') {
+      return 'bg-rose-500/10 border-rose-500/30 text-rose-500';
+    }
     if (event.is_internal) {
       return 'bg-amber-500/10 border-amber-500/30 text-amber-500';
     }
@@ -239,6 +246,13 @@ export const IncidentTimeline: React.FC<IncidentTimelineProps> = ({
                       {event.category === 'status' && (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
                           Lifecycle
+                        </span>
+                      )}
+
+                      {(event.event_type === 'escalation' || event.category === 'escalation') && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-500/15 text-rose-500 border border-rose-500/30">
+                          <ShieldAlert className="w-2.5 h-2.5" />
+                          Escalated
                         </span>
                       )}
                     </div>

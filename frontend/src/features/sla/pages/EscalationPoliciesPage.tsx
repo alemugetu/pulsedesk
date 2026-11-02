@@ -14,7 +14,17 @@
  */
 
 import { useState, useMemo } from 'react';
-import { Plus, Siren, Pencil, Loader2, AlertCircle } from 'lucide-react';
+import {
+  Plus,
+  Siren,
+  Pencil,
+  Loader2,
+  AlertCircle,
+  ShieldAlert,
+  Clock,
+  Zap,
+  CheckCircle2,
+} from 'lucide-react';
 import { useCurrentOrganization, useOptionalOrganizationContext } from '../../organizations/context/organizationContextDef';
 import { useOrganizationRoles } from '../../organizations/hooks/useOrganizationRoles';
 import { getApiErrorMessage } from '../../../api/errors';
@@ -84,6 +94,9 @@ export function EscalationPoliciesPage() {
   return (
     <div className="space-y-6">
       <PageHeader onCreate={() => setShowCreate(true)} canManage={canManage} />
+
+      {/* Escalation Workflow Architecture Guide */}
+      <EscalationWorkflowGuide />
 
       {(showCreate || editingPolicy) && (
         <PolicyForm
@@ -180,6 +193,72 @@ function PageHeader({
   );
 }
 
+function EscalationWorkflowGuide() {
+  return (
+    <div className="rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/5 via-card to-card p-5 shadow-sm space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-lg bg-primary/10 border border-primary/25 flex items-center justify-center text-primary">
+            <ShieldAlert className="w-4 h-4" />
+          </div>
+          <div>
+            <h2 className="text-sm font-semibold text-foreground">Escalation & SLA Breach Workflow</h2>
+            <p className="text-xs text-muted-foreground">
+              How incidents automatically escalate when response or resolution targets are breached
+            </p>
+          </div>
+        </div>
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-500 border border-emerald-500/25">
+          <CheckCircle2 className="w-3.5 h-3.5" />
+          Engine Active (Every 60s)
+        </span>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
+        <div className="p-3.5 rounded-xl border border-border bg-card/60 space-y-1.5">
+          <div className="flex items-center gap-2 text-xs font-semibold text-primary">
+            <Clock className="w-3.5 h-3.5" />
+            <span>1. SLA Deadlines</span>
+          </div>
+          <p className="text-xs text-muted-foreground leading-relaxed">
+            SLA Policies define response and resolution time targets for each priority (P1 through P4).
+          </p>
+        </div>
+
+        <div className="p-3.5 rounded-xl border border-border bg-card/60 space-y-1.5">
+          <div className="flex items-center gap-2 text-xs font-semibold text-sky-500">
+            <Zap className="w-3.5 h-3.5" />
+            <span>2. Automated Monitor</span>
+          </div>
+          <p className="text-xs text-muted-foreground leading-relaxed">
+            The Celery Beat monitor runs periodically, evaluating active incidents against deadlines.
+          </p>
+        </div>
+
+        <div className="p-3.5 rounded-xl border border-border bg-card/60 space-y-1.5">
+          <div className="flex items-center gap-2 text-xs font-semibold text-amber-500">
+            <AlertCircle className="w-3.5 h-3.5" />
+            <span>3. Breach Detection</span>
+          </div>
+          <p className="text-xs text-muted-foreground leading-relaxed">
+            When a target is missed, <strong>Response SLA Breach</strong> or <strong>Resolution SLA Breach</strong> rules fire.
+          </p>
+        </div>
+
+        <div className="p-3.5 rounded-xl border border-border bg-card/60 space-y-1.5">
+          <div className="flex items-center gap-2 text-xs font-semibold text-rose-500">
+            <ShieldAlert className="w-3.5 h-3.5" />
+            <span>4. Tiered Escalation</span>
+          </div>
+          <p className="text-xs text-muted-foreground leading-relaxed">
+            Levels execute sequentially (Level 1 immediate, Level 2+ delay), alerting Assignees or On-Call Roles.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 interface PolicyFormProps {
   policy: EscalationPolicy | null;
   onCancel: () => void;
@@ -193,6 +272,8 @@ function PolicyForm({ policy, onCancel, onSaved }: PolicyFormProps) {
   const [description, setDescription] = useState(policy?.description ?? '');
   const [isActive, setIsActive] = useState(policy?.is_active ?? true);
   const [isDefault, setIsDefault] = useState(policy?.is_default ?? false);
+  const [autoCreateRules, setAutoCreateRules] = useState(true);
+  const [autoCreateLevel1, setAutoCreateLevel1] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -214,12 +295,28 @@ function PolicyForm({ policy, onCancel, onSaved }: PolicyFormProps) {
           is_default: isDefault,
         });
       } else {
-        await createEscalationPolicy(organization.id, {
+        const newPolicy = await createEscalationPolicy(organization.id, {
           name: name.trim(),
           description: description.trim(),
           is_active: isActive,
           is_default: isDefault,
+          auto_create_rules: autoCreateRules,
         });
+
+        // If requested, add initial Level 1 (Assignee immediate)
+        if (autoCreateLevel1 && newPolicy?.id) {
+          try {
+            await createEscalationLevel(organization.id, newPolicy.id, {
+              level: 1,
+              name: 'First Responders (Assignee)',
+              delay_minutes: 0,
+              target_type: 'ASSIGNEE',
+              target_reference: '',
+            });
+          } catch (lvlErr) {
+            console.error('Failed to auto-create level 1:', lvlErr);
+          }
+        }
       }
       queryClient.invalidateQueries({ queryKey: ['escalation-policies', organization.id] });
       onSaved();
@@ -281,6 +378,39 @@ function PolicyForm({ policy, onCancel, onSaved }: PolicyFormProps) {
               Default policy
             </label>
           </div>
+
+          {!policy && (
+            <div className="p-3.5 rounded-xl border border-primary/20 bg-primary/5 space-y-2.5">
+              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-primary">
+                <ShieldAlert className="w-3.5 h-3.5" />
+                Automatic Escalation Setup
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Ensure this policy can immediately escalate incidents when response or resolution targets breach.
+              </p>
+              <div className="space-y-2 pt-1">
+                <label className="flex items-center gap-2 text-xs cursor-pointer font-medium">
+                  <input
+                    type="checkbox"
+                    checked={autoCreateRules}
+                    onChange={(e) => setAutoCreateRules(e.target.checked)}
+                    className="rounded border-border"
+                  />
+                  Auto-create trigger rules for Response SLA Breach &amp; Resolution SLA Breach
+                </label>
+                <label className="flex items-center gap-2 text-xs cursor-pointer font-medium">
+                  <input
+                    type="checkbox"
+                    checked={autoCreateLevel1}
+                    onChange={(e) => setAutoCreateLevel1(e.target.checked)}
+                    className="rounded border-border"
+                  />
+                  Initialize Level 1: Immediate notification to Current Assignee (delay: 0 min)
+                </label>
+              </div>
+            </div>
+          )}
+
           <div className="flex items-center gap-3 pt-2">
             <Button type="submit" isLoading={submitting} disabled={submitting}>
               {policy ? 'Save Changes' : 'Create Policy'}

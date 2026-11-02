@@ -142,12 +142,11 @@ class IncidentWatchersAndTimelineTest(APITestCase):
             exclude_user=self.owner,
             is_internal=True,
         )
-        # Only agent has incident.view_internal_notes permission; viewer must NOT be notified!
+        # Internal notes are strictly private to the author; other watchers (even agents/developers) must NOT be notified!
         internal_called_recipients = {
             call.kwargs.get("recipient") for call in mock_notify.call_args_list
         }
-        self.assertIn(self.agent, internal_called_recipients)
-        self.assertNotIn(self.viewer, internal_called_recipients)
+        self.assertEqual(len(internal_called_recipients), 0)
 
     # -------------------------------------------------------------------------
     # Internal Notes Security Tests
@@ -265,3 +264,53 @@ class IncidentWatchersAndTimelineTest(APITestCase):
         res_viewer = self.client.get(f"{self.timeline_url}?category=comment")
         self.assertEqual(len(res_viewer.data), 1)
         self.assertEqual(res_viewer.data[0]["description"], "Public update: services recovering")
+
+        # Another developer (active member with full permissions) who is NOT the author also cannot see the internal note
+        other_dev = User.objects.create_user(email="other_dev@test.com", password="Password123!")
+        self.add_member(other_dev, "agent")
+        self.client.force_authenticate(user=other_dev)
+        res_other_dev = self.client.get(f"{self.timeline_url}?category=comment")
+        self.assertEqual(len(res_other_dev.data), 1)
+        self.assertEqual(res_other_dev.data[0]["description"], "Public update: services recovering")
+
+    def test_timeline_includes_escalation_events(self):
+        """Verify that escalation events are properly aggregated in the incident timeline."""
+        from django.utils import timezone
+
+        from escalation.models import (
+            EscalationEvent,
+            EscalationEventStatus,
+            EscalationPolicy,
+            EscalationTargetType,
+            EscalationTriggerType,
+            IncidentEscalation,
+        )
+
+        esc_policy = EscalationPolicy.objects.create(
+            organization=self.org,
+            name="Timeline Escalation Policy",
+            is_active=True,
+            is_default=True,
+        )
+        incident_esc = IncidentEscalation.objects.create(
+            incident=self.incident,
+            policy=esc_policy,
+            trigger_type=EscalationTriggerType.RESPONSE_BREACH,
+            current_level=1,
+        )
+        EscalationEvent.objects.create(
+            incident_escalation=incident_esc,
+            level=1,
+            trigger_type=EscalationTriggerType.RESPONSE_BREACH,
+            triggered_at=timezone.now(),
+            target_type=EscalationTargetType.ASSIGNEE,
+            status=EscalationEventStatus.EXECUTED,
+        )
+
+        self.client.force_authenticate(user=self.agent)
+        res = self.client.get(f"{self.timeline_url}?category=escalation")
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(res.data), 1)
+        self.assertEqual(res.data[0]["event_type"], "escalation")
+        self.assertEqual(res.data[0]["title"], "Escalation Level 1 Triggered")
+        self.assertEqual(res.data[0]["metadata"]["level_number"], 1)

@@ -509,8 +509,19 @@ def get_incident_timeline(
         .prefetch_related("mentioned_users")
         .order_by("created_at")
     )
-    if not can_view_internal:
+    if (
+        not can_view_internal
+        or requesting_user is None
+        or not getattr(requesting_user, "is_authenticated", False)
+    ):
         comments = comments.filter(is_internal=False)
+    else:
+        # Internal notes are strictly visible ONLY to their author
+        from django.db.models import Q
+
+        comments = comments.filter(
+            Q(is_internal=False) | Q(is_internal=True, author=requesting_user)
+        )
 
     for c in comments:
         actor_data = {"id": str(c.author.id), "email": c.author.email} if c.author else None
@@ -565,23 +576,33 @@ def get_incident_timeline(
     try:
         from escalation.models import EscalationEvent
 
-        esc_events = EscalationEvent.objects.filter(
-            incident_escalation__incident=incident
-        ).select_related("level", "rule")
+        esc_events = (
+            EscalationEvent.objects.filter(incident_escalation__incident=incident)
+            .select_related("incident_escalation")
+            .order_by("triggered_at")
+        )
         for esc in esc_events:
+            trigger_display = (
+                esc.get_trigger_type_display()
+                if hasattr(esc, "get_trigger_type_display")
+                else esc.trigger_type
+            )
             timeline_events.append(
                 {
                     "id": f"escalation-{esc.id}",
                     "event_type": "escalation",
-                    "category": "system",
-                    "title": f"Escalation Level {esc.level.level_number} Triggered",
-                    "description": f"Trigger condition: {esc.trigger_type}",
+                    "category": "escalation",
+                    "title": f"Escalation Level {esc.level} Triggered",
+                    "description": f"Trigger: {trigger_display} · Target: {esc.target_type}",
                     "actor": None,
-                    "created_at": esc.created_at.isoformat(),
+                    "created_at": (esc.triggered_at or esc.created_at).isoformat(),
                     "is_internal": False,
                     "metadata": {
-                        "level_number": esc.level.level_number,
+                        "level_number": esc.level,
                         "trigger_type": esc.trigger_type,
+                        "target_type": esc.target_type,
+                        "target_reference": esc.target_reference,
+                        "status": esc.status,
                     },
                 }
             )

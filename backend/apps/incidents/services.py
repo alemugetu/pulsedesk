@@ -850,15 +850,13 @@ class IncidentWatcherService:
         )
 
         from notifications.services import NotificationService
-        from organizations.selectors import user_has_permission
 
         for w in watchers:
             if exclude_user and w.user_id == exclude_user.id:
                 continue
 
-            if is_internal and not user_has_permission(
-                w.user, incident.organization, "incident.view_internal_notes"
-            ):
+            # Internal notes are strictly private to the note author and must be hidden from other developers/watchers
+            if is_internal:
                 continue
 
             try:

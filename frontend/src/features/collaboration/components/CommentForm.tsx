@@ -150,7 +150,7 @@ export function CommentForm({
         <div className="flex items-center gap-2 p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/25 text-[11px] text-amber-600 dark:text-amber-400">
           <Lock className="w-3.5 h-3.5 shrink-0" />
           <span>
-            <strong>Private Team Note:</strong> This note is strictly confidential and visible only to authorized internal team members.
+            <strong>Private Note (Author Only):</strong> This internal note is private to you and hidden from all other developers and users.
           </span>
         </div>
       )}
@@ -164,7 +164,7 @@ export function CommentForm({
         }`}
         placeholder={
           isInternal
-            ? 'Write a private internal note for the team (root causes, triage, credentials)...'
+            ? 'Write a private internal note (visible only to you as author)...'
             : 'Add a customer-visible response or update...'
         }
         value={body}

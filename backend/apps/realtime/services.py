@@ -409,9 +409,12 @@ class RealtimeEventService:
             str(comment.incident.organization_id),
             comment_data,
         )
-        group_name = RealtimeEventService._get_channel_group_name(
-            str(comment.incident.organization_id)
-        )
+        if getattr(comment, "is_internal", False):
+            group_name = f"user_{comment.author_id}"
+        else:
+            group_name = RealtimeEventService._get_channel_group_name(
+                str(comment.incident.organization_id)
+            )
 
         transaction.on_commit(
             lambda: RealtimeEventService._publish_event_sync(group_name, event_envelope)
@@ -433,9 +436,12 @@ class RealtimeEventService:
             str(comment.incident.organization_id),
             comment_data,
         )
-        group_name = RealtimeEventService._get_channel_group_name(
-            str(comment.incident.organization_id)
-        )
+        if getattr(comment, "is_internal", False):
+            group_name = f"user_{comment.author_id}"
+        else:
+            group_name = RealtimeEventService._get_channel_group_name(
+                str(comment.incident.organization_id)
+            )
 
         transaction.on_commit(
             lambda: RealtimeEventService._publish_event_sync(group_name, event_envelope)

@@ -126,6 +126,7 @@ class EscalationPolicyCreateSerializer(serializers.Serializer):
     )
     is_active = serializers.BooleanField(default=True)
     is_default = serializers.BooleanField(default=False)
+    auto_create_rules = serializers.BooleanField(default=False, required=False)
 
     def validate_name(self, value):
         if not value.strip():

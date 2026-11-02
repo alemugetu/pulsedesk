@@ -122,6 +122,7 @@ class EscalationPolicyService:
         description: str = "",
         is_active: bool = True,
         is_default: bool = False,
+        auto_create_rules: bool = False,
     ) -> EscalationPolicy:
         """
         Create an escalation policy for an organization.
@@ -168,6 +169,19 @@ class EscalationPolicyService:
             is_active=is_active,
             is_default=is_default,
         )
+
+        if auto_create_rules:
+            EscalationRule.objects.get_or_create(
+                policy=policy,
+                trigger_type=EscalationTriggerType.RESPONSE_BREACH,
+                defaults={"is_active": True},
+            )
+            EscalationRule.objects.get_or_create(
+                policy=policy,
+                trigger_type=EscalationTriggerType.RESOLUTION_BREACH,
+                defaults={"is_active": True},
+            )
+
         return policy
 
     @staticmethod
@@ -726,6 +740,27 @@ class EscalationEvaluationService:
                     escalation=escalation,
                     level=level,
                 )
+
+                # Record incident audit log for the escalation event
+                try:
+                    from audit_logs.models import AuditAction
+                    from audit_logs.services import AuditLogService
+
+                    AuditLogService.log(
+                        organization=escalation.incident.organization,
+                        actor=None,
+                        action=AuditAction.ESCALATION_TRIGGERED,
+                        resource_type="incident",
+                        resource_id=str(escalation.incident.id),
+                        changes={
+                            "escalation_level": level.level,
+                            "trigger_type": trigger_type,
+                            "target_type": level.target_type,
+                            "event_id": str(event.id),
+                        },
+                    )
+                except Exception:
+                    pass
 
         except IntegrityError:
             # Already exists — idempotent.

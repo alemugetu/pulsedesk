@@ -5,7 +5,7 @@ from rest_framework.test import APIClient
 from comments.models import Comment
 from comments.services import CommentService
 from incidents.services import IncidentService
-from organizations.models import Membership, MembershipStatus
+from organizations.models import Membership, MembershipStatus, Role
 from organizations.services import OrganizationService
 from rest_framework_simplejwt.tokens import RefreshToken
 
@@ -244,3 +244,64 @@ class CommentViewTest(TestCase):
         response = self.client.get(url)
 
         self.assertEqual(response.status_code, 404)
+
+    def test_internal_note_visibility_author_only(self):
+        """
+        Verify that internal notes are strictly private to the author who created them.
+        Other organization members/developers cannot see or read them.
+        """
+        # Create second user in the same organization with active membership
+        other_user = User.objects.create_user(email="dev2@example.com", password="Password123!")
+        agent_role = Role.objects.get(organization=self.org, slug="agent", is_system_role=True)
+        Membership.objects.create(
+            user=other_user,
+            organization=self.org,
+            role=agent_role,
+            status=MembershipStatus.ACTIVE,
+        )
+
+        # User 1 (self.user) creates public comment and internal note
+        public_comment = CommentService.create_comment(
+            incident=self.incident,
+            author=self.user,
+            body="Public update for everyone",
+            is_internal=False,
+        )
+        internal_note = CommentService.create_comment(
+            incident=self.incident,
+            author=self.user,
+            body="Private internal note by user 1",
+            is_internal=True,
+        )
+
+        # 1. As User 1 (author): should see BOTH comments (2)
+        url = f"/api/v1/organizations/{self.org.id}/incidents/{self.incident.id}/comments/"
+        res_user1 = self.client.get(url)
+        self.assertEqual(res_user1.status_code, 200)
+        items_user1 = res_user1.data.get("results", res_user1.data)
+        self.assertEqual(len(items_user1), 2)
+        self.assertTrue(any(c["id"] == str(internal_note.id) for c in items_user1))
+
+        # 2. As User 2 (other developer): should ONLY see public comment (1), internal note is hidden
+        refresh_other = RefreshToken.for_user(other_user)
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {refresh_other.access_token}")
+
+        res_user2 = self.client.get(url)
+        self.assertEqual(res_user2.status_code, 200)
+        items_user2 = res_user2.data.get("results", res_user2.data)
+        self.assertEqual(len(items_user2), 1)
+        self.assertEqual(items_user2[0]["id"], str(public_comment.id))
+        self.assertFalse(any(c["id"] == str(internal_note.id) for c in items_user2))
+
+        # 3. User 2 direct GET on User 1's internal note should return 404 (NotFound)
+        note_detail_url = f"/api/v1/organizations/{self.org.id}/incidents/{self.incident.id}/comments/{internal_note.id}/"
+        res_detail = self.client.get(note_detail_url)
+        self.assertEqual(res_detail.status_code, 404)
+
+        # 4. User 2 direct PATCH on User 1's internal note should return 404
+        res_patch = self.client.patch(note_detail_url, {"body": "Hacked body"})
+        self.assertEqual(res_patch.status_code, 404)
+
+        # 5. User 2 direct DELETE on User 1's internal note should return 404
+        res_delete = self.client.delete(note_detail_url)
+        self.assertEqual(res_delete.status_code, 404)
