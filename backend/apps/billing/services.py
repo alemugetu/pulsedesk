@@ -11,7 +11,7 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from django.core.exceptions import ValidationError
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from audit_logs.models import AuditAction
@@ -127,22 +127,37 @@ class BillingService:
         tx_ref = cls.generate_tx_ref(organization)
         meta = metadata.copy() if metadata else {}
 
-        tx = PaymentTransaction.objects.create(
-            tx_ref=tx_ref,
-            idempotency_key=idempotency_key,
-            organization=organization,
-            subscription=current_sub,
-            plan=plan,
-            billing_cycle=billing_cycle,
-            payment_type=payment_type,
-            payment_method_type=payment_method_type,
-            payment_method_config=payment_method_config,
-            amount=amount,
-            currency=plan.currency,
-            status=PaymentTransactionStatus.PENDING,
-            initiated_by=initiated_by,
-            metadata=meta,
-        )
+        try:
+            tx = PaymentTransaction.objects.create(
+                tx_ref=tx_ref,
+                idempotency_key=idempotency_key,
+                organization=organization,
+                subscription=current_sub,
+                plan=plan,
+                billing_cycle=billing_cycle,
+                payment_type=payment_type,
+                payment_method_type=payment_method_type,
+                payment_method_config=payment_method_config,
+                amount=amount,
+                currency=plan.currency,
+                status=PaymentTransactionStatus.PENDING,
+                initiated_by=initiated_by,
+                metadata=meta,
+            )
+        except IntegrityError:
+            if idempotency_key:
+                existing = PaymentTransaction.objects.filter(
+                    idempotency_key=idempotency_key,
+                    organization=organization,
+                ).first()
+                if existing:
+                    logger.info(
+                        "Idempotency hit after concurrent insert for key %s (tx_ref=%s)",
+                        idempotency_key,
+                        existing.tx_ref,
+                    )
+                    return existing
+            raise
 
         # Audit recording
         AuditLogService.log(
@@ -189,6 +204,13 @@ class BillingService:
         Transition transaction status with validation guards and audit tracking.
         When new_status is SUCCESSFUL, generates Invoice and safely activates subscription.
         """
+        # Concurrency guard: lock transaction row to prevent race conditions during state transitions
+        if transaction_obj.pk:
+            PaymentTransaction.objects.select_for_update().filter(pk=transaction_obj.pk).values(
+                "id"
+            ).first()
+            transaction_obj.refresh_from_db()
+
         if transaction_obj.is_settled and new_status != PaymentTransactionStatus.SUCCESSFUL:
             raise ValidationError(
                 f"Transaction '{transaction_obj.tx_ref}' is already settled and cannot be modified."

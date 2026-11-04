@@ -3,21 +3,28 @@ Tests for Payment Verification, Administrative Approval/Rejection, and Reconcili
 Startup Capability 04 — Phase 04D: Payment Verification & Reconciliation.
 """
 
+from datetime import timedelta
 from decimal import Decimal
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.management import call_command
 from django.test import TestCase
+from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APIClient
 
 from audit_logs.models import AuditAction, AuditLog
+from billing.chapa import ChapaClient
 from billing.models import (
     Invoice,
     PaymentMethodConfig,
     PaymentMethodType,
+    PaymentTransaction,
     PaymentTransactionStatus,
 )
+from billing.reconciliation import PaymentReconciliationService
 from billing.services import BillingService
 from organizations.models import Membership, MembershipStatus, Organization
 from subscriptions.models import BillingCycle, Plan, Subscription
@@ -248,3 +255,132 @@ class PaymentReconciliationTests(TestCase):
         self.assertEqual(data["successful_count"], 1)
         self.assertEqual(data["currency"], "ETB")
         self.assertIsInstance(data["channels"], list)
+
+    @patch.object(ChapaClient, "verify_transaction")
+    def test_reconcile_gateway_transactions_sweep_and_settle(self, mock_verify):
+        """Active gateway reconciliation verifies and settles eligible pending Chapa payments."""
+        now = timezone.now()
+        chapa_tx = BillingService.initiate_transaction(
+            organization=self.organization,
+            plan=self.plan,
+            billing_cycle=BillingCycle.MONTHLY,
+            payment_method_type=PaymentMethodType.CHAPA,
+            initiated_by=self.tenant_user,
+        )
+        # Backdate transaction by 30 minutes so it falls into the reconciliation window
+        PaymentTransaction.objects.filter(id=chapa_tx.id).update(
+            created_at=now - timedelta(minutes=30)
+        )
+
+        mock_verify.return_value = {
+            "status": "success",
+            "data": {
+                "tx_ref": chapa_tx.tx_ref,
+                "amount": str(chapa_tx.amount),
+                "currency": "ETB",
+                "status": "success",
+                "reference": "CHAPA-RECON-OK-1",
+            },
+        }
+
+        result = PaymentReconciliationService.reconcile_gateway_transactions(
+            older_than_minutes=15,
+            max_records=10,
+        )
+
+        self.assertEqual(result["checked"], 1)
+        self.assertEqual(result["settled"], 1)
+        self.assertIn(chapa_tx.tx_ref, result["settled_tx_refs"])
+
+        chapa_tx.refresh_from_db()
+        self.assertEqual(chapa_tx.status, PaymentTransactionStatus.SUCCESSFUL)
+        self.assertTrue(Invoice.objects.filter(transaction=chapa_tx).exists())
+        self.assertTrue(Subscription.objects.filter(organization=self.organization).exists())
+        self.assertTrue(
+            AuditLog.objects.filter(action=AuditAction.BILLING_RECONCILIATION_RUN).exists()
+        )
+
+    @patch.object(ChapaClient, "verify_transaction")
+    def test_reconcile_gateway_transactions_auto_expire_stale(self, mock_verify):
+        """Pending gateway transactions older than auto_expire_hours are transitioned to CANCELLED."""
+        now = timezone.now()
+        chapa_tx = BillingService.initiate_transaction(
+            organization=self.organization,
+            plan=self.plan,
+            billing_cycle=BillingCycle.MONTHLY,
+            payment_method_type=PaymentMethodType.CHAPA,
+            initiated_by=self.tenant_user,
+        )
+        # Backdate transaction by 30 hours
+        PaymentTransaction.objects.filter(id=chapa_tx.id).update(
+            created_at=now - timedelta(hours=30)
+        )
+
+        # Chapa reports it is still pending
+        mock_verify.return_value = {
+            "status": "success",
+            "data": {
+                "tx_ref": chapa_tx.tx_ref,
+                "status": "pending",
+            },
+        }
+
+        result = PaymentReconciliationService.reconcile_gateway_transactions(
+            older_than_minutes=15,
+            auto_expire_hours=24,
+        )
+
+        self.assertEqual(result["checked"], 1)
+        self.assertEqual(result["expired"], 1)
+
+        chapa_tx.refresh_from_db()
+        self.assertEqual(chapa_tx.status, PaymentTransactionStatus.CANCELLED)
+
+    @patch.object(ChapaClient, "verify_transaction")
+    def test_platform_reconciliation_sync_api_view(self, mock_verify):
+        """Platform staff can trigger reconciliation sweep via POST API, while non-staff is forbidden."""
+        mock_verify.return_value = {"status": "success", "data": {"status": "pending"}}
+
+        # Non-staff request -> 403 Forbidden
+        self.client.force_authenticate(user=self.tenant_user)
+        sync_url = "/api/v1/platform/billing/reconciliation/sync/"
+        res_forbidden = self.client.post(sync_url, {}, format="json")
+        self.assertEqual(res_forbidden.status_code, status.HTTP_403_FORBIDDEN)
+
+        # Staff request -> 200 OK with summary response
+        self.client.force_authenticate(user=self.platform_staff)
+        res_staff = self.client.post(
+            sync_url,
+            {"older_than_minutes": 10, "max_records": 25},
+            format="json",
+        )
+        self.assertEqual(res_staff.status_code, status.HTTP_200_OK)
+        self.assertIn("checked", res_staff.data)
+        self.assertIn("settled", res_staff.data)
+        self.assertIn("expired", res_staff.data)
+
+    @patch.object(ChapaClient, "verify_transaction")
+    def test_reconcile_payments_management_command(self, mock_verify):
+        """The reconcile_payments management command executes cleanly via CLI."""
+        mock_verify.return_value = {"status": "success", "data": {"status": "pending"}}
+        call_command("reconcile_payments", "--older-than-minutes=10", "--max-records=5")
+
+    @patch.object(PaymentReconciliationService, "reconcile_gateway_transactions")
+    def test_reconcile_gateway_payments_celery_task(self, mock_reconcile):
+        """Scheduled Celery beat task invokes PaymentReconciliationService cleanly."""
+        from billing.tasks import reconcile_gateway_payments
+
+        mock_reconcile.return_value = {
+            "checked": 3,
+            "settled": 1,
+            "failed": 0,
+            "expired": 0,
+            "still_pending": 2,
+            "settled_tx_refs": ["PD-TX-TEST-1"],
+            "errors": [],
+        }
+
+        task_result = reconcile_gateway_payments(older_than_minutes=15, max_records=50)
+        self.assertEqual(task_result["checked"], 3)
+        self.assertEqual(task_result["settled"], 1)
+        mock_reconcile.assert_called_once_with(older_than_minutes=15, max_records=50)

@@ -28,15 +28,25 @@ import {
   downloadTenantReceipt,
   getTenantReceiptBlob,
 } from '../api/billingApi';
-import { usePaymentTransactionDetail } from '../hooks/useBilling';
-import type { PaymentTransaction } from '../types/billing.types';
+import {
+  downloadPlatformReceipt,
+  getPlatformReceiptBlob,
+} from '../api/platformBillingApi';
+import {
+  usePaymentTransactionDetail,
+  usePlatformTransactionDetail,
+} from '../hooks/useBilling';
+import type { PaymentTransaction, PlatformPaymentTransaction } from '../types/billing.types';
+import { InvoiceDetailModal } from './InvoiceDetailModal';
 
 interface PaymentDetailModalProps {
   isOpen: boolean;
   onClose: () => void;
   transaction: PaymentTransaction | null;
-  organizationId: string;
+  organizationId?: string;
+  organizationName?: string;
   onOpenReceiptUpload?: (tx: PaymentTransaction) => void;
+  isPlatform?: boolean;
 }
 
 export function PaymentDetailModal({
@@ -44,11 +54,14 @@ export function PaymentDetailModal({
   onClose,
   transaction,
   organizationId,
+  organizationName,
   onOpenReceiptUpload,
+  isPlatform = false,
 }: PaymentDetailModalProps) {
   const [copied, setCopied] = useState(false);
   const [isInspectingReceipt, setIsInspectingReceipt] = useState(false);
   const [isDownloadingReceipt, setIsDownloadingReceipt] = useState(false);
+  const [isInvoiceOpen, setIsInvoiceOpen] = useState(false);
   const [receiptPreview, setReceiptPreview] = useState<{
     objectUrl: string;
     mimeType: string;
@@ -56,10 +69,18 @@ export function PaymentDetailModal({
   } | null>(null);
   const [receiptError, setReceiptError] = useState<string | null>(null);
 
-  const { data: detail, isLoading } = usePaymentTransactionDetail(
-    transaction?.id || '',
-    organizationId
+  const isPlatformMode = Boolean(isPlatform || !organizationId);
+
+  const tenantQuery = usePaymentTransactionDetail(
+    !isPlatformMode && transaction?.id ? transaction.id : '',
+    organizationId || ''
   );
+  const platformQuery = usePlatformTransactionDetail(
+    isPlatformMode && transaction?.id ? transaction.id : ''
+  );
+
+  const detail = isPlatformMode ? platformQuery.data : tenantQuery.data;
+  const isLoading = isPlatformMode ? platformQuery.isLoading : tenantQuery.isLoading;
 
   if (!isOpen || !transaction) return null;
 
@@ -125,7 +146,9 @@ export function PaymentDetailModal({
     }
     setIsInspectingReceipt(true);
     try {
-      const preview = await getTenantReceiptBlob(organizationId, current.id);
+      const preview = isPlatformMode
+        ? await getPlatformReceiptBlob(current.id)
+        : await getTenantReceiptBlob(organizationId || '', current.id);
       setReceiptPreview(preview);
     } catch (err: unknown) {
       const errorObj = err as { detail?: string; message?: string };
@@ -141,11 +164,18 @@ export function PaymentDetailModal({
     setReceiptError(null);
     setIsDownloadingReceipt(true);
     try {
-      await downloadTenantReceipt(
-        organizationId,
-        current.id,
-        current.receipt_original_name
-      );
+      if (isPlatformMode) {
+        await downloadPlatformReceipt(
+          current.id,
+          current.receipt_original_name
+        );
+      } else {
+        await downloadTenantReceipt(
+          organizationId || '',
+          current.id,
+          current.receipt_original_name
+        );
+      }
     } catch (err: unknown) {
       const errorObj = err as { detail?: string; message?: string };
       setReceiptError(
@@ -251,9 +281,23 @@ export function PaymentDetailModal({
               <span className="text-xs text-muted-foreground flex items-center gap-1.5 mb-1">
                 <FileText className="w-3.5 h-3.5" /> Invoice
               </span>
-              <span className="font-medium text-foreground font-mono">
-                {current.invoice_number || 'Pending Settlement'}
-              </span>
+              {current.invoice_number ? (
+                <button
+                  type="button"
+                  onClick={() => setIsInvoiceOpen(true)}
+                  className="font-medium text-primary font-mono text-left hover:underline flex items-center gap-1 group/inv cursor-pointer"
+                  title="View official invoice"
+                >
+                  <span>{current.invoice_number}</span>
+                  <span className="text-[10px] text-primary/70 font-sans group-hover/inv:text-primary">
+                    (View)
+                  </span>
+                </button>
+              ) : (
+                <span className="font-medium text-foreground font-mono">
+                  Pending Settlement
+                </span>
+              )}
             </div>
           </div>
 
@@ -493,6 +537,21 @@ export function PaymentDetailModal({
           </Button>
         </div>
       </div>
+
+      {/* Formal Tax Invoice Modal */}
+      <InvoiceDetailModal
+        isOpen={isInvoiceOpen}
+        onClose={() => setIsInvoiceOpen(false)}
+        transaction={current}
+        invoice={detail?.invoice}
+        organizationName={
+          detail?.organization_name ||
+          ('organization_name' in current
+            ? (current as PlatformPaymentTransaction).organization_name
+            : organizationName)
+        }
+        onDownloadReceiptSlip={current.receipt_url ? handleDownloadSlip : undefined}
+      />
     </div>
   );
 }

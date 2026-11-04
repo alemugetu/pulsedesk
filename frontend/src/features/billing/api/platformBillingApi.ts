@@ -193,3 +193,33 @@ export async function getPlatformReceiptBlob(
   };
 }
 
+export interface ReconciliationSyncPayload {
+  older_than_minutes?: number;
+  max_records?: number;
+  auto_expire_hours?: number;
+}
+
+export interface ReconciliationSyncResponse {
+  checked: number;
+  settled: number;
+  failed: number;
+  expired: number;
+  still_pending: number;
+  settled_tx_refs: string[];
+  errors: Array<{ tx_ref: string; error: string }>;
+  timestamp: string;
+}
+
+/**
+ * Execute on-demand payment gateway reconciliation sweep.
+ * POST /api/v1/platform/billing/reconciliation/sync/
+ */
+export async function reconcilePlatformTransactions(
+  payload?: ReconciliationSyncPayload
+): Promise<ReconciliationSyncResponse> {
+  return api.post<ReconciliationSyncResponse>(
+    '/api/v1/platform/billing/reconciliation/sync/',
+    payload || {}
+  );
+}
+

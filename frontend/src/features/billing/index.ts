@@ -18,3 +18,4 @@ export * from './components/ReceiptUploadModal';
 export * from './components/PaymentMethodChoiceModal';
 export * from './components/PlatformPaymentMethodModal';
 export * from './components/PlatformPaymentMethodsCard';
+export * from './components/InvoiceDetailModal';

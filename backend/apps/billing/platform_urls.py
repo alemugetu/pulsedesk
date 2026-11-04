@@ -38,6 +38,11 @@ urlpatterns = [
         name="reconciliation",
     ),
     path(
+        "reconciliation/sync/",
+        views.PlatformBillingReconciliationSyncView.as_view(),
+        name="reconciliation-sync",
+    ),
+    path(
         "payment-methods/",
         views.PlatformPaymentMethodListView.as_view(),
         name="payment-methods",

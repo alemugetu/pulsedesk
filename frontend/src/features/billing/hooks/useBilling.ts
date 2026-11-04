@@ -26,8 +26,10 @@ import {
   getPlatformReconciliationSummary,
   getPlatformTransactionDetail,
   getPlatformTransactions,
+  reconcilePlatformTransactions,
   rejectPlatformTransaction,
   updatePlatformPaymentMethod,
+  type ReconciliationSyncPayload,
 } from '../api/platformBillingApi';
 import type {
   ChapaInitializePayload,
@@ -387,6 +389,22 @@ export function usePlatformReconciliationSummary(organizationId?: string) {
     queryKey: billingKeys.reconciliation(organizationId),
     queryFn: () => getPlatformReconciliationSummary(organizationId),
     staleTime: 30 * 1000,
+  });
+}
+
+/**
+ * Platform staff mutation to trigger an on-demand gateway reconciliation sweep.
+ */
+export function usePlatformReconcileSync() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload?: ReconciliationSyncPayload) =>
+      reconcilePlatformTransactions(payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: billingKeys.all });
+      queryClient.invalidateQueries({ queryKey: ['tenant-subscription'] });
+    },
   });
 }
 

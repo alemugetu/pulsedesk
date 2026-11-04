@@ -23,10 +23,12 @@ import { Button } from '../../../components/ui/Button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../../components/ui/Card';
 import { Input } from '../../../components/ui/Input';
 import { Loading } from '../../../components/ui/Loading';
+import { downloadTenantReceipt } from '../api/billingApi';
 import { useAvailablePlans, useBillingHistory } from '../hooks/useBilling';
 import type { PaymentTransaction, PaymentTransactionStatus } from '../types/billing.types';
 import { useTenantSubscription } from '../../subscriptions';
 import { ChapaCheckoutModal } from './ChapaCheckoutModal';
+import { InvoiceDetailModal } from './InvoiceDetailModal';
 import { ManualPaymentModal } from './ManualPaymentModal';
 import { PaymentDetailModal } from './PaymentDetailModal';
 import { PaymentMethodsModal } from './PaymentMethodsModal';
@@ -34,13 +36,19 @@ import { ReceiptUploadModal } from './ReceiptUploadModal';
 
 interface BillingHistoryCardProps {
   organizationId: string;
+  organizationName?: string;
 }
 
-export function BillingHistoryCard({ organizationId }: BillingHistoryCardProps) {
+export function BillingHistoryCard({
+  organizationId,
+  organizationName,
+}: BillingHistoryCardProps) {
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedTx, setSelectedTx] = useState<PaymentTransaction | null>(null);
+  const [selectedInvoiceTx, setSelectedInvoiceTx] = useState<PaymentTransaction | null>(null);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
+  const [isInvoiceModalOpen, setIsInvoiceModalOpen] = useState(false);
   const [isMethodsOpen, setIsMethodsOpen] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [isManualModalOpen, setIsManualModalOpen] = useState(false);
@@ -281,9 +289,18 @@ export function BillingHistoryCard({ organizationId }: BillingHistoryCardProps) 
                       <td className="py-3 px-4">{getStatusBadge(tx.status)}</td>
                       <td className="py-3 px-4">
                         {tx.invoice_number ? (
-                          <span className="font-mono text-[11px] font-medium text-primary">
-                            {tx.invoice_number}
-                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedInvoiceTx(tx);
+                              setIsInvoiceModalOpen(true);
+                            }}
+                            className="font-mono text-[11px] font-semibold text-primary hover:underline inline-flex items-center gap-1 group/inv cursor-pointer"
+                            title="View official invoice"
+                          >
+                            <FileText className="w-3.5 h-3.5 text-primary/70 group-hover/inv:text-primary shrink-0" />
+                            <span>{tx.invoice_number}</span>
+                          </button>
                         ) : (
                           <span className="text-muted-foreground text-[11px]">—</span>
                         )}
@@ -297,6 +314,21 @@ export function BillingHistoryCard({ organizationId }: BillingHistoryCardProps) 
                       </td>
                       <td className="py-3 px-4 text-right whitespace-nowrap">
                         <div className="flex items-center justify-end gap-1">
+                          {Boolean(tx.invoice_number) && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => {
+                                setSelectedInvoiceTx(tx);
+                                setIsInvoiceModalOpen(true);
+                              }}
+                              className="h-7 px-2 text-xs gap-1 text-primary hover:text-primary/80"
+                              title="View formal tax invoice"
+                            >
+                              <FileText className="w-3.5 h-3.5" />
+                              Invoice
+                            </Button>
+                          )}
                           {tx.status === 'PENDING' && (
                             <Button
                               variant="ghost"
@@ -339,6 +371,7 @@ export function BillingHistoryCard({ organizationId }: BillingHistoryCardProps) 
         onClose={() => setIsDetailOpen(false)}
         transaction={selectedTx}
         organizationId={organizationId}
+        organizationName={organizationName}
         onOpenReceiptUpload={(tx) => {
           setSelectedReceiptTx(tx);
           setIsReceiptModalOpen(true);
@@ -387,6 +420,26 @@ export function BillingHistoryCard({ organizationId }: BillingHistoryCardProps) 
           plan={targetPlan}
         />
       )}
+
+      {/* Formal Tax Invoice Modal */}
+      <InvoiceDetailModal
+        isOpen={isInvoiceModalOpen}
+        onClose={() => {
+          setIsInvoiceModalOpen(false);
+          setSelectedInvoiceTx(null);
+        }}
+        transaction={selectedInvoiceTx}
+        organizationName={organizationName}
+        onDownloadReceiptSlip={() => {
+          if (selectedInvoiceTx?.receipt_url) {
+            downloadTenantReceipt(
+              organizationId,
+              selectedInvoiceTx.id,
+              selectedInvoiceTx.receipt_original_name
+            );
+          }
+        }}
+      />
     </>
   );
 }

@@ -308,6 +308,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "incidents.generate_recurring_incidents",
         "schedule": 300,  # Run every 5 minutes to sweep and instantiate due recurring incidents
     },
+    "billing-gateway-reconciliation": {
+        "task": "billing.reconcile_gateway_payments",
+        "schedule": 900,  # Run every 15 minutes to reconcile pending payments and sweep expired checkouts
+    },
 }
 
 # Use the database scheduler backend for Beat.  This allows the schedule to be

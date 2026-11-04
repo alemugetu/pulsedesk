@@ -10,7 +10,7 @@ import uuid
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.http import FileResponse
-from rest_framework import status
+from rest_framework import serializers, status
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -43,7 +43,12 @@ from billing.serializers import (
     ReceiptUploadSerializer,
 )
 from billing.services import BillingService, PaymentMethodConfigService
-from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
+from drf_spectacular.utils import (
+    OpenApiParameter,
+    OpenApiResponse,
+    extend_schema,
+    inline_serializer,
+)
 from organizations.models import Organization
 from organizations.permissions import IsOrganizationMember
 from platform_admin.permissions import IsPlatformStaff
@@ -921,6 +926,45 @@ class PlatformBillingReconciliationView(APIView):
         summary = PaymentReconciliationService.get_reconciliation_summary(organization_id=org_id)
         serializer = PaymentReconciliationSummarySerializer(summary)
         return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+@extend_schema(
+    tags=["Platform Billing"],
+    summary="Trigger active gateway payment reconciliation",
+    description="Sweeps pending payment gateway transactions, verifies statuses with gateway APIs, settles verified payments, and expires stale checkouts.",
+)
+class PlatformBillingReconciliationSyncView(APIView):
+    """Platform staff endpoint to execute on-demand gateway payment reconciliation."""
+
+    permission_classes = (IsAuthenticated, IsPlatformStaff)
+
+    @extend_schema(
+        operation_id="platform_billing_reconciliation_sync",
+        request=inline_serializer(
+            name="ReconciliationSyncRequest",
+            fields={
+                "older_than_minutes": serializers.IntegerField(default=15, required=False),
+                "max_records": serializers.IntegerField(default=50, required=False),
+                "auto_expire_hours": serializers.IntegerField(default=24, required=False),
+            },
+        ),
+        responses={
+            200: OpenApiResponse(description="Reconciliation sweep completed."),
+        },
+    )
+    def post(self, request):
+        older_than_minutes = int(request.data.get("older_than_minutes", 15))
+        max_records = int(request.data.get("max_records", 50))
+        auto_expire_hours = int(request.data.get("auto_expire_hours", 24))
+
+        result = PaymentReconciliationService.reconcile_gateway_transactions(
+            older_than_minutes=older_than_minutes,
+            max_records=max_records,
+            auto_expire_hours=auto_expire_hours,
+            operator=request.user,
+            request=request,
+        )
+        return Response(result, status=status.HTTP_200_OK)
 
 
 @extend_schema(

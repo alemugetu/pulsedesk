@@ -832,7 +832,7 @@ export function SubscriptionPage() {
             Audit trail of platform subscription charges, bank transfer verifications, and formal receipts.
           </p>
         </div>
-        <BillingHistoryCard organizationId={orgId} />
+        <BillingHistoryCard organizationId={orgId} organizationName={currentOrganization?.name} />
       </div>
 
       {/* =========================================================================

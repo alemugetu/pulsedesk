@@ -113,6 +113,10 @@ class AuditAction(models.TextChoices):
         "billing.payment_method_config_updated",
         "Payment Method Config Updated",
     )
+    BILLING_RECONCILIATION_RUN = (
+        "billing.reconciliation_run",
+        "Billing Reconciliation Run",
+    )
 
 
 class AuditLog(BaseModel):

@@ -6,6 +6,7 @@ Startup Capability 04 — Phase 04D: Payment Verification & Reconciliation.
 from __future__ import annotations
 
 import logging
+from datetime import timedelta
 from typing import Any
 
 from django.core.exceptions import ValidationError
@@ -16,6 +17,7 @@ from django.utils import timezone
 from audit_logs.models import AuditAction
 from audit_logs.services import AuditLogService
 from billing.models import (
+    PaymentMethodType,
     PaymentTransaction,
     PaymentTransactionStatus,
 )
@@ -300,3 +302,125 @@ class PaymentReconciliationService:
             "cancelled_count": counts_dict.get(PaymentTransactionStatus.CANCELLED, 0),
             "channels": channels,
         }
+
+    @classmethod
+    def reconcile_gateway_transactions(
+        cls,
+        older_than_minutes: int = 15,
+        max_records: int = 50,
+        auto_expire_hours: int = 24,
+        operator=None,
+        request=None,
+    ) -> dict[str, Any]:
+        """
+        Actively reconcile pending payment gateway transactions (e.g. Chapa).
+
+        Scans for transactions in PENDING status that are at least `older_than_minutes` old.
+        Queries the payment gateway directly to verify payment settlement.
+        - If paid on gateway: transitions to SUCCESSFUL, creates formal invoice, and activates subscription.
+        - If failed/cancelled on gateway: transitions to FAILED.
+        - If still pending after `auto_expire_hours`: transitions to CANCELLED (stale/abandoned checkout).
+        """
+        from billing.chapa import ChapaAPIError, ChapaService
+
+        now = timezone.now()
+        cutoff_pending = now - timedelta(minutes=max(1, older_than_minutes))
+        cutoff_expire = now - timedelta(hours=max(1, auto_expire_hours))
+
+        candidates = (
+            PaymentTransaction.objects.filter(
+                payment_method_type=PaymentMethodType.CHAPA,
+                status=PaymentTransactionStatus.PENDING,
+                created_at__lte=cutoff_pending,
+            )
+            .select_related("organization", "plan")
+            .order_by("created_at")[:max_records]
+        )
+
+        checked_count = 0
+        settled_count = 0
+        failed_count = 0
+        expired_count = 0
+        still_pending_count = 0
+        settled_tx_refs: list[str] = []
+        errors: list[dict[str, str]] = []
+
+        for tx in candidates:
+            checked_count += 1
+            try:
+                result_tx = ChapaService.verify_and_settle(
+                    tx_ref=tx.tx_ref,
+                    actor=operator,
+                    request=request,
+                )
+                if result_tx.status == PaymentTransactionStatus.SUCCESSFUL:
+                    settled_count += 1
+                    settled_tx_refs.append(result_tx.tx_ref)
+                elif result_tx.status in {
+                    PaymentTransactionStatus.FAILED,
+                    PaymentTransactionStatus.CANCELLED,
+                }:
+                    failed_count += 1
+                else:
+                    if tx.created_at <= cutoff_expire:
+                        BillingService.transition_status(
+                            transaction_obj=tx,
+                            new_status=PaymentTransactionStatus.CANCELLED,
+                            actor=operator,
+                            failure_reason=(
+                                f"Checkout session expired after {auto_expire_hours} hours "
+                                "without payment completion."
+                            ),
+                            request=request,
+                        )
+                        expired_count += 1
+                    else:
+                        still_pending_count += 1
+
+            except (ChapaAPIError, ValidationError) as exc:
+                err_str = str(exc)
+                logger.warning(
+                    "Reconciliation error on tx_ref=%s: %s",
+                    tx.tx_ref,
+                    err_str,
+                )
+                errors.append({"tx_ref": tx.tx_ref, "error": err_str})
+
+        # Record reconciliation audit logs for touched organizations
+        for tx in candidates:
+            if tx.tx_ref in settled_tx_refs:
+                AuditLogService.log(
+                    organization=tx.organization,
+                    action=AuditAction.BILLING_RECONCILIATION_RUN,
+                    resource_type="billing.PaymentTransaction",
+                    resource_id=str(tx.id),
+                    actor=operator,
+                    changes={
+                        "tx_ref": tx.tx_ref,
+                        "status": PaymentTransactionStatus.SUCCESSFUL,
+                        "action": "gateway_reconciliation_settled",
+                    },
+                    request=request,
+                )
+
+        result = {
+            "checked": checked_count,
+            "settled": settled_count,
+            "failed": failed_count,
+            "expired": expired_count,
+            "still_pending": still_pending_count,
+            "settled_tx_refs": settled_tx_refs,
+            "errors": errors,
+            "timestamp": now.isoformat(),
+        }
+
+        logger.info(
+            "Gateway reconciliation completed: checked=%d settled=%d failed=%d expired=%d pending=%d",
+            checked_count,
+            settled_count,
+            failed_count,
+            expired_count,
+            still_pending_count,
+        )
+
+        return result

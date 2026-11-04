@@ -13,6 +13,7 @@ import {
   FileCheck,
   FileText,
   Receipt,
+  RefreshCw,
   Search,
   ShieldAlert,
   TrendingUp,
@@ -24,8 +25,14 @@ import { Button } from '../../../components/ui/Button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../../components/ui/Card';
 import { Input } from '../../../components/ui/Input';
 import { Loading } from '../../../components/ui/Loading';
-import { usePlatformReconciliationSummary, usePlatformTransactions } from '../hooks/useBilling';
+import { downloadPlatformReceipt } from '../api/platformBillingApi';
+import {
+  usePlatformReconcileSync,
+  usePlatformReconciliationSummary,
+  usePlatformTransactions,
+} from '../hooks/useBilling';
 import type { PaymentTransaction, PlatformPaymentTransaction } from '../types/billing.types';
+import { InvoiceDetailModal } from './InvoiceDetailModal';
 import { PaymentDetailModal } from './PaymentDetailModal';
 import { PaymentReviewModal } from './PaymentReviewModal';
 
@@ -42,8 +49,34 @@ export function PlatformBillingLedgerCard({
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedTx, setSelectedTx] = useState<PaymentTransaction | null>(null);
   const [selectedReviewTx, setSelectedReviewTx] = useState<PlatformPaymentTransaction | null>(null);
+  const [selectedInvoiceTx, setSelectedInvoiceTx] = useState<PlatformPaymentTransaction | null>(null);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
+  const [isInvoiceModalOpen, setIsInvoiceModalOpen] = useState(false);
   const [isReviewOpen, setIsReviewOpen] = useState(false);
+  const [syncOutcome, setSyncOutcome] = useState<{
+    checked: number;
+    settled: number;
+    failed: number;
+    expired: number;
+    still_pending: number;
+  } | null>(null);
+
+  const reconcileMutation = usePlatformReconcileSync();
+
+  const handleReconcileSync = async () => {
+    try {
+      const res = await reconcileMutation.mutateAsync({ older_than_minutes: 1 });
+      setSyncOutcome({
+        checked: res.checked,
+        settled: res.settled,
+        failed: res.failed,
+        expired: res.expired,
+        still_pending: res.still_pending,
+      });
+    } catch {
+      // Error handled by mutation
+    }
+  };
 
   const { data: transactions = [], isLoading, error } = usePlatformTransactions({
     organization_id: organizationId,
@@ -181,7 +214,44 @@ export function PlatformBillingLedgerCard({
                   Platform administrative payment audit trail and settlement records
                 </CardDescription>
               </div>
+
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleReconcileSync}
+                disabled={reconcileMutation.isPending}
+                className="gap-1.5 text-xs h-8 self-start sm:self-auto border-primary/30 hover:bg-primary/5"
+                title="Trigger automated settlement sweep for pending gateway payments"
+              >
+                <RefreshCw
+                  className={`w-3.5 h-3.5 text-primary ${
+                    reconcileMutation.isPending ? 'animate-spin' : ''
+                  }`}
+                />
+                <span>{reconcileMutation.isPending ? 'Reconciling...' : 'Reconcile Gateway'}</span>
+              </Button>
             </div>
+
+            {/* Reconciliation Sweep Outcome Alert */}
+            {syncOutcome && (
+              <div className="mt-3 p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-xs flex items-center justify-between animate-in fade-in">
+                <div className="flex items-center gap-2 text-foreground font-medium">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>
+                    Reconciliation sweep completed: {syncOutcome.checked} checked (
+                    {syncOutcome.settled} settled, {syncOutcome.failed} failed, {syncOutcome.expired}{' '}
+                    expired, {syncOutcome.still_pending} still pending).
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSyncOutcome(null)}
+                  className="p-1 text-muted-foreground hover:text-foreground"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
 
             {/* Filters & Search Toolbar */}
             <div className="pt-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
@@ -259,6 +329,7 @@ export function PlatformBillingLedgerCard({
                       <th className="py-3 px-4">Amount</th>
                       <th className="py-3 px-4">Method</th>
                       <th className="py-3 px-4">Status</th>
+                      <th className="py-3 px-4">Invoice</th>
                       <th className="py-3 px-4">Bank / Gateway Ref</th>
                       <th className="py-3 px-4">Date</th>
                       <th className="py-3 px-4 text-right">Action</th>
@@ -296,6 +367,24 @@ export function PlatformBillingLedgerCard({
                           </span>
                         </td>
                         <td className="py-3 px-4">{getStatusBadge(tx.status)}</td>
+                        <td className="py-3 px-4">
+                          {tx.invoice_number ? (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedInvoiceTx(tx);
+                                setIsInvoiceModalOpen(true);
+                              }}
+                              className="font-mono text-[11px] font-semibold text-primary hover:underline inline-flex items-center gap-1 group/inv cursor-pointer"
+                              title="View official tax invoice"
+                            >
+                              <FileText className="w-3.5 h-3.5 text-primary/70 group-hover/inv:text-primary shrink-0" />
+                              <span>{tx.invoice_number}</span>
+                            </button>
+                          ) : (
+                            <span className="text-muted-foreground text-[11px]">—</span>
+                          )}
+                        </td>
                         <td className="py-3 px-4 font-mono text-[11px] text-muted-foreground">
                           {tx.bank_reference || tx.gateway_reference || '—'}
                         </td>
@@ -308,6 +397,21 @@ export function PlatformBillingLedgerCard({
                         </td>
                         <td className="py-3 px-4 text-right">
                           <div className="flex items-center justify-end gap-1">
+                            {Boolean(tx.invoice_number) && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => {
+                                  setSelectedInvoiceTx(tx);
+                                  setIsInvoiceModalOpen(true);
+                                }}
+                                className="h-7 px-2 text-xs gap-1 text-primary hover:text-primary/80"
+                                title="View formal tax invoice"
+                              >
+                                <FileText className="w-3.5 h-3.5" />
+                                Invoice
+                              </Button>
+                            )}
                             {tx.status === 'PENDING' ? (
                               <Button
                                 size="sm"
@@ -346,10 +450,40 @@ export function PlatformBillingLedgerCard({
           isOpen={isDetailOpen}
           onClose={() => setIsDetailOpen(false)}
           transaction={selectedTx}
+          isPlatform={true}
           organizationId={
             'organization_id' in selectedTx
               ? (selectedTx as PlatformPaymentTransaction).organization_id
               : organizationId || ''
+          }
+          organizationName={
+            'organization_name' in selectedTx
+              ? (selectedTx as PlatformPaymentTransaction).organization_name
+              : organizationName
+          }
+        />
+      )}
+
+      {/* Formal Tax Invoice Modal */}
+      {selectedInvoiceTx && (
+        <InvoiceDetailModal
+          isOpen={isInvoiceModalOpen}
+          onClose={() => {
+            setIsInvoiceModalOpen(false);
+            setSelectedInvoiceTx(null);
+          }}
+          transaction={selectedInvoiceTx}
+          organizationName={
+            selectedInvoiceTx.organization_name || organizationName || 'Tenant Organization'
+          }
+          onDownloadReceiptSlip={
+            selectedInvoiceTx.receipt_url
+              ? () =>
+                  downloadPlatformReceipt(
+                    selectedInvoiceTx.id,
+                    selectedInvoiceTx.receipt_original_name
+                  )
+              : undefined
           }
         />
       )}
