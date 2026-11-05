@@ -32,7 +32,9 @@ export function RegisterPage() {
   // Redirect if already authenticated
   useEffect(() => {
     if (authState.isAuthenticated && !authState.isLoading) {
-      navigate('/app', { replace: true });
+      const searchParams = new URLSearchParams(window.location.search);
+      const redirect = searchParams.get('redirect');
+      navigate(redirect || '/app', { replace: true });
     }
   }, [authState.isAuthenticated, authState.isLoading, navigate]);
 

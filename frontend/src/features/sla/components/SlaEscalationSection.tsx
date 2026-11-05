@@ -11,7 +11,7 @@ import { useState } from 'react';
 import type { Incident } from '../../incidents/types/incident.types';
 import { useIncidentSla } from '../hooks/useIncidentSla';
 import { getIncidentEscalations, evaluateIncidentEscalation } from '../services/escalationService';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useOrganizationContext } from '../../organizations/context/organizationContextDef';
 import { SlaSummaryCard } from './SlaSummaryCard';
 import { EscalationStatusBadge } from './EscalationStatusBadge';
@@ -41,6 +41,7 @@ function formatDate(dateString: string): string {
 
 export function SlaEscalationSection({ incident, className = '' }: SlaEscalationSectionProps) {
   const { currentOrganization: organization, hasPermission } = useOrganizationContext();
+  const queryClient = useQueryClient();
   const sla = useIncidentSla(incident);
   const [isEvaluating, setIsEvaluating] = useState(false);
   const [evalResult, setEvalResult] = useState<string | null>(null);
@@ -102,6 +103,10 @@ export function SlaEscalationSection({ incident, className = '' }: SlaEscalation
 
       setEvalResult(messages.join(' · ') || 'Escalation evaluated successfully.');
       refetch();
+      queryClient.invalidateQueries({ queryKey: ['incident-escalations', organization?.id, incident.id] });
+      queryClient.invalidateQueries({ queryKey: ['incident-sla', organization?.id, incident.id] });
+      queryClient.invalidateQueries({ queryKey: ['incidents', organization?.id, incident.id] });
+      queryClient.invalidateQueries({ queryKey: ['incident-timeline', incident.id] });
     } catch (err) {
       setEvalResult(err instanceof Error ? err.message : 'Evaluation request failed.');
     } finally {

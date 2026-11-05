@@ -73,8 +73,27 @@ class AuthService:
     ) -> User:
         email = email.lower()
 
-        if User.objects.filter(email=email).exists():
-            raise ValidationError({"email": ["A user with this email already exists."]})
+        existing_user = User.objects.filter(email=email).first()
+        if existing_user:
+            if existing_user.has_usable_password():
+                raise ValidationError({"email": ["A user with this email already exists."]})
+
+            try:
+                validate_password(password)
+            except DjangoValidationError as exc:
+                raise ValidationError({"password": list(exc.messages)}) from exc
+
+            from django.utils import timezone
+
+            existing_user.set_password(password)
+            if first_name:
+                existing_user.first_name = first_name
+            if last_name:
+                existing_user.last_name = last_name
+            existing_user.email_verified_at = timezone.now()
+            existing_user.is_active = True
+            existing_user.save()
+            return existing_user
 
         try:
             validate_password(password)

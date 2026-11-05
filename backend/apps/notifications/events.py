@@ -119,7 +119,7 @@ def send_user_invitation(
         "organization_name": organization.name,
         "inviter_email": inviter_email,
         "role_name": role_str,
-        "action_url": action_url or f"/app/accept-invite?org={organization.id}",
+        "action_url": action_url or f"/accept-invite?org={organization.id}",
     }
     event = NotificationEvent(
         event_type=NotificationType.USER_INVITATION,

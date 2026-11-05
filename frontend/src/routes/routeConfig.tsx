@@ -61,6 +61,7 @@ import { PlatformPlansPage } from '../pages/admin/PlatformPlansPage';
 import { PlatformPlanDetailPage } from '../pages/admin/PlatformPlanDetailPage';
 import { PlatformBillingPage } from '../pages/admin/PlatformBillingPage';
 import { PlatformNotificationsPage } from '../pages/admin/PlatformNotificationsPage';
+import { AcceptInvitePage } from '../pages/auth/AcceptInvitePage';
 
 
 /**
@@ -320,6 +321,10 @@ const protectedRoutes: RouteObject[] = [
         element: <NotificationsPage />,
       },
       {
+        path: 'accept-invite',
+        element: <AcceptInvitePage />,
+      },
+      {
         path: 'platform',
         element: (
           <PlatformAdminGuard>
@@ -406,6 +411,10 @@ export const routeConfig: RouteObject[] = [
   {
     element: <RootLayout />,
     children: [
+      {
+        path: '/accept-invite',
+        element: <AcceptInvitePage />,
+      },
       ...publicRoutes,
       ...authRoutes,
       ...protectedRoutes,

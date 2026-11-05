@@ -257,6 +257,19 @@ class EscalationLevelTimingTest(TestCase):
         self.assertEqual(result.levels_executed, 1)
         self.assertEqual(result.executed_levels[0].level, 1)
 
+    def test_dynamic_breach_evaluation_when_background_worker_has_not_run(self):
+        """Even if background celery worker hasn't flipped response_breached, evaluate dynamically."""
+        sla = self.incident.sla
+        sla.response_breached = False
+        sla.save()
+
+        result = self._evaluate(30)
+        self.assertFalse(result.was_skipped)
+        self.assertGreaterEqual(result.levels_executed, 1)
+
+        sla.refresh_from_db()
+        self.assertTrue(sla.response_breached)
+
     def test_level_2_not_due_before_15m_delay(self):
         """Level 2 (delay=15m) not due 10 minutes after breach."""
         # Execute level 1 first

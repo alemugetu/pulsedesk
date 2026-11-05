@@ -551,7 +551,7 @@ class EscalationEvaluationService:
             return result
 
         # 3. Check SLA breach state
-        breach_time = EscalationEvaluationService._get_breach_time(incident, trigger_type)
+        breach_time = EscalationEvaluationService._get_breach_time(incident, trigger_type, now=now)
         if breach_time is None:
             result.skipped_reason = f"No SLA breach detected for trigger_type='{trigger_type}'."
             return result
@@ -609,13 +609,17 @@ class EscalationEvaluationService:
     # ------------------------------------------------------------------
 
     @staticmethod
-    def _get_breach_time(incident: Incident, trigger_type: str):
+    def _get_breach_time(incident: Incident, trigger_type: str, now=None):
         """
         Return the datetime at which the SLA breach occurred, or None.
 
         Reads from the existing SLA engine (authoritative source).
+        Dynamically synchronizes breach flags against the evaluation timestamp.
         Does NOT duplicate SLA calculation.
         """
+        if now is None:
+            now = timezone.now()
+
         try:
             sla = incident.sla  # IncidentSLA via OneToOne reverse relation
         except Exception:  # noqa: BLE001
@@ -623,6 +627,11 @@ class EscalationEvaluationService:
 
         if sla is None:
             return None
+
+        # Authoritatively evaluate and sync SLA breach state in real time
+        from sla.services import SLACalculationService
+
+        sla = SLACalculationService.evaluate_sla_status(sla, now=now)
 
         if trigger_type == EscalationTriggerType.RESPONSE_BREACH and sla.response_breached:
             return sla.response_deadline

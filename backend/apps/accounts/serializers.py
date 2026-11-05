@@ -30,6 +30,16 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
             "last_name",
         )
         read_only_fields: ClassVar[tuple[str, ...]] = ("id",)
+        extra_kwargs: ClassVar = {
+            "email": {"validators": []},
+        }
+
+    def validate_email(self, value):
+        normalized = value.strip().lower()
+        existing = User.objects.filter(email=normalized).first()
+        if existing and existing.has_usable_password():
+            raise serializers.ValidationError("A user with this email already exists.")
+        return normalized
 
     def validate(self, attrs):
         if attrs["password"] != attrs["password_confirm"]:
