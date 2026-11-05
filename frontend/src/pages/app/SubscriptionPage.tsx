@@ -58,7 +58,7 @@ const COMPARISON_FEATURES: ComparisonFeatureRow[] = [
   {
     key: 'teams',
     label: 'Department Support Teams',
-    description: 'Separate support queues for IT, Facilities, Ops, and HR.',
+    description: 'Separate support queues for IT, Facilities, Ops, and HR (multi-queue routing in rollout).',
     starter: { type: 'text', value: '1 Team' },
     professional: { type: 'text', value: 'Up to 5 Teams' },
     enterprise: { type: 'text', value: 'Unlimited' },
@@ -130,7 +130,7 @@ const COMPARISON_FEATURES: ComparisonFeatureRow[] = [
   {
     key: 'ai_support',
     label: 'AI Support Revision',
-    description: 'AI-assisted incident triage, resolution draft, and summarization.',
+    description: 'AI-assisted incident triage, resolution draft, and summarization (Enterprise Pilot).',
     starter: { type: 'bool', value: false },
     professional: { type: 'bool', value: false },
     enterprise: { type: 'bool', value: true },
@@ -244,6 +244,10 @@ export function SubscriptionPage() {
 
   const handleOpenUpgrade = (plan: TenantPlanInfo) => {
     if (!canManage) return;
+    const isFree =
+      (Number(plan.price_monthly) === 0 && Number(plan.price_yearly) === 0) ||
+      plan.code.toLowerCase() === 'starter';
+    if (isFree) return;
     setTargetPlan(plan);
     setIsChoiceModalOpen(true);
   };
@@ -285,7 +289,7 @@ export function SubscriptionPage() {
             <Badge variant="outline" className="text-xs uppercase tracking-wider font-semibold">
               Commercial Tier & Quotas
             </Badge>
-            {isTrialActive && (
+            {isTrialActive && currentPlanCode !== 'starter' && (
               <Badge className="bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30 text-xs">
                 {daysRemainingInTrial !== null
                   ? `Trial Active (${daysRemainingInTrial} days left)`
@@ -438,11 +442,10 @@ export function SubscriptionPage() {
                 ) : (
                   <button
                     type="button"
-                    onClick={() => handleOpenUpgrade(starterPlan)}
-                    className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white dark:bg-slate-100 dark:hover:bg-white dark:text-slate-900 transition-colors shadow-sm"
+                    disabled
+                    className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs font-bold bg-muted text-muted-foreground shadow-sm cursor-default"
                   >
-                    <span>Select Starter</span>
-                    <ArrowUpRight className="w-4 h-4" />
+                    <span>Default Free Plan</span>
                   </button>
                 )}
               </div>
@@ -703,6 +706,14 @@ export function SubscriptionPage() {
                     <span>Current subscription</span>
                     <Check className="w-4 h-4 stroke-[2.5]" />
                   </button>
+                ) : (Number(plan.price_monthly) === 0 && Number(plan.price_yearly) === 0) || plan.code === 'starter' ? (
+                  <button
+                    type="button"
+                    disabled
+                    className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs font-bold bg-muted text-muted-foreground cursor-default shadow-sm"
+                  >
+                    <span>Default Free Plan</span>
+                  </button>
                 ) : (
                   <button
                     type="button"
@@ -838,7 +849,7 @@ export function SubscriptionPage() {
       {/* =========================================================================
           Step 1: Payment Method Choice Modal (Chapa vs Bank Transfer)
           ========================================================================= */}
-      {targetPlan && (
+      {targetPlan && Number(targetPlan.price_monthly) > 0 && (
         <PaymentMethodChoiceModal
           isOpen={isChoiceModalOpen}
           onClose={() => setIsChoiceModalOpen(false)}
@@ -858,7 +869,7 @@ export function SubscriptionPage() {
       {/* =========================================================================
           Step 2A: Chapa Hosted Online Checkout Modal
           ========================================================================= */}
-      {targetPlan && (
+      {targetPlan && Number(targetPlan.price_monthly) > 0 && (
         <ChapaCheckoutModal
           isOpen={isChapaModalOpen}
           onClose={() => setIsChapaModalOpen(false)}
@@ -871,7 +882,7 @@ export function SubscriptionPage() {
       {/* =========================================================================
           Step 2B: Manual Bank Transfer / Telebirr Receipt Modal
           ========================================================================= */}
-      {targetPlan && (
+      {targetPlan && Number(targetPlan.price_monthly) > 0 && (
         <ManualPaymentModal
           isOpen={isManualModalOpen}
           onClose={() => setIsManualModalOpen(false)}

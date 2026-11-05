@@ -224,6 +224,28 @@ class BillingServiceTest(TestCase):
                 new_status=PaymentTransactionStatus.REJECTED,
             )
 
+    def test_cannot_initiate_transaction_for_free_plan(self):
+        """Free subscription plans do not require payments or transaction records."""
+        free_plan = Plan.objects.create(
+            code="free-starter",
+            name="Free Starter",
+            price_monthly=Decimal("0.00"),
+            price_yearly=Decimal("0.00"),
+            currency="ETB",
+            status="ACTIVE",
+        )
+        with self.assertRaises(ValidationError) as ctx:
+            BillingService.initiate_transaction(
+                organization=self.org,
+                plan=free_plan,
+                billing_cycle=BillingCycle.MONTHLY,
+                payment_method_type=PaymentMethodType.CHAPA,
+                initiated_by=self.user,
+            )
+        self.assertIn(
+            "Free subscription plans do not require payment transactions", str(ctx.exception)
+        )
+
 
 class PaymentMethodConfigServiceTest(TestCase):
     """Test suite for PaymentMethodConfigService."""

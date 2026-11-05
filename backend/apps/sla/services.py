@@ -135,6 +135,10 @@ class SLAPolicyService:
                 code="permission_denied",
             )
 
+        from subscriptions.entitlements import EntitlementService
+
+        EntitlementService.assert_feature_enabled(policy.organization, "custom_sla")
+
         if name is not None:
             clean_name = name.strip()
             if not clean_name:
@@ -203,6 +207,10 @@ class SLAPolicyService:
                 code="permission_denied",
             )
 
+        from subscriptions.entitlements import EntitlementService
+
+        EntitlementService.assert_feature_enabled(policy.organization, "custom_sla")
+
         if priority not in IncidentPriority.values:
             raise SLAValidationError(
                 {"priority": [f"Invalid priority '{priority}'."]},
@@ -268,6 +276,10 @@ class SLAPolicyService:
                 {"detail": "You do not have permission to manage SLA policies."},
                 code="permission_denied",
             )
+
+        from subscriptions.entitlements import EntitlementService
+
+        EntitlementService.assert_feature_enabled(target.policy.organization, "custom_sla")
 
         if response_time_minutes is not None:
             if response_time_minutes <= 0:

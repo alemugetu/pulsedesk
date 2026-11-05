@@ -34,12 +34,16 @@ class OrganizationCreateSerializer(serializers.Serializer):
         return value
 
     def create(self, validated_data):
-        user = self.context["request"].user
+        request = self.context.get("request")
+        user = request.user if request else self.context.get("user")
+        if not user:
+            raise serializers.ValidationError("A valid user is required in serializer context.")
         slug = validated_data.get("slug") or None
         return OrganizationService.create_organization(
             user=user,
             name=validated_data["name"],
             slug=slug,
+            assign_default_plan=True,
         )
 
 

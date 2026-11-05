@@ -10,6 +10,7 @@ from audit_logs.models import AuditAction, AuditLog
 from organizations.models import Membership, MembershipStatus, Organization
 from subscriptions.models import (
     BillingCycle,
+    Plan,
     PlanStatus,
     SubscriptionStatus,
 )
@@ -215,3 +216,18 @@ class SubscriptionServiceTest(TestCase):
 
         sub.refresh_from_db()
         self.assertEqual(sub.status, SubscriptionStatus.EXPIRED)
+
+    def test_starter_free_plan_is_active_by_default_and_never_trialing(self):
+        real_starter = Plan.objects.get(code="starter")
+        sub = SubscriptionService.assign_plan(
+            organization=self.org,
+            plan=real_starter,
+            operator=self.staff_user,
+        )
+        self.assertEqual(sub.plan, real_starter)
+        self.assertEqual(sub.status, SubscriptionStatus.ACTIVE)
+        self.assertIsNone(sub.trial_start)
+        self.assertIsNone(sub.trial_end)
+        self.assertIsNone(sub.current_period_end)
+        self.assertTrue(sub.is_active_or_trialing)
+        self.assertFalse(sub.is_trial_active)

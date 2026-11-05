@@ -193,4 +193,32 @@ describe('ChapaCheckoutModal', () => {
     fireEvent.click(closeBtn);
     expect(handleClose).toHaveBeenCalledTimes(2);
   });
+
+  it('disables checkout and renders free tier notification for Starter plan', () => {
+    const starterPlan = {
+      id: 'plan-starter-uuid',
+      name: 'Starter Plan',
+      code: 'starter',
+      price_monthly: '0.00',
+      price_yearly: '0.00',
+      currency: 'ETB',
+    };
+
+    render(
+      <ChapaCheckoutModal
+        isOpen={true}
+        onClose={vi.fn()}
+        organizationId="org-123"
+        plan={starterPlan}
+      />,
+      { wrapper: createTestWrapper() }
+    );
+
+    expect(screen.getByText('Starter Plan is Free')).toBeInTheDocument();
+    expect(
+      screen.getByText('This tier is active by default and does not require payment or checkout.')
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Free Plan Active/i })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: /Proceed to Checkout/i })).not.toBeInTheDocument();
+  });
 });

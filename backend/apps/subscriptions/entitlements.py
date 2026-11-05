@@ -6,6 +6,7 @@ Startup Capability 03 — Phase 03C: Tenant Entitlement Enforcement.
 from __future__ import annotations
 
 import logging
+from decimal import Decimal
 from typing import Any
 
 from django.utils import timezone
@@ -57,51 +58,74 @@ class EntitlementService:
             status=MembershipStatus.ACTIVE
         ).count()
 
-        max_agents = plan.max_agents if plan else 0
-        is_unlimited_seats = max_agents == 0
+        DEFAULT_FREE_SEATS = 3
+        DEFAULT_FREE_TEAMS = 1
+
+        max_agents = plan.max_agents if plan is not None else DEFAULT_FREE_SEATS
+        is_unlimited_seats = (plan is not None) and (max_agents == 0)
         remaining_seats = None if is_unlimited_seats else max(0, max_agents - active_members_count)
         is_seat_limit_reached = (
             False if is_unlimited_seats else (active_members_count >= max_agents)
         )
 
-        max_teams = plan.max_teams if plan else 0
-        is_unlimited_teams = max_teams == 0
+        max_teams = plan.max_teams if plan is not None else DEFAULT_FREE_TEAMS
+        is_unlimited_teams = (plan is not None) and (max_teams == 0)
 
         # Feature flags default dict
-        default_features = (
-            {
-                "custom_sla": True,
-                "export_reports": True,
-                "api_access": True,
-                "priority_support": True,
-            }
-            if plan is None
-            else {
-                "custom_sla": False,
-                "export_reports": False,
-                "api_access": False,
-                "priority_support": False,
-            }
-        )
-        if plan and plan.feature_flags:
-            default_features.update(plan.feature_flags)
+        default_features = {
+            "custom_sla": False,
+            "export_reports": False,
+            "escalations": False,
+            "api_access": False,
+            "priority_support": False,
+        }
+        if plan:
+            if plan.feature_flags:
+                default_features.update(plan.feature_flags)
+            if (plan.code or "").lower() in [
+                "professional",
+                "enterprise",
+            ] and "escalations" not in (plan.feature_flags or {}):
+                default_features["escalations"] = True
 
-        is_sub_active = subscription.is_active_or_trialing if subscription else (plan is not None)
+        is_free_starter = False
+        if plan is not None:
+            is_free_starter = (plan.code or "").lower() == "starter" or (
+                plan.price_monthly == Decimal("0.00")
+                and plan.price_yearly == Decimal("0.00")
+                and plan.trial_days == 0
+            )
+        else:
+            # Implicit fallback tier is Starter
+            is_free_starter = True
+
+        if is_free_starter:
+            is_sub_active = True
+        else:
+            is_sub_active = subscription.is_active_or_trialing if subscription else False
 
         sub_info = None
         if subscription:
             sub_info = {
                 "id": str(subscription.id),
-                "status": subscription.status,
-                "is_active": subscription.is_active_or_trialing,
-                "is_trial_active": subscription.is_trial_active,
-                "days_remaining_in_trial": subscription.days_remaining_in_trial,
+                "status": "ACTIVE" if is_free_starter else subscription.status,
+                "is_active": is_sub_active,
+                "is_trial_active": False if is_free_starter else subscription.is_trial_active,
+                "days_remaining_in_trial": (
+                    0 if is_free_starter else subscription.days_remaining_in_trial
+                ),
                 "billing_cycle": subscription.billing_cycle,
                 "trial_start": (
-                    subscription.trial_start.isoformat() if subscription.trial_start else None
+                    None
+                    if is_free_starter
+                    else (
+                        subscription.trial_start.isoformat() if subscription.trial_start else None
+                    )
                 ),
                 "trial_end": (
-                    subscription.trial_end.isoformat() if subscription.trial_end else None
+                    None
+                    if is_free_starter
+                    else (subscription.trial_end.isoformat() if subscription.trial_end else None)
                 ),
                 "current_period_start": (
                     subscription.current_period_start.isoformat()
@@ -109,13 +133,23 @@ class EntitlementService:
                     else None
                 ),
                 "current_period_end": (
-                    subscription.current_period_end.isoformat()
-                    if subscription.current_period_end
-                    else None
+                    None
+                    if is_free_starter
+                    else (
+                        subscription.current_period_end.isoformat()
+                        if subscription.current_period_end
+                        else None
+                    )
                 ),
-                "cancel_at_period_end": subscription.cancel_at_period_end,
+                "cancel_at_period_end": (
+                    False if is_free_starter else subscription.cancel_at_period_end
+                ),
                 "canceled_at": (
-                    subscription.canceled_at.isoformat() if subscription.canceled_at else None
+                    None
+                    if is_free_starter
+                    else (
+                        subscription.canceled_at.isoformat() if subscription.canceled_at else None
+                    )
                 ),
             }
 
@@ -232,7 +266,12 @@ class EntitlementService:
             return True, None
 
         feature_flags = plan.feature_flags or {}
-        is_enabled = bool(feature_flags.get(feature_key, False))
+        if feature_key in feature_flags:
+            is_enabled = bool(feature_flags[feature_key])
+        elif feature_key == "escalations":
+            is_enabled = (plan.code or "").lower() in ["professional", "enterprise"]
+        else:
+            is_enabled = False
 
         if not is_enabled:
             readable_name = feature_key.replace("_", " ").title()
@@ -245,6 +284,27 @@ class EntitlementService:
             )
 
         return True, None
+
+    @classmethod
+    def get_audit_retention_days(cls, organization: Organization) -> int | None:
+        """
+        Return the audit log retention window in days for this organization based on its plan.
+        Returns None if unlimited retention is granted or no plan is assigned (bare test environments).
+        """
+        plan = cls.get_active_plan(organization)
+        if not plan:
+            return None
+        flags = plan.feature_flags or {}
+        if flags.get("audit_retention_unlimited", False):
+            return None
+        if "audit_retention_days" in flags:
+            return int(flags["audit_retention_days"])
+        code = (plan.code or "").lower()
+        if "enterprise" in code:
+            return None  # Enterprise includes comprehensive / unlimited retention
+        if "pro" in code:
+            return 90
+        return 7
 
     @classmethod
     def assert_feature_enabled(

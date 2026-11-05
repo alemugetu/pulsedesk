@@ -41,15 +41,15 @@ def _make_role(org, name="Tester", slug=None):
 
 class PermissionModelTest(TestCase):
     def test_create_permission(self):
-        p = _make_perm("organization.view")
-        self.assertEqual(str(p), "organization.view")
-        self.assertEqual(p.resource, "organization")
-        self.assertEqual(p.action, "view")
+        p = _make_perm("test_resource.test_action")
+        self.assertEqual(str(p), "test_resource.test_action")
+        self.assertEqual(p.resource, "test_resource")
+        self.assertEqual(p.action, "test_action")
 
     def test_codename_unique(self):
-        _make_perm("organization.view")
+        _make_perm("test_resource.unique_action")
         with self.assertRaises(IntegrityError):
-            _make_perm("organization.view")
+            _make_perm("test_resource.unique_action")
 
 
 class RoleModelTest(TestCase):

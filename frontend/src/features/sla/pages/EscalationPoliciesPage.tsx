@@ -24,8 +24,10 @@ import {
   Clock,
   Zap,
   CheckCircle2,
+  Lock,
 } from 'lucide-react';
 import { useCurrentOrganization, useOptionalOrganizationContext } from '../../organizations/context/organizationContextDef';
+import { useTenantSubscription } from '../../subscriptions/hooks/useTenantSubscription';
 import { useOrganizationRoles } from '../../organizations/hooks/useOrganizationRoles';
 import { getApiErrorMessage } from '../../../api/errors';
 import type { Role } from '../../organizations/types/role';
@@ -72,6 +74,8 @@ export function EscalationPoliciesPage() {
   const queryClient = useQueryClient();
   const [showCreate, setShowCreate] = useState(false);
   const [editingPolicy, setEditingPolicy] = useState<EscalationPolicy | null>(null);
+  const { hasFeature, planName } = useTenantSubscription(organization?.id);
+  const canEscalate = hasFeature('escalations');
   const canManage = orgContext ? orgContext.hasPermission('escalation.manage') : !!organization;
 
   if (!organization) {
@@ -93,7 +97,35 @@ export function EscalationPoliciesPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader onCreate={() => setShowCreate(true)} canManage={canManage} />
+      <PageHeader
+        onCreate={() => setShowCreate(true)}
+        canManage={canManage}
+        isGated={!canEscalate}
+      />
+
+      {!canEscalate && (
+        <div
+          className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-900 dark:text-amber-300"
+          role="status"
+        >
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded-lg bg-amber-500/20 text-amber-600 dark:text-amber-400 shrink-0">
+              <Lock className="w-5 h-5" />
+            </div>
+            <div>
+              <h4 className="text-sm font-semibold text-foreground">Escalation Policies Gated</h4>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                Your organization is currently on the <span className="font-semibold text-foreground">{planName}</span> tier. Multi-level automated escalation policies and breach routing require a <span className="font-medium text-foreground">Professional</span> or <span className="font-medium text-foreground">Enterprise</span> subscription.
+              </p>
+            </div>
+          </div>
+          <a href="/subscription">
+            <Button size="sm" variant="outline" className="shrink-0 gap-1.5 border-amber-500/30 text-amber-700 dark:text-amber-300 hover:bg-amber-500/10">
+              Upgrade Plan
+            </Button>
+          </a>
+        </div>
+      )}
 
       {/* Escalation Workflow Architecture Guide */}
       <EscalationWorkflowGuide />
@@ -172,9 +204,11 @@ export function EscalationPoliciesPage() {
 function PageHeader({
   onCreate,
   canManage,
+  isGated = false,
 }: {
   onCreate?: () => void;
   canManage?: boolean;
+  isGated?: boolean;
 }) {
   return (
     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -185,8 +219,14 @@ function PageHeader({
         </p>
       </div>
       {canManage && onCreate && (
-        <Button onClick={onCreate}>
-          <Plus className="w-4 h-4 mr-2" /> New Policy
+        <Button
+          onClick={onCreate}
+          disabled={isGated}
+          title={isGated ? 'Escalation policies require a plan upgrade (Professional or Enterprise)' : undefined}
+          variant={isGated ? 'secondary' : 'primary'}
+        >
+          {isGated ? <Lock className="w-4 h-4 mr-2" /> : <Plus className="w-4 h-4 mr-2" />}
+          New Policy
         </Button>
       )}
     </div>

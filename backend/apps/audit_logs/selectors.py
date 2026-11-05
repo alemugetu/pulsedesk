@@ -71,7 +71,23 @@ def get_audit_logs(
             # Invalid UUID — return empty queryset rather than error.
             qs = qs.none()
 
-    if date_from:
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from subscriptions.entitlements import EntitlementService
+
+    retention_days = EntitlementService.get_audit_retention_days(organization)
+    if retention_days is not None:
+        earliest_allowed = timezone.now() - timedelta(days=retention_days)
+        if date_from:
+            if timezone.is_naive(date_from):
+                date_from = timezone.make_aware(date_from)
+            effective_date_from = max(date_from, earliest_allowed)
+        else:
+            effective_date_from = earliest_allowed
+        qs = qs.filter(created_at__gte=effective_date_from)
+    elif date_from:
         qs = qs.filter(created_at__gte=date_from)
 
     if date_to:

@@ -50,6 +50,10 @@ export function PaymentMethodChoiceModal({
 
   const monthlyPrice = Number(plan.price_monthly);
   const yearlyPrice = Number(plan.price_yearly);
+  const isFreePlan =
+    (monthlyPrice === 0 && yearlyPrice === 0) || (plan.code || '').toLowerCase() === 'starter';
+  if (isFreePlan) return null;
+
   const price = billingCycle === 'YEARLY' ? yearlyPrice : monthlyPrice;
 
   return (

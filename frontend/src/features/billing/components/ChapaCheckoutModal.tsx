@@ -3,7 +3,7 @@
  * Startup Capability 04 — Phase 04B: Chapa Integration.
  */
 
-import { AlertCircle, CreditCard, ExternalLink, ShieldCheck, X } from 'lucide-react';
+import { AlertCircle, CheckCircle2, CreditCard, ExternalLink, ShieldCheck, X } from 'lucide-react';
 import { useState } from 'react';
 import { Badge } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
@@ -43,9 +43,15 @@ export function ChapaCheckoutModal({
 
   const monthlyPrice = Number(plan.price_monthly);
   const yearlyPrice = Number(plan.price_yearly);
+  const isFreePlan =
+    (monthlyPrice === 0 && yearlyPrice === 0) || (plan.code || '').toLowerCase() === 'starter';
   const currentPrice = billingCycle === 'YEARLY' ? yearlyPrice : monthlyPrice;
 
   const handleCheckout = async () => {
+    if (isFreePlan || currentPrice <= 0) {
+      setErrorMsg('Free subscription plans are permanently active and do not require payment.');
+      return;
+    }
     setErrorMsg(null);
     try {
       const res = await initMutation.mutateAsync({
@@ -162,13 +168,25 @@ export function ChapaCheckoutModal({
             </div>
           </div>
 
-          {/* Gateway Trust Badge */}
-          <div className="flex items-center gap-2 p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-800 dark:text-emerald-300">
-            <ShieldCheck className="w-4 h-4 shrink-0" />
-            <span>
-              Transactions are encrypted and processed by Chapa. Supports Visa, Mastercard, and Telebirr.
-            </span>
-          </div>
+          {/* Gateway Trust Badge or Free Tier Notice */}
+          {isFreePlan ? (
+            <div className="flex items-start gap-2.5 p-3.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-800 dark:text-emerald-300">
+              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-600 dark:text-emerald-400" />
+              <div>
+                <span className="font-semibold block">Starter Plan is Free</span>
+                <span className="text-muted-foreground mt-0.5 block">
+                  This tier is active by default and does not require payment or checkout.
+                </span>
+              </div>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2 p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-800 dark:text-emerald-300">
+              <ShieldCheck className="w-4 h-4 shrink-0" />
+              <span>
+                Transactions are encrypted and processed by Chapa. Supports Visa, Mastercard, and Telebirr.
+              </span>
+            </div>
+          )}
 
           {/* Error Message if any */}
           {errorMsg && (
@@ -186,22 +204,32 @@ export function ChapaCheckoutModal({
             onClick={onClose}
             disabled={initMutation.isPending}
           >
-            Cancel
+            {isFreePlan ? 'Close' : 'Cancel'}
           </Button>
-          <Button
-            onClick={handleCheckout}
-            disabled={initMutation.isPending}
-            className="gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white"
-          >
-            {initMutation.isPending ? (
-              'Redirecting to Chapa...'
-            ) : (
-              <>
-                Proceed to Checkout
-                <ExternalLink className="w-3.5 h-3.5" />
-              </>
-            )}
-          </Button>
+          {isFreePlan ? (
+            <Button
+              disabled
+              className="gap-1.5 bg-muted text-muted-foreground cursor-not-allowed"
+            >
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              Free Plan Active
+            </Button>
+          ) : (
+            <Button
+              onClick={handleCheckout}
+              disabled={initMutation.isPending}
+              className="gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white"
+            >
+              {initMutation.isPending ? (
+                'Redirecting to Chapa...'
+              ) : (
+                <>
+                  Proceed to Checkout
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </>
+              )}
+            </Button>
+          )}
         </div>
       </div>
     </div>

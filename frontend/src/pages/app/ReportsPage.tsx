@@ -8,7 +8,8 @@
  */
 
 import { useState, useMemo } from 'react';
-import { FileText } from 'lucide-react';
+import { FileText, Lock } from 'lucide-react';
+import { Button } from '../../components/ui/Button';
 import { Card, CardContent, CardHeader } from '../../components/ui/Card';
 import { ReportFilters } from '../../features/reports/components/ReportFilters';
 import { ReportsEmptyState } from '../../features/reports/components/ReportsEmptyState';
@@ -40,7 +41,7 @@ export function ReportsPage() {
   const canViewReports = useCanViewReports();
   const orgContext = useOptionalOrganizationContext();
   const currentOrganization = orgContext?.currentOrganization;
-  const { hasFeature } = useTenantSubscription(currentOrganization?.id);
+  const { hasFeature, planName } = useTenantSubscription(currentOrganization?.id);
   const canExportReports = hasFeature('export_reports');
   const [dateRange, setDateRange] = useState<ReportsDateRange>(getDefaultDateRange);
   const [granularity, setGranularity] = useState<TrendGranularity>('daily');
@@ -200,6 +201,30 @@ export function ReportsPage() {
           />
         </div>
       </div>
+
+      {canViewReports && !canExportReports && (
+        <div
+          className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-900 dark:text-amber-300"
+          role="status"
+        >
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded-lg bg-amber-500/20 text-amber-600 dark:text-amber-400 shrink-0">
+              <Lock className="w-5 h-5" />
+            </div>
+            <div>
+              <h4 className="text-sm font-semibold text-foreground">Report Exports Gated</h4>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                Your organization is currently on the <span className="font-semibold text-foreground">{planName}</span> tier. Upgrading to <span className="font-medium text-foreground">Professional</span> or <span className="font-medium text-foreground">Enterprise</span> unlocks CSV and executive PDF exports.
+              </p>
+            </div>
+          </div>
+          <a href="/subscription">
+            <Button size="sm" variant="outline" className="shrink-0 gap-1.5 border-amber-500/30 text-amber-700 dark:text-amber-300 hover:bg-amber-500/10">
+              Upgrade Plan
+            </Button>
+          </a>
+        </div>
+      )}
 
       {hasAnyError && (
         <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-center">

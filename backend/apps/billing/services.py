@@ -8,6 +8,7 @@ from __future__ import annotations
 import logging
 import uuid
 from datetime import datetime, timedelta
+from decimal import Decimal
 from typing import Any
 
 from django.core.exceptions import ValidationError
@@ -104,6 +105,13 @@ class BillingService:
             amount = plan.price_yearly
         else:
             amount = plan.price_monthly
+
+        if (
+            amount <= Decimal("0.00")
+            or (plan.price_monthly == Decimal("0.00") and plan.price_yearly == Decimal("0.00"))
+            or (plan.code or "").lower() == "starter"
+        ):
+            raise ValidationError("Free subscription plans do not require payment transactions.")
 
         # In case payment_method_config is provided, ensure method_type matches and is active
         if payment_method_config:

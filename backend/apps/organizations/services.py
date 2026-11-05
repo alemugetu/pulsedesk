@@ -394,7 +394,12 @@ class OrganizationService:
 
     @staticmethod
     @transaction.atomic
-    def create_organization(user, name: str, slug: str | None = None) -> Organization:
+    def create_organization(
+        user,
+        name: str,
+        slug: str | None = None,
+        assign_default_plan: bool = False,
+    ) -> Organization:
         if not name or not name.strip():
             raise OrganizationAccessValidationError(
                 {"name": ["Organization name is required."]},
@@ -429,6 +434,18 @@ class OrganizationService:
         from settings.services import OrganizationSettingsService
 
         OrganizationSettingsService.create_default_settings(organization)
+
+        # Assign default subscription plan if requested / production onboarding (Phase 03).
+        if assign_default_plan:
+            from subscriptions.services import PlanService, SubscriptionService
+
+            default_plan = PlanService.get_default_plan()
+            if default_plan:
+                SubscriptionService.assign_plan(
+                    organization=organization,
+                    plan=default_plan,
+                    operator=user,
+                )
 
         return organization
 

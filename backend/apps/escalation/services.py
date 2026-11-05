@@ -136,6 +136,10 @@ class EscalationPolicyService:
                 code="permission_denied",
             )
 
+        from subscriptions.entitlements import EntitlementService
+
+        EntitlementService.assert_feature_enabled(organization, "escalations")
+
         clean_name = name.strip() if name else ""
         if not clean_name:
             raise EscalationValidationError(
@@ -205,6 +209,10 @@ class EscalationPolicyService:
                 {"detail": "You do not have permission to manage escalation policies."},
                 code="permission_denied",
             )
+
+        from subscriptions.entitlements import EntitlementService
+
+        EntitlementService.assert_feature_enabled(policy.organization, "escalations")
 
         if name is not None:
             clean_name = name.strip()
@@ -285,6 +293,10 @@ class EscalationPolicyService:
                 code="permission_denied",
             )
 
+        from subscriptions.entitlements import EntitlementService
+
+        EntitlementService.assert_feature_enabled(policy.organization, "escalations")
+
         if not isinstance(level, int) or level < 1:
             raise EscalationValidationError(
                 {"level": ["Level number must be a positive integer."]},
@@ -359,6 +371,12 @@ class EscalationPolicyService:
                 code="permission_denied",
             )
 
+        from subscriptions.entitlements import EntitlementService
+
+        EntitlementService.assert_feature_enabled(
+            escalation_level.policy.organization, "escalations"
+        )
+
         if name is not None:
             clean_name = name.strip()
             if not clean_name:
@@ -428,6 +446,10 @@ class EscalationPolicyService:
                 {"detail": "You do not have permission to manage escalation policies."},
                 code="permission_denied",
             )
+
+        from subscriptions.entitlements import EntitlementService
+
+        EntitlementService.assert_feature_enabled(policy.organization, "escalations")
 
         if trigger_type not in EscalationTriggerType.values:
             raise EscalationValidationError(

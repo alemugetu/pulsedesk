@@ -79,6 +79,15 @@ export function SubscriptionEntitlementsCard({
     : Math.min(100, Math.round((currentSeats / Math.max(1, maxSeats)) * 100));
 
   const getStatusBadge = () => {
+    const isStarter =
+      (plan?.code || '').toLowerCase() === 'starter' || Number(plan?.price_monthly) === 0;
+    if (isStarter) {
+      return (
+        <Badge className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20">
+          Free Tier (Active)
+        </Badge>
+      );
+    }
     if (!subscription) {
       return <Badge variant="outline">Standard Tier</Badge>;
     }
@@ -131,12 +140,13 @@ export function SubscriptionEntitlementsCard({
     },
   ];
 
+  const paidPlans = availablePlans.filter((p) => Number(p.price_monthly) > 0);
   const activeCheckoutPlan =
-    selectedTargetPlan ||
-    (plan && Number(plan.price_monthly) > 0
-      ? plan
-      : availablePlans.find((p) => Number(p.price_monthly) > 0)) ||
-    plan;
+    (selectedTargetPlan && Number(selectedTargetPlan.price_monthly) > 0
+      ? selectedTargetPlan
+      : null) ||
+    (plan && Number(plan.price_monthly) > 0 ? plan : paidPlans[0]) ||
+    null;
 
   return (
     <Card className={cn('overflow-hidden border border-border/80 shadow-sm', className)}>
@@ -186,19 +196,15 @@ export function SubscriptionEntitlementsCard({
               </>
             ) : (
               <Button
+                asChild
                 size="sm"
                 variant="outline"
-                onClick={() => {
-                  const target =
-                    availablePlans.find((p) => Number(p.price_monthly) > 0) ||
-                    plan;
-                  setSelectedTargetPlan(target);
-                  setIsCheckoutOpen(true);
-                }}
                 className="gap-1.5 text-xs text-emerald-600 dark:text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/10 font-semibold"
               >
-                <Zap className="w-3.5 h-3.5" />
-                Upgrade Plan
+                <a href="/subscription">
+                  <Zap className="w-3.5 h-3.5" />
+                  Upgrade Plan
+                </a>
               </Button>
             )}
           </div>
@@ -370,7 +376,7 @@ export function SubscriptionEntitlementsCard({
       </CardContent>
 
       {/* Chapa Online Checkout Modal */}
-      {activeCheckoutPlan && (
+      {activeCheckoutPlan && Number(activeCheckoutPlan.price_monthly) > 0 && (
         <ChapaCheckoutModal
           isOpen={isCheckoutOpen}
           onClose={() => setIsCheckoutOpen(false)}
@@ -380,7 +386,7 @@ export function SubscriptionEntitlementsCard({
       )}
 
       {/* Manual Bank Transfer / Telebirr Modal */}
-      {activeCheckoutPlan && (
+      {activeCheckoutPlan && Number(activeCheckoutPlan.price_monthly) > 0 && (
         <ManualPaymentModal
           isOpen={isManualPaymentOpen}
           onClose={() => setIsManualPaymentOpen(false)}

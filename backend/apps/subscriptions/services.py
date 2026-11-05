@@ -245,9 +245,24 @@ class SubscriptionService:
 
         # Determine trial or active status
         effective_trial_days = plan.trial_days if trial_days is None else trial_days
+
+        # Check if plan is permanently free (e.g. Starter tier)
+        is_free_plan = (plan.code or "").lower() == "starter" or (
+            plan.price_monthly == Decimal("0.00")
+            and plan.price_yearly == Decimal("0.00")
+            and effective_trial_days == 0
+        )
         trial_start: datetime | None = None
         trial_end: datetime | None = None
-        if is_new and effective_trial_days > 0:
+
+        if is_free_plan:
+            # Starter free tier is permanently ACTIVE by default, never trialing or expiring
+            sub_status = SubscriptionStatus.ACTIVE
+            trial_start = None
+            trial_end = None
+            period_start = now
+            period_end = None
+        elif is_new and effective_trial_days > 0:
             sub_status = SubscriptionStatus.TRIALING
             trial_start = now
             trial_end = now + timedelta(days=effective_trial_days)

@@ -228,6 +228,9 @@ class ChapaService:
         if transaction.is_settled:
             raise ValidationError(f"Transaction '{transaction.tx_ref}' is already settled.")
 
+        if transaction.amount <= Decimal("0.00"):
+            raise ValidationError("Payment amount must be greater than zero.")
+
         frontend_base = getattr(settings, "FRONTEND_BASE_URL", "http://localhost:5173").rstrip("/")
         ret_url = (
             return_url

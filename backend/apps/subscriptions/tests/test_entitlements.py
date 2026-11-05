@@ -3,13 +3,19 @@ Unit and integration tests for EntitlementService and tenant quota enforcement.
 Startup Capability 03 — Phase 03C: Tenant Entitlement Enforcement.
 """
 
+import uuid
+from datetime import timedelta
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
+from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APIClient
 
+from audit_logs.models import AuditAction, AuditLog
+from audit_logs.selectors import get_audit_logs
+from escalation.services import EscalationPolicyService
 from organizations.models import (
     Membership,
     MembershipStatus,
@@ -17,6 +23,7 @@ from organizations.models import (
     OrganizationStatus,
     Role,
 )
+from organizations.serializers import OrganizationCreateSerializer
 from organizations.services import OrganizationService, RBACService
 from sla.services import SLAPolicyService
 from subscriptions.entitlements import EntitlementService
@@ -81,6 +88,7 @@ class EntitlementServiceTest(TestCase):
             feature_flags={
                 "custom_sla": True,
                 "export_reports": True,
+                "escalations": True,
             },
         )
 
@@ -208,6 +216,91 @@ class EntitlementServiceTest(TestCase):
         )
         self.assertIsNotNone(policy)
         self.assertEqual(policy.name, "Platinum Enterprise SLA")
+
+    def test_escalation_feature_gate_blocked_on_starter_allowed_on_pro(self):
+        actor_membership = self.org.memberships.get(user=self.owner)
+
+        # Starter plan blocks escalation policy creation
+        with self.assertRaises(FeatureNotEntitled) as ctx:
+            EscalationPolicyService.create_escalation_policy(
+                organization=self.org,
+                actor_membership=actor_membership,
+                name="Gated Escalation Policy",
+            )
+        self.assertIn("Escalations is not included", str(ctx.exception))
+
+        # Upgrade to pro plan
+        SubscriptionService.assign_plan(
+            organization=self.org,
+            plan=self.pro_plan,
+            billing_cycle=BillingCycle.MONTHLY,
+            operator=self.owner,
+        )
+
+        # Now succeeds
+        policy = EscalationPolicyService.create_escalation_policy(
+            organization=self.org,
+            actor_membership=actor_membership,
+            name="Allowed Escalation Policy",
+        )
+        self.assertIsNotNone(policy)
+        self.assertEqual(policy.name, "Allowed Escalation Policy")
+
+    def test_audit_log_retention_window_filtering(self):
+        now = timezone.now()
+        # Create an audit log 30 days old
+        old_log = AuditLog.objects.create(
+            organization=self.org,
+            actor=self.owner,
+            action=AuditAction.INCIDENT_CREATED,
+            resource_type="incident",
+            resource_id=str(uuid.uuid4()),
+        )
+        AuditLog.objects.filter(id=old_log.id).update(created_at=now - timedelta(days=30))
+
+        # Create a fresh audit log 1 day old
+        recent_log = AuditLog.objects.create(
+            organization=self.org,
+            actor=self.owner,
+            action=AuditAction.COMMENT_CREATED,
+            resource_type="comment",
+            resource_id=str(uuid.uuid4()),
+        )
+        AuditLog.objects.filter(id=recent_log.id).update(created_at=now - timedelta(days=1))
+
+        # Under Starter plan (7-day retention), only the recent log should be returned
+        starter_logs = list(get_audit_logs(self.org))
+        self.assertIn(recent_log, starter_logs)
+        self.assertNotIn(old_log, starter_logs)
+
+        # Upgrade to Pro plan (90-day retention)
+        SubscriptionService.assign_plan(
+            organization=self.org,
+            plan=self.pro_plan,
+            billing_cycle=BillingCycle.MONTHLY,
+            operator=self.owner,
+        )
+
+        pro_logs = list(get_audit_logs(self.org))
+        self.assertIn(recent_log, pro_logs)
+        self.assertIn(old_log, pro_logs)
+
+    def test_create_organization_via_serializer_assigns_default_starter_plan(self):
+        user = User.objects.create_user(
+            email="newtenant@pulse.test",
+            password="Password123!",
+        )
+        serializer = OrganizationCreateSerializer(
+            data={"name": "New Tenant Org"},
+            context={"user": user},
+        )
+        self.assertTrue(serializer.is_valid(), serializer.errors)
+        org = serializer.save()
+
+        # Verify plan was automatically assigned
+        active_plan = EntitlementService.get_active_plan(org)
+        self.assertIsNotNone(active_plan)
+        self.assertEqual(active_plan.code, "starter")
 
 
 class TenantSubscriptionAPITest(TestCase):

@@ -42,6 +42,14 @@ vi.mock('../../../organizations/hooks/useOrganizationRoles', () => ({
   useOrganizationRoles: () => mockUseOrganizationRoles(),
 }));
 
+const mockHasFeature = vi.fn((_feature?: string) => true);
+vi.mock('../../../subscriptions/hooks/useTenantSubscription', () => ({
+  useTenantSubscription: () => ({
+    hasFeature: (feature: string) => mockHasFeature(feature),
+    planName: 'Professional Plan',
+  }),
+}));
+
 // Mock escalation services
 const mockCreateEscalationLevel = vi.fn();
 const mockUpdateEscalationLevel = vi.fn();
@@ -148,6 +156,8 @@ describe('EscalationPoliciesPage — Escalation Level Role Assignment UX', () =>
       isLoading: false,
       error: null,
     });
+
+    mockHasFeature.mockReturnValue(true);
   });
 
   const renderComponent = () =>
@@ -352,5 +362,18 @@ describe('EscalationPoliciesPage — Escalation Level Role Assignment UX', () =>
     expect(
       await screen.findByText(/an escalation policy with this name already exists in this organization/i)
     ).toBeInTheDocument();
+  });
+
+  it('renders upgrade alert banner and disables New Policy button when escalations are gated', () => {
+    mockHasFeature.mockReturnValue(false);
+    renderComponent();
+
+    // Upgrade alert banner should be present
+    expect(screen.getByRole('status')).toBeInTheDocument();
+    expect(screen.getByText(/escalation policies gated/i)).toBeInTheDocument();
+
+    // New Policy button should be disabled
+    const newPolicyBtn = screen.getByRole('button', { name: /new policy/i });
+    expect(newPolicyBtn).toBeDisabled();
   });
 });

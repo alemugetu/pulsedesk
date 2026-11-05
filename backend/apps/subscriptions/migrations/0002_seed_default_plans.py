@@ -15,7 +15,7 @@ def seed_default_plans(apps, schema_editor):
         "price_monthly": Decimal("0.00"),
         "price_yearly": Decimal("0.00"),
         "currency": "ETB",
-        "trial_days": 14,
+        "trial_days": 0,
         "is_default": True,
         "max_agents": 3,
         "max_teams": 1,
