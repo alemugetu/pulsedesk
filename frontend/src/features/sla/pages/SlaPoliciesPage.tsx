@@ -256,7 +256,7 @@ function PolicyForm({ policy, onCancel, onSaved }: PolicyFormProps) {
   };
 
   return (
-    <Card>
+    <Card className="rounded-[12px] border-[0.5px] border-border bg-card shadow-none">
       <CardHeader>
         <CardTitle>{policy ? 'Edit SLA Policy' : 'Create SLA Policy'}</CardTitle>
       </CardHeader>
@@ -327,12 +327,22 @@ interface PolicyRowProps {
   onChanged: () => void;
 }
 
+const PRIORITIES: Array<'P1' | 'P2' | 'P3' | 'P4'> = ['P1', 'P2', 'P3', 'P4'];
+
+const PRIORITY_BADGE_STYLES: Record<'P1' | 'P2' | 'P3' | 'P4', string> = {
+  P1: 'bg-red-500/15 text-red-500 border border-red-500/30',
+  P2: 'bg-amber-500/15 text-amber-500 border border-amber-500/30',
+  P3: 'bg-blue-500/15 text-blue-500 border border-blue-500/30',
+  P4: 'bg-muted text-muted-foreground border border-border/80',
+};
+
 function PolicyRow({ policy, canManage, onEdit, onChanged }: PolicyRowProps) {
   const [addingTarget, setAddingTarget] = useState(false);
   const [editingTarget, setEditingTarget] = useState<SLATarget | null>(null);
+  const [preselectedPriority, setPreselectedPriority] = useState<string | null>(null);
 
   return (
-    <Card>
+    <Card className="rounded-[12px] border-[0.5px] border-border bg-card shadow-none">
       <CardHeader>
         <div className="flex items-start justify-between gap-4">
           <div className="flex-1 min-w-0">
@@ -354,65 +364,102 @@ function PolicyRow({ policy, canManage, onEdit, onChanged }: PolicyRowProps) {
       </CardHeader>
       <CardContent>
         <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
-              Targets ({policy.targets.length})
-            </h3>
-            {canManage && !addingTarget && !editingTarget && (
-              <Button variant="ghost" size="sm" onClick={() => setAddingTarget(true)}>
-                <Plus className="w-4 h-4 mr-1" /> Add Target
-              </Button>
-            )}
-          </div>
-
           {(addingTarget || editingTarget) && (
             <TargetForm
               policyId={policy.id}
               target={editingTarget}
+              defaultPriority={preselectedPriority}
               existingPriorities={policy.targets.map((t) => t.priority)}
               onCancel={() => {
                 setAddingTarget(false);
                 setEditingTarget(null);
+                setPreselectedPriority(null);
               }}
               onSaved={() => {
                 setAddingTarget(false);
                 setEditingTarget(null);
+                setPreselectedPriority(null);
                 onChanged();
               }}
             />
           )}
 
-          {policy.targets.length > 0 ? (
-            <div className="space-y-2">
-              {policy.targets.map((target) => (
-                <div
-                  key={target.id}
-                  className="flex items-center justify-between gap-3 p-3 rounded-lg border bg-card text-sm"
-                >
-                  <span className="font-medium">{target.priority}</span>
-                  <span className="flex-1 text-muted-foreground ml-2">
-                    Response: <span className="text-foreground">{target.response_time_minutes}m</span>
-                    &nbsp;·&nbsp;Resolution: <span className="text-foreground">{target.resolution_time_minutes}m</span>
-                  </span>
-                  {canManage && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => {
+          {/* 4-Column Grid of Priority Tiles (P1-P4) — 2 Columns on Mobile */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            {PRIORITIES.map((priorityKey) => {
+              const target = policy.targets.find((t) => t.priority === priorityKey);
+
+              if (target) {
+                return (
+                  <div
+                    key={priorityKey}
+                    onClick={() => {
+                      if (canManage) {
                         setEditingTarget(target);
                         setAddingTarget(false);
-                      }}
-                      aria-label={`Edit target for ${target.priority}`}
-                    >
-                      <Pencil className="w-4 h-4" />
-                    </Button>
-                  )}
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="text-sm text-muted-foreground">No targets configured for this policy.</p>
-          )}
+                        setPreselectedPriority(null);
+                      }
+                    }}
+                    onKeyDown={(e) => {
+                      if (canManage && (e.key === 'Enter' || e.key === ' ')) {
+                        e.preventDefault();
+                        setEditingTarget(target);
+                        setAddingTarget(false);
+                        setPreselectedPriority(null);
+                      }
+                    }}
+                    role={canManage ? 'button' : undefined}
+                    tabIndex={canManage ? 0 : undefined}
+                    aria-label={`Target for ${priorityKey}: Response ${target.response_time_minutes}m, Resolution ${target.resolution_time_minutes}m`}
+                    className={`flex flex-col justify-between p-3 rounded-[12px] border-[0.5px] border-border bg-card shadow-none min-h-[92px] transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-1 ${
+                      canManage ? 'cursor-pointer hover:border-foreground/40' : ''
+                    }`}
+                  >
+                    <div className="flex items-center justify-between mb-2">
+                      <span
+                        className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold ${PRIORITY_BADGE_STYLES[priorityKey]}`}
+                      >
+                        {priorityKey}
+                      </span>
+                    </div>
+                    <div className="space-y-1 text-xs">
+                      <div className="flex items-center justify-between">
+                        <span className="text-muted-foreground">Response</span>
+                        <span className="font-medium text-foreground">
+                          {target.response_time_minutes}m
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-muted-foreground">Resolve</span>
+                        <span className="font-medium text-foreground">
+                          {target.resolution_time_minutes}m
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                );
+              }
+
+              return (
+                <button
+                  key={priorityKey}
+                  type="button"
+                  onClick={() => {
+                    if (canManage) {
+                      setEditingTarget(null);
+                      setPreselectedPriority(priorityKey);
+                      setAddingTarget(true);
+                    }
+                  }}
+                  disabled={!canManage}
+                  aria-label={`Add ${priorityKey} target`}
+                  className="flex flex-col items-center justify-center gap-1.5 min-h-[92px] p-3 rounded-[12px] border-[0.5px] border-dashed border-border/80 bg-muted/10 hover:bg-muted/20 hover:border-foreground/40 text-muted-foreground hover:text-foreground transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-1"
+                >
+                  <span className="text-xs font-medium">+ Add {priorityKey}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </CardContent>
     </Card>
@@ -422,15 +469,18 @@ function PolicyRow({ policy, canManage, onEdit, onChanged }: PolicyRowProps) {
 interface TargetFormProps {
   policyId: string;
   target: SLATarget | null;
+  defaultPriority?: string | null;
   existingPriorities: string[];
   onCancel: () => void;
   onSaved: () => void;
 }
 
-function TargetForm({ policyId, target, existingPriorities, onCancel, onSaved }: TargetFormProps) {
+function TargetForm({ policyId, target, defaultPriority, existingPriorities, onCancel, onSaved }: TargetFormProps) {
   const organization = useCurrentOrganization();
   const queryClient = useQueryClient();
-  const [priority, setPriority] = useState(target?.priority ?? 'P3');
+  const [priority, setPriority] = useState<SLATarget['priority']>(
+    target?.priority ?? (defaultPriority as SLATarget['priority']) ?? 'P3'
+  );
   const [responseTime, setResponseTime] = useState(target?.response_time_minutes?.toString() ?? '30');
   const [resolutionTime, setResolutionTime] = useState(target?.resolution_time_minutes?.toString() ?? '60');
   const [error, setError] = useState<string | null>(null);
@@ -479,7 +529,7 @@ function TargetForm({ policyId, target, existingPriorities, onCancel, onSaved }:
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3 p-3 rounded-lg border bg-surface">
+    <form onSubmit={handleSubmit} className="space-y-3 p-3.5 rounded-[12px] border-[0.5px] border-border bg-card shadow-none">
       {error && (
         <div className="p-2 text-sm rounded bg-red-500/10 border border-red-500 text-red-500" role="alert">
           {error}

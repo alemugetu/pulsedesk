@@ -25,7 +25,10 @@ import {
   Zap,
   CheckCircle2,
   Lock,
+  Info,
+  ChevronDown,
 } from 'lucide-react';
+import { cn } from '../../../utils/cn';
 import { useCurrentOrganization, useOptionalOrganizationContext } from '../../organizations/context/organizationContextDef';
 import { useTenantSubscription } from '../../subscriptions/hooks/useTenantSubscription';
 import { useOrganizationRoles } from '../../organizations/hooks/useOrganizationRoles';
@@ -234,67 +237,82 @@ function PageHeader({
 }
 
 function EscalationWorkflowGuide() {
+  const [isExpanded, setIsExpanded] = useState(false);
+
   return (
-    <div className="rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/5 via-card to-card p-5 shadow-sm space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="rounded-[12px] border-[0.5px] border-border bg-card shadow-none overflow-hidden transition-all">
+      <button
+        type="button"
+        onClick={() => setIsExpanded(!isExpanded)}
+        className="w-full flex items-center justify-between p-3.5 hover:bg-muted/30 transition-colors text-left focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-1"
+        aria-expanded={isExpanded}
+        aria-controls="escalation-workflow-steps"
+      >
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-primary/10 border border-primary/25 flex items-center justify-center text-primary">
-            <ShieldAlert className="w-4 h-4" />
+          <div className="w-7 h-7 rounded-lg bg-primary/10 border-[0.5px] border-primary/20 flex items-center justify-center text-primary shrink-0">
+            <Info className="w-4 h-4" />
           </div>
-          <div>
-            <h2 className="text-sm font-semibold text-foreground">Escalation & SLA Breach Workflow</h2>
-            <p className="text-xs text-muted-foreground">
-              How incidents automatically escalate when response or resolution targets are breached
-            </p>
-          </div>
+          <span className="text-sm font-semibold text-foreground">
+            How escalation works
+          </span>
+          <ChevronDown
+            className={cn(
+              'w-4 h-4 text-muted-foreground transition-transform duration-200',
+              isExpanded && 'rotate-180'
+            )}
+          />
         </div>
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-500 border border-emerald-500/25">
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-500 border-[0.5px] border-emerald-500/25 shrink-0">
           <CheckCircle2 className="w-3.5 h-3.5" />
-          Engine Active (Every 60s)
+          Engine active (Every 60s)
         </span>
-      </div>
+      </button>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
-        <div className="p-3.5 rounded-xl border border-border bg-card/60 space-y-1.5">
-          <div className="flex items-center gap-2 text-xs font-semibold text-primary">
-            <Clock className="w-3.5 h-3.5" />
-            <span>1. SLA Deadlines</span>
-          </div>
-          <p className="text-xs text-muted-foreground leading-relaxed">
-            SLA Policies define response and resolution time targets for each priority (P1 through P4).
-          </p>
-        </div>
+      {isExpanded && (
+        <div id="escalation-workflow-steps" className="px-3.5 pb-3.5 pt-1 border-t border-border/60">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2">
+            <div className="p-3 rounded-[12px] border-[0.5px] border-border bg-muted/20 space-y-1">
+              <div className="flex items-center gap-2 text-xs font-semibold text-primary">
+                <Clock className="w-3.5 h-3.5" />
+                <span>1. SLA Deadlines</span>
+              </div>
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                SLA Policies define response and resolution time targets for each priority (P1 through P4).
+              </p>
+            </div>
 
-        <div className="p-3.5 rounded-xl border border-border bg-card/60 space-y-1.5">
-          <div className="flex items-center gap-2 text-xs font-semibold text-sky-500">
-            <Zap className="w-3.5 h-3.5" />
-            <span>2. Automated Monitor</span>
-          </div>
-          <p className="text-xs text-muted-foreground leading-relaxed">
-            The Celery Beat monitor runs periodically, evaluating active incidents against deadlines.
-          </p>
-        </div>
+            <div className="p-3 rounded-[12px] border-[0.5px] border-border bg-muted/20 space-y-1">
+              <div className="flex items-center gap-2 text-xs font-semibold text-sky-500">
+                <Zap className="w-3.5 h-3.5" />
+                <span>2. Automated Monitor</span>
+              </div>
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                The Celery Beat monitor runs periodically, evaluating active incidents against deadlines.
+              </p>
+            </div>
 
-        <div className="p-3.5 rounded-xl border border-border bg-card/60 space-y-1.5">
-          <div className="flex items-center gap-2 text-xs font-semibold text-amber-500">
-            <AlertCircle className="w-3.5 h-3.5" />
-            <span>3. Breach Detection</span>
-          </div>
-          <p className="text-xs text-muted-foreground leading-relaxed">
-            When a target is missed, <strong>Response SLA Breach</strong> or <strong>Resolution SLA Breach</strong> rules fire.
-          </p>
-        </div>
+            <div className="p-3 rounded-[12px] border-[0.5px] border-border bg-muted/20 space-y-1">
+              <div className="flex items-center gap-2 text-xs font-semibold text-amber-500">
+                <AlertCircle className="w-3.5 h-3.5" />
+                <span>3. Breach Detection</span>
+              </div>
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                When a target is missed, <strong>Response SLA Breach</strong> or <strong>Resolution SLA Breach</strong> rules fire.
+              </p>
+            </div>
 
-        <div className="p-3.5 rounded-xl border border-border bg-card/60 space-y-1.5">
-          <div className="flex items-center gap-2 text-xs font-semibold text-rose-500">
-            <ShieldAlert className="w-3.5 h-3.5" />
-            <span>4. Tiered Escalation</span>
+            <div className="p-3 rounded-[12px] border-[0.5px] border-border bg-muted/20 space-y-1">
+              <div className="flex items-center gap-2 text-xs font-semibold text-rose-500">
+                <ShieldAlert className="w-3.5 h-3.5" />
+                <span>4. Tiered Escalation</span>
+              </div>
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                Levels execute sequentially (Level 1 immediate, Level 2+ delay), alerting Assignees or On-Call Roles.
+              </p>
+            </div>
           </div>
-          <p className="text-xs text-muted-foreground leading-relaxed">
-            Levels execute sequentially (Level 1 immediate, Level 2+ delay), alerting Assignees or On-Call Roles.
-          </p>
         </div>
-      </div>
+      )}
     </div>
   );
 }
@@ -368,7 +386,7 @@ function PolicyForm({ policy, onCancel, onSaved }: PolicyFormProps) {
   };
 
   return (
-    <Card>
+    <Card className="rounded-[12px] border-[0.5px] border-border bg-card shadow-none">
       <CardHeader>
         <CardTitle>{policy ? 'Edit Escalation Policy' : 'Create Escalation Policy'}</CardTitle>
       </CardHeader>
@@ -474,15 +492,24 @@ interface PolicyRowProps {
   onChanged: () => void;
 }
 
+function formatConnectorDelay(delayMinutes: number): string {
+  if (delayMinutes === 0) return 'Immediate';
+  return `after ${delayMinutes}m`;
+}
+
 function PolicyRow({ policy, roles, isLoadingRoles, canManage, onEdit, onChanged }: PolicyRowProps) {
   const [addingLevel, setAddingLevel] = useState(false);
   const [editingLevel, setEditingLevel] = useState<EscalationLevel | null>(null);
   const [addingRule, setAddingRule] = useState(false);
 
   const roleMap = useMemo(() => new Map(roles.map((r) => [r.id, r.name])), [roles]);
+  const sortedLevels = useMemo(
+    () => [...policy.levels].sort((a, b) => a.level - b.level),
+    [policy.levels]
+  );
 
   return (
-    <Card>
+    <Card className="rounded-[12px] border-[0.5px] border-border bg-card shadow-none">
       <CardHeader>
         <div className="flex items-start justify-between gap-4">
           <div className="flex-1 min-w-0">
@@ -496,84 +523,144 @@ function PolicyRow({ policy, roles, isLoadingRoles, canManage, onEdit, onChanged
             )}
           </div>
           {canManage && (
-            <Button variant="outline" size="sm" onClick={onEdit} aria-label={`Edit ${policy.name}`}>
-              <Pencil className="w-4 h-4 mr-1" /> Edit
-            </Button>
+            <div className="flex items-center gap-2 shrink-0">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setAddingLevel(true);
+                  setEditingLevel(null);
+                }}
+                aria-label={`Add level to ${policy.name}`}
+              >
+                <Plus className="w-4 h-4 mr-1" /> Add level
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={onEdit}
+                aria-label={`Edit ${policy.name}`}
+              >
+                <Pencil className="w-4 h-4 mr-1" /> Edit
+              </Button>
+            </div>
           )}
         </div>
       </CardHeader>
       <CardContent className="space-y-6">
         {/* Levels */}
         <div>
-          <div className="flex items-center justify-between mb-2">
+          <div className="mb-3">
             <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
               Levels ({policy.levels.length})
             </h3>
-            {canManage && !addingLevel && !editingLevel && (
-              <Button variant="ghost" size="sm" onClick={() => setAddingLevel(true)}>
-                <Plus className="w-4 h-4 mr-1" /> Add Level
-              </Button>
-            )}
           </div>
 
           {(addingLevel || editingLevel) && (
-            <LevelForm
-              policyId={policy.id}
-              level={editingLevel}
-              roles={roles}
-              isLoadingRoles={isLoadingRoles}
-              nextLevelNumber={(policy.levels.length > 0
-                ? Math.max(...policy.levels.map((l) => l.level))
-                : 0) + 1}
-              onCancel={() => {
-                setAddingLevel(false);
-                setEditingLevel(null);
-              }}
-              onSaved={() => {
-                setAddingLevel(false);
-                setEditingLevel(null);
-                onChanged();
-              }}
-            />
+            <div className="mb-4">
+              <LevelForm
+                policyId={policy.id}
+                level={editingLevel}
+                roles={roles}
+                isLoadingRoles={isLoadingRoles}
+                nextLevelNumber={(policy.levels.length > 0
+                  ? Math.max(...policy.levels.map((l) => l.level))
+                  : 0) + 1}
+                onCancel={() => {
+                  setAddingLevel(false);
+                  setEditingLevel(null);
+                }}
+                onSaved={() => {
+                  setAddingLevel(false);
+                  setEditingLevel(null);
+                  onChanged();
+                }}
+              />
+            </div>
           )}
 
-          {policy.levels.length > 0 ? (
-            <div className="space-y-2">
-              {[...policy.levels]
-                .sort((a, b) => a.level - b.level)
-                .map((level) => (
+          {sortedLevels.length > 0 ? (
+            /* Horizontal timeline of levels joined by a connector line (stacks vertically on mobile) */
+            <div className="flex flex-col md:flex-row md:items-stretch gap-3 md:gap-0 overflow-x-auto pb-2">
+              {sortedLevels.map((level, index) => {
+                const targetRoleName =
+                  level.target_type === 'ROLE'
+                    ? (level.target_reference ? roleMap.get(level.target_reference) || 'Role' : 'Role')
+                    : 'Current Assignee';
+
+                return (
                   <div
                     key={level.id}
-                    className="flex items-center justify-between gap-3 p-3 rounded-lg border bg-card text-sm"
+                    className="flex-1 flex flex-col md:flex-row items-stretch md:items-center min-w-[220px]"
                   >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-primary-foreground text-sm font-medium shrink-0">
+                    {/* Level Node Card */}
+                    <div
+                      className={cn(
+                        'flex-1 flex items-start gap-3 p-3.5 rounded-[12px] border-[0.5px] border-border bg-card shadow-none transition-colors relative min-w-0',
+                        canManage && 'hover:border-foreground/40'
+                      )}
+                    >
+                      {/* Numbered Circle */}
+                      <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-primary-foreground text-sm font-semibold shrink-0 shadow-none">
                         {level.level}
                       </div>
-                      <div className="min-w-0">
-                        <p className="font-medium truncate">{level.name}</p>
-                        <p className="text-xs text-muted-foreground">
-                          Delay: {formatDelay(level.delay_minutes)} · Target: {formatTarget(level.target_type, level.target_reference, roleMap)}
+
+                      <div className="min-w-0 flex-1">
+                        {/* Target role as level title */}
+                        <h4 className="font-semibold text-sm text-foreground truncate">
+                          {targetRoleName}
+                        </h4>
+                        {/* Person's name / step name as secondary text */}
+                        <p className="text-xs text-muted-foreground truncate mt-0.5">
+                          {level.name}
+                        </p>
+                        {/* Target detail for operational clarity */}
+                        <p className="text-[11px] text-muted-foreground/80 mt-1">
+                          Target: {formatTarget(level.target_type, level.target_reference, roleMap)}
                         </p>
                       </div>
-                    </div>
-                    {canManage && (
-                      <div className="flex items-center gap-1 shrink-0">
+
+                      {canManage && (
                         <Button
                           variant="ghost"
                           size="sm"
+                          className="h-7 w-7 p-0 shrink-0 text-muted-foreground hover:text-foreground"
                           onClick={() => {
                             setEditingLevel(level);
                             setAddingLevel(false);
                           }}
                           aria-label={`Edit level ${level.level}`}
                         >
-                          <Pencil className="w-4 h-4" />
+                          <Pencil className="w-3.5 h-3.5" />
                         </Button>
+                      )}
+                    </div>
+
+                    {/* Connector line with delay ("Immediate", "after 2m") */}
+                    {index < sortedLevels.length - 1 && (
+                      <div className="flex md:flex-row flex-col items-center justify-center my-2 md:my-0 md:px-2 shrink-0">
+                        {/* Mobile connector: vertical */}
+                        <div className="md:hidden flex flex-col items-center py-1">
+                          <div className="w-[1.5px] h-3 bg-border" />
+                          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-muted text-muted-foreground border-[0.5px] border-border">
+                            {formatConnectorDelay(sortedLevels[index + 1].delay_minutes)}
+                          </span>
+                          <div className="w-[1.5px] h-3 bg-border" />
+                        </div>
+
+                        {/* Desktop connector: horizontal */}
+                        <div className="hidden md:flex items-center gap-1 shrink-0 min-w-[70px]">
+                          <div className="h-[1.5px] flex-1 min-w-[12px] bg-border" />
+                          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-muted text-muted-foreground border-[0.5px] border-border shrink-0">
+                            {formatConnectorDelay(sortedLevels[index + 1].delay_minutes)}
+                          </span>
+                          <div className="h-[1.5px] flex-1 min-w-[12px] bg-border" />
+                        </div>
                       </div>
                     )}
                   </div>
-                ))}
+                );
+              })}
             </div>
           ) : (
             <p className="text-sm text-muted-foreground">No levels configured for this policy.</p>
@@ -581,7 +668,7 @@ function PolicyRow({ policy, roles, isLoadingRoles, canManage, onEdit, onChanged
         </div>
 
         {/* Rules */}
-        <div className="border-t pt-4">
+        <div className="border-t border-border pt-4">
           <div className="flex items-center justify-between mb-2">
             <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
               Trigger Rules ({policy.rules.length})
@@ -610,10 +697,10 @@ function PolicyRow({ policy, roles, isLoadingRoles, canManage, onEdit, onChanged
               {policy.rules.map((rule) => (
                 <div
                   key={rule.id}
-                  className="flex items-center justify-between p-3 rounded-lg border bg-card text-sm"
+                  className="flex items-center justify-between p-3 rounded-[12px] border-[0.5px] border-border bg-card shadow-none text-sm"
                 >
                   <span className="font-medium">{rule.trigger_type}</span>
-                  <span className={rule.is_active ? 'text-green-600' : 'text-muted-foreground'}>
+                  <span className={rule.is_active ? 'text-green-600 dark:text-green-400 font-medium' : 'text-muted-foreground'}>
                     {rule.is_active ? 'Active' : 'Inactive'}
                   </span>
                 </div>
@@ -628,14 +715,6 @@ function PolicyRow({ policy, roles, isLoadingRoles, canManage, onEdit, onChanged
       </CardContent>
     </Card>
   );
-}
-
-function formatDelay(delayMinutes: number): string {
-  if (delayMinutes === 0) return 'Immediate';
-  if (delayMinutes < 60) return `${delayMinutes}m`;
-  const h = Math.floor(delayMinutes / 60);
-  const m = delayMinutes % 60;
-  return m > 0 ? `${h}h ${m}m` : `${h}h`;
 }
 
 function formatTarget(targetType: string, ref: string, roleMap?: Map<string, string>): string {
@@ -750,7 +829,7 @@ function LevelForm({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3 p-3 rounded-lg border bg-surface">
+    <form onSubmit={handleSubmit} className="space-y-3 p-3.5 rounded-[12px] border-[0.5px] border-border bg-card shadow-none">
       {error && (
         <div className="p-2 text-sm rounded bg-red-500/10 border border-red-500 text-red-500" role="alert">
           {error}
@@ -863,7 +942,7 @@ function RuleForm({ policyId, existingTriggers, onCancel, onSaved }: RuleFormPro
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3 p-3 rounded-lg border bg-surface">
+    <form onSubmit={handleSubmit} className="space-y-3 p-3.5 rounded-[12px] border-[0.5px] border-border bg-card shadow-none">
       {error && (
         <div className="p-2 text-sm rounded bg-red-500/10 border border-red-500 text-red-500" role="alert">
           {error}
