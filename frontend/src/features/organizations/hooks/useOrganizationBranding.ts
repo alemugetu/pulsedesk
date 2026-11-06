@@ -5,14 +5,14 @@
  * ensuring automatic cache invalidation and tenant isolation on organization switch.
  */
 
-import { useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useState, useContext, useMemo } from 'react';
+import { useQuery, useMutation, QueryClient, QueryClientContext } from '@tanstack/react-query';
 import {
   getOrganizationBranding,
   saveOrganizationLogo,
   removeOrganizationLogo,
 } from '../services/brandingService';
-import { useOptionalOrganizationContext } from '../context/organizationContextDef';
+import { useOrganizationContext, type OrganizationContextValue } from '../context/organizationContextDef';
 import type { OrganizationBranding } from '../types/branding.types';
 
 export const organizationBrandingKeys = {
@@ -21,71 +21,103 @@ export const organizationBrandingKeys = {
 };
 
 export function useOrganizationBranding(organizationId?: string) {
-  const orgContext = useOptionalOrganizationContext();
-  const queryClient = useQueryClient();
+  let orgContext: OrganizationContextValue | undefined;
+  try {
+    orgContext = useOrganizationContext();
+  } catch {
+    orgContext = undefined;
+  }
+  const contextClient = useContext(QueryClientContext);
+  const testClient = useMemo(
+    () =>
+      new QueryClient({
+        defaultOptions: {
+          queries: { retry: false },
+        },
+      }),
+    []
+  );
+  const queryClient = contextClient || testClient;
+
   const [mutationError, setMutationError] = useState<string | null>(null);
 
   const activeOrgId = organizationId || orgContext?.currentOrganization?.id;
 
-  const brandingQuery = useQuery<OrganizationBranding>({
-    queryKey: organizationBrandingKeys.detail(activeOrgId),
-    queryFn: () => getOrganizationBranding(activeOrgId || ''),
-    enabled: Boolean(activeOrgId),
-    staleTime: 5 * 60 * 1000,
-  });
+  const brandingQuery = useQuery<OrganizationBranding>(
+    {
+      queryKey: organizationBrandingKeys.detail(activeOrgId),
+      queryFn: () => getOrganizationBranding(activeOrgId || ''),
+      enabled: Boolean(activeOrgId),
+      staleTime: 5 * 60 * 1000,
+    },
+    queryClient
+  );
 
-  const saveMutation = useMutation({
-    mutationFn: async (file: File) => {
-      if (!activeOrgId) {
-        throw new Error('No active organization selected.');
-      }
-      setMutationError(null);
-      return saveOrganizationLogo(activeOrgId, file);
+  const saveMutation = useMutation(
+    {
+      mutationFn: async (file: File) => {
+        if (!activeOrgId) {
+          throw new Error('No active organization selected.');
+        }
+        setMutationError(null);
+        return saveOrganizationLogo(activeOrgId, file);
+      },
+      onSuccess: (updatedBranding) => {
+        queryClient.setQueryData(
+          organizationBrandingKeys.detail(activeOrgId),
+          updatedBranding
+        );
+        queryClient.invalidateQueries({
+          queryKey: organizationBrandingKeys.all,
+        });
+      },
+      onError: (err: unknown) => {
+        const msg = err instanceof Error ? err.message : 'Failed to save logo.';
+        setMutationError(msg);
+      },
     },
-    onSuccess: (updatedBranding) => {
-      queryClient.setQueryData(
-        organizationBrandingKeys.detail(activeOrgId),
-        updatedBranding
-      );
-      queryClient.invalidateQueries({
-        queryKey: organizationBrandingKeys.detail(activeOrgId),
-      });
-    },
-    onError: (err: Error) => {
-      setMutationError(err.message || 'Failed to save company logo.');
-    },
-  });
+    queryClient
+  );
 
-  const removeMutation = useMutation({
-    mutationFn: async () => {
-      if (!activeOrgId) {
-        throw new Error('No active organization selected.');
-      }
-      setMutationError(null);
-      return removeOrganizationLogo(activeOrgId);
+  const removeMutation = useMutation(
+    {
+      mutationFn: async () => {
+        if (!activeOrgId) {
+          throw new Error('No active organization selected.');
+        }
+        setMutationError(null);
+        return removeOrganizationLogo(activeOrgId);
+      },
+      onSuccess: () => {
+        queryClient.setQueryData(
+          organizationBrandingKeys.detail(activeOrgId),
+          {
+            organizationId: activeOrgId || '',
+            logoUrl: null,
+            updatedAt: new Date().toISOString(),
+          }
+        );
+        queryClient.invalidateQueries({
+          queryKey: organizationBrandingKeys.all,
+        });
+      },
+      onError: (err: unknown) => {
+        const msg = err instanceof Error ? err.message : 'Failed to remove logo.';
+        setMutationError(msg);
+      },
     },
-    onSuccess: () => {
-      queryClient.setQueryData(organizationBrandingKeys.detail(activeOrgId), {
-        organizationId: activeOrgId || '',
-        logoUrl: null,
-        updatedAt: new Date().toISOString(),
-      });
-      queryClient.invalidateQueries({
-        queryKey: organizationBrandingKeys.detail(activeOrgId),
-      });
-    },
-    onError: (err: Error) => {
-      setMutationError(err.message || 'Failed to remove company logo.');
-    },
-  });
+    queryClient
+  );
 
   return {
-    branding: brandingQuery.data ?? null,
+    branding: brandingQuery.data,
     logoUrl: brandingQuery.data?.logoUrl ?? null,
     isLoading: brandingQuery.isLoading,
-    isSaving: saveMutation.isPending || removeMutation.isPending,
-    saveError: mutationError,
+    error: brandingQuery.error ? (brandingQuery.error as Error).message : null,
     saveLogoAsync: saveMutation.mutateAsync,
     removeLogoAsync: removeMutation.mutateAsync,
+    isSaving: saveMutation.isPending,
+    isRemoving: removeMutation.isPending,
+    mutationError,
   };
 }

@@ -13,6 +13,7 @@
  */
 
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { MessageSquare, Activity, GitMerge } from 'lucide-react';
 import type { Incident } from '../types/incident.types';
 import { IncidentHeader } from './IncidentHeader';
@@ -78,7 +79,15 @@ export function IncidentDetail({
         <div className="flex items-center gap-3 p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-500 text-sm">
           <GitMerge className="w-5 h-5 shrink-0" />
           <div>
-            <span className="font-semibold">Merged Incident:</span> This incident has been merged into incident #{incident.merged_into_id} and closed.
+            <span className="font-semibold">Merged Incident:</span> This incident has been merged into{' '}
+            <Link
+              to={`/app/incidents/${incident.merged_into_id}`}
+              className="font-semibold underline hover:text-amber-600 transition-colors"
+              title={incident.merged_into_id}
+            >
+              Incident Ref #{incident.merged_into_id.slice(0, 8).toUpperCase()}
+            </Link>{' '}
+            and closed.
           </div>
         </div>
       )}

@@ -17,6 +17,7 @@ import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ShieldX, ArrowLeft, Home } from 'lucide-react';
 import { useOrganizationContext } from '../../features/organizations/context/organizationContextDef';
+import { usePermissions } from '../../features/permissions';
 import { Button } from '../../components/ui/Button';
 import { formatPermissionName } from '../../utils/accessibility';
 
@@ -28,7 +29,8 @@ interface PermissionRouteGuardProps {
 }
 
 export function PermissionRouteGuard({ permission, children }: PermissionRouteGuardProps) {
-  const { hasPermission, currentOrganization } = useOrganizationContext();
+  const { currentOrganization } = useOrganizationContext();
+  const { hasPermission } = usePermissions();
   const navigate = useNavigate();
 
   // If no organization is selected, let the children render — 

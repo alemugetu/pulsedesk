@@ -10,9 +10,10 @@
  */
 
 import { useState } from 'react';
-import { ArrowRight, CreditCard, Sliders, Bookmark, Sparkles } from 'lucide-react';
+import { ArrowRight, CreditCard, Sliders, Bookmark, Sparkles, Lock } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useOrganizationContext } from '../../features/organizations/context/organizationContextDef';
+import { usePermissions } from '../../features/permissions';
 import { useOrganizationSettings } from '../../features/organization-settings';
 import {
   OrganizationSettingsForm,
@@ -26,7 +27,8 @@ import { ErrorState } from '../../components/ui/ErrorState';
 import { Card, CardContent } from '../../components/ui/Card';
 
 export function OrganizationSettingsPage() {
-  const { currentOrganization, hasPermission } = useOrganizationContext();
+  const { currentOrganization } = useOrganizationContext();
+  const { hasPermission } = usePermissions();
   const [activeTab, setActiveTab] = useState<'general' | 'templates' | 'custom_fields'>('general');
   const {
     data: settings,
@@ -131,6 +133,13 @@ export function OrganizationSettingsPage() {
           />
         </div>
       </div>
+
+      {!canManage && (
+        <div className="p-3 bg-muted/60 border border-border/80 rounded-lg text-xs text-muted-foreground flex items-center gap-2">
+          <Lock className="w-4 h-4 text-muted-foreground shrink-0" />
+          <span>You have read-only access to organization settings. Editing these settings requires the <code>settings.manage</code> permission.</span>
+        </div>
+      )}
 
       {/* Settings Navigation Tabs */}
       <div className="flex items-center gap-1.5 p-1 bg-muted/50 rounded-xl border border-border/80 w-fit">

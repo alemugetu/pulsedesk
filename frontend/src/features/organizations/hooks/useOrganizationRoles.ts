@@ -25,11 +25,14 @@ export const roleKeys = {
  * Hook to fetch all roles in an organization
  * Requires organization ID for tenant-aware caching
  */
-export function useOrganizationRoles(organizationId: string) {
+export function useOrganizationRoles(
+  organizationId: string,
+  options?: { enabled?: boolean }
+) {
   return useQuery({
     queryKey: roleKeys.list(organizationId),
     queryFn: () => roleService.getOrganizationRoles(organizationId),
-    enabled: !!organizationId, // Only run if organizationId is provided
+    enabled: !!organizationId && (options?.enabled ?? true), // Only run if organizationId is provided and enabled
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
 }

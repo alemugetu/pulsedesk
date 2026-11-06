@@ -19,12 +19,14 @@ import { Button } from '../../components/ui/Button';
 import { Plus, Repeat, Download } from 'lucide-react';
 import { useOrganizationContext } from '../../features/organizations/context/organizationContextDef';
 import { useOrganizationMembers } from '../../features/organizations/hooks/useOrganizationMembers';
+import { usePermissions, PermissionGate } from '../../features/permissions';
 import { useAuth } from '../../features/auth/hooks/useAuth';
 import type { Incident } from '../../features/incidents/types/incident.types';
 
 export function IncidentsPage() {
   const navigate = useNavigate();
-  const { currentOrganization: organization, hasPermission } = useOrganizationContext();
+  const { currentOrganization: organization } = useOrganizationContext();
+  const { hasPermission } = usePermissions();
   const { authState } = useAuth();
   const { filters, setFilter, setFiltersBulk, clearFilters, hasActiveFilters } = useIncidentFilters();
   const { data: members = [] } = useOrganizationMembers(organization?.id || '');
@@ -120,7 +122,6 @@ export function IncidentsPage() {
     );
   }
 
-  const canCreateIncident = hasPermission('incident.create');
   const canManageSchedules =
     hasPermission('recurring_incident.manage') ||
     hasPermission('incident.create') ||
@@ -161,12 +162,12 @@ export function IncidentsPage() {
               <span>Recurring Schedules</span>
             </Button>
           )}
-          {canCreateIncident && (
+          <PermissionGate permission="incident.create">
             <Button onClick={handleCreateIncident} className="gap-2">
               <Plus className="w-4 h-4" />
               <span>New Incident</span>
             </Button>
-          )}
+          </PermissionGate>
         </div>
       </div>
 

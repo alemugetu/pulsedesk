@@ -33,6 +33,19 @@ export async function getOrganizationMembers(
 }
 
 /**
+ * Get current authenticated user's active membership, role, and permissions in an organization.
+ * Does not require member.view or role.view permissions.
+ * GET /api/v1/organizations/<uuid>/my-membership/
+ */
+export async function getMyMembership(
+  organizationId: string
+): Promise<Membership> {
+  return api.get<Membership>(
+    `/api/v1/organizations/${organizationId}/my-membership/`
+  );
+}
+
+/**
  * Add a member to an organization (by email or user_id)
  * Requires member.invite permission
  * POST /api/v1/organizations/<uuid>/members/

@@ -306,11 +306,7 @@ const protectedRoutes: RouteObject[] = [
       },
       {
         path: 'roles',
-        element: (
-          <PermissionRouteGuard permission="role.view">
-            <RolesPage />
-          </PermissionRouteGuard>
-        ),
+        element: <RolesPage />,
       },
       {
         path: 'profile',

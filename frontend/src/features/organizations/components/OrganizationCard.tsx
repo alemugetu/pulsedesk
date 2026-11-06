@@ -9,9 +9,10 @@
  * - Accessibility features
  */
 
-import { Building2, CheckCircle, Clock, Archive } from 'lucide-react';
+import { CheckCircle, Clock, Archive } from 'lucide-react';
 import { cn } from '../../../utils/cn';
 import type { Organization, OrganizationStatus } from '../types/organization';
+import { OrganizationBrand } from './OrganizationBrand';
 
 interface OrganizationCardProps {
   organization: Organization;
@@ -66,17 +67,13 @@ export function OrganizationCard({
       aria-current={isCurrent ? 'true' : undefined}
     >
       <div className="flex items-start justify-between">
-        <div className="flex items-center gap-4 flex-1">
-          {/* Organization icon */}
-          <div
-            className={cn(
-              'flex h-12 w-12 items-center justify-center rounded-lg',
-              'bg-primary/10 text-primary',
-              'group-hover:bg-primary/20 transition-colors'
-            )}
-          >
-            <Building2 className="h-6 w-6" aria-hidden="true" />
-          </div>
+        <div className="flex items-center gap-3.5 flex-1 min-w-0">
+          <OrganizationBrand
+            organizationId={organization.id}
+            organizationName={organization.name}
+            size="lg"
+            showName={false}
+          />
 
           {/* Organization info */}
           <div className="flex-1 min-w-0">

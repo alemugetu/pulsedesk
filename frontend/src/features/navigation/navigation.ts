@@ -51,6 +51,7 @@ const mainNavigationItems: NavigationItem[] = [
     path: '/app/organizations',
     icon: Building2,
     visibility: 'authenticated',
+    requiredPermission: 'organization.view',
     ariaLabel: 'Navigate to organizations page',
   },
   {
@@ -156,7 +157,6 @@ const configurationNavigationItems: NavigationItem[] = [
     path: '/app/roles',
     icon: KeyRound,
     visibility: 'authenticated',
-    requiredPermission: 'role.view',
     ariaLabel: 'Navigate to roles and permissions',
   },
 ];

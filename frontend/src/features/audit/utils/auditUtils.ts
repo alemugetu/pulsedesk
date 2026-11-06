@@ -142,6 +142,39 @@ export function formatResourceId(resourceId: string | null | undefined, maxLengt
 }
 
 /**
+ * Format resource for human presentation in audit list rows and details.
+ * Extracts meaningful names/numbers (e.g. incident_number, title, name, email) from metadata
+ * or formats a friendly reference string (Ref #ABC12345) instead of exposing raw UUIDs.
+ */
+export function formatResourceDisplay(
+  resourceType: string | null | undefined,
+  resourceId: string | null | undefined,
+  changes?: AuditLogChanges | null
+): { typeLabel: string; reference: string; fullId: string } {
+  const fullId = resourceId ?? '';
+  const typeLabel = formatResourceType(resourceType);
+
+  const idDisplay = formatResourceId(fullId);
+
+  if (changes) {
+    if (typeof changes.incident_number === 'string') {
+      return { typeLabel, reference: `${changes.incident_number} (${idDisplay})`, fullId };
+    }
+    if (typeof changes.title === 'string') {
+      return { typeLabel, reference: `"${changes.title}" (${idDisplay})`, fullId };
+    }
+    if (typeof changes.name === 'string') {
+      return { typeLabel, reference: `"${changes.name}" (${idDisplay})`, fullId };
+    }
+    if (typeof changes.email === 'string') {
+      return { typeLabel, reference: `${changes.email} (${idDisplay})`, fullId };
+    }
+  }
+
+  return { typeLabel, reference: idDisplay, fullId };
+}
+
+/**
  * Format the safe `changes` metadata as a compact summary line.
  * Returns null when there is nothing to show so callers can omit the row.
  * The backend guarantees changes contains only safe metadata.

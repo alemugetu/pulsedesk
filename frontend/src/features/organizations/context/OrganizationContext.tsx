@@ -19,6 +19,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useOrganizations, useCreateOrganization } from '../hooks/useOrganizations';
 import { useOrganizationMembers } from '../hooks/useOrganizationMembers';
 import { useOrganizationRoles } from '../hooks/useOrganizationRoles';
+import { useMyMembership } from '../hooks/useMyMembership';
 import {
   OrganizationContext,
   type OrganizationContextValue,
@@ -26,6 +27,7 @@ import {
 import { AuthContext } from '../../auth/hooks/authContextDef';
 import type { Organization } from '../types/organization';
 import type { CreateOrganizationRequest } from '../types/organization';
+import type { Role } from '../types/role';
 
 /**
  * Storage key for persisting selected organization
@@ -91,29 +93,52 @@ export function OrganizationProvider({ children }: OrganizationProviderProps) {
   // Derive the current organization ID for conditional queries
   const currentOrgId = currentOrganization?.id ?? '';
 
+  // Fetch current user's membership & permissions (accessible to any active organization member)
+  const { data: myMembership } = useMyMembership(currentOrgId);
+
   // Fetch members and roles for the current organization (UX-only, backend is authoritative)
   const { data: members = [] } = useOrganizationMembers(currentOrgId);
   const { data: roles = [] } = useOrganizationRoles(currentOrgId);
 
   // Derive the current user's membership, role, and permissions
-  const { userPermissions, userRoleSlug } = useMemo(() => {
+  const { userPermissions, userRoleSlug, currentUserRole } = useMemo(() => {
     if (!authState.user || !currentOrgId) {
-      return { userPermissions: [] as string[], userRoleSlug: null as string | null };
+      return { userPermissions: [] as string[], userRoleSlug: null as string | null, currentUserRole: null as Role | null };
     }
 
-    // Find the current user's membership in this organization
+    // 1. Authoritative: Use myMembership endpoint if available
+    if (myMembership?.role) {
+      const fullRole: Role = {
+        id: myMembership.role.id,
+        name: myMembership.role.name,
+        slug: myMembership.role.slug,
+        description: myMembership.role.description ?? '',
+        is_system_role: myMembership.role.is_system_role ?? false,
+        permissions: myMembership.role.permissions ?? [],
+        created_at: myMembership.role.created_at ?? myMembership.created_at,
+        updated_at: myMembership.role.updated_at ?? myMembership.updated_at,
+      };
+      return {
+        userPermissions: myMembership.role.permissions ?? [],
+        userRoleSlug: myMembership.role.slug ?? null,
+        currentUserRole: fullRole,
+      };
+    }
+
+    // 2. Fallback: Search in loaded members and roles lists (e.g. test environments)
     const userMembership = members.find(m => m.user.id === authState.user!.id);
     if (!userMembership || !userMembership.role?.id) {
-      return { userPermissions: [] as string[], userRoleSlug: userMembership?.role?.slug ?? null };
+      return { userPermissions: [] as string[], userRoleSlug: userMembership?.role?.slug ?? null, currentUserRole: null as Role | null };
     }
 
     // Find the full role to get its permissions
-    const userRole = roles.find(r => r.id === userMembership.role.id);
+    const userRole = roles.find(r => r.id === userMembership.role.id) ?? null;
     return {
       userPermissions: userRole?.permissions ?? [],
       userRoleSlug: userMembership.role.slug ?? null,
+      currentUserRole: userRole,
     };
-  }, [authState.user, currentOrgId, members, roles]);
+  }, [authState.user, currentOrgId, myMembership, members, roles]);
   
   // Persist selected org ID to localStorage (side-effect only, no setState).
   useEffect(() => {
@@ -247,6 +272,8 @@ return Array.isArray(key) && key.some(k =>
     // Permission helpers
     hasPermission,
     getCurrentRole,
+    userPermissions,
+    currentUserRole,
   };
   
   return (

@@ -359,3 +359,27 @@ class MemberListWithRBACTest(RBACViewBaseTest):
             f"/api/v1/organizations/{self.org.id}/members/{self.owner_membership.id}/"
         )
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+
+class MyMembershipViewTest(RBACViewBaseTest):
+    def _url(self):
+        return f"/api/v1/organizations/{self.org.id}/my-membership/"
+
+    def test_member_can_retrieve_own_membership(self):
+        self._auth_as(self.viewer_user)
+        response = self.client.get(self._url())
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["user"]["email"], "viewer@example.com")
+        self.assertEqual(response.data["role"]["slug"], "viewer")
+        self.assertIn("permissions", response.data["role"])
+        self.assertIsInstance(response.data["role"]["permissions"], list)
+
+    def test_owner_can_retrieve_own_membership(self):
+        self._auth_as(self.owner_user)
+        response = self.client.get(self._url())
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["role"]["slug"], "organization-owner")
+
+    def test_unauthenticated_cannot_access_my_membership(self):
+        response = self.client.get(self._url())
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)

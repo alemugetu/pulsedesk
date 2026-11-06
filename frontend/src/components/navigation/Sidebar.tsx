@@ -13,11 +13,11 @@
  * - Extensible for future phases (Organizations, Incidents, Operations, Reports, Settings, Audit)
  */
 
-import { NavLink, useLocation } from 'react-router-dom';
-import { ShieldCheck } from 'lucide-react';
+import { NavLink, Link, useLocation } from 'react-router-dom';
+import { ShieldCheck, Globe } from 'lucide-react';
 import { navigationGroups } from '../../features/navigation/navigation';
-import { useOrganizationContext } from '../../features/organizations/context/organizationContextDef';
-import { useAuth } from '../../features/auth/hooks/useAuth';
+import { useOptionalOrganizationContext } from '../../features/organizations/context/organizationContextDef';
+import { usePermissions } from '../../features/permissions';
 import { OrganizationBrand } from '../../features/organizations/components/OrganizationBrand';
 import { cn } from '../../utils/cn';
 
@@ -30,9 +30,9 @@ interface SidebarProps {
 
 export function Sidebar({ className, isCollapsed = false }: SidebarProps) {
   const location = useLocation();
-  const { hasPermission, currentOrganization } = useOrganizationContext();
-  const { authState } = useAuth();
-  const isStaff = Boolean(authState.user?.is_staff || authState.user?.is_superuser);
+  const orgContext = useOptionalOrganizationContext();
+  const currentOrganization = orgContext?.currentOrganization ?? null;
+  const { hasPermission, isStaff } = usePermissions();
 
   // Filter navigation items by permission
   const visibleGroups = navigationGroups
@@ -58,13 +58,20 @@ export function Sidebar({ className, isCollapsed = false }: SidebarProps) {
     >
       {currentOrganization && (
         <div className={cn('px-3.5 py-3 border-b border-border bg-card/50', isCollapsed && 'px-2 flex justify-center')}>
-          <OrganizationBrand
-            organizationId={currentOrganization.id}
-            organizationName={currentOrganization.name}
-            size={isCollapsed ? 'sm' : 'md'}
-            showName={!isCollapsed}
-            nameClassName="text-sm font-medium text-foreground truncate"
-          />
+          <Link
+            to="/app"
+            title={`Organization: ${currentOrganization.name} (App Home)`}
+            aria-label={`${currentOrganization.name} Home`}
+            className="block hover:opacity-85 transition-opacity"
+          >
+            <OrganizationBrand
+              organizationId={currentOrganization.id}
+              organizationName={currentOrganization.name}
+              size={isCollapsed ? 'sm' : 'md'}
+              showName={!isCollapsed}
+              nameClassName="text-sm font-medium text-foreground truncate"
+            />
+          </Link>
         </div>
       )}
 
@@ -130,12 +137,23 @@ export function Sidebar({ className, isCollapsed = false }: SidebarProps) {
         )}
       </nav>
 
-      {/* Footer section for future use */}
-      <div className={cn('border-t border-border', isCollapsed ? 'p-2 text-center' : 'p-4')}>
-        <div className={cn('text-xs text-muted-foreground', isCollapsed && 'sr-only')}>
+      {/* Footer navigation section */}
+      <div className={cn('border-t border-border space-y-2', isCollapsed ? 'p-2 text-center' : 'p-3')}>
+        <Link
+          to="/"
+          className={cn(
+            'group flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-medium text-muted-foreground hover:bg-accent hover:text-foreground transition-colors',
+            isCollapsed && 'justify-center px-2'
+          )}
+          title="Return to Public Website Home"
+          aria-label="Website Home"
+        >
+          <Globe className="h-4 w-4 shrink-0 text-muted-foreground group-hover:text-primary transition-colors" />
+          {!isCollapsed && <span>Website Home</span>}
+        </Link>
+        <div className={cn('text-[11px] text-muted-foreground px-3', isCollapsed && 'sr-only')}>
           PulseDesk v1.0.0
         </div>
-        {isCollapsed && <span className="text-xs font-semibold text-muted-foreground" aria-hidden="true">P</span>}
       </div>
     </aside>
   );

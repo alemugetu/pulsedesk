@@ -16,6 +16,7 @@
  */
 
 import { Users, AlertCircle } from 'lucide-react';
+import { OrganizationBrand } from '../../features/organizations/components/OrganizationBrand';
 import { OrganizationMembers } from '../../features/organizations/components/OrganizationMembers';
 import { useCurrentOrganization } from '../../features/organizations/context/organizationContextDef';
 
@@ -46,9 +47,15 @@ export function MembersPage() {
           </div>
           <div>
             <h1 className="text-2xl font-bold text-foreground">Team Members</h1>
-            <p className="text-sm text-muted-foreground">
-              Manage members and roles for {organization.name}
-            </p>
+            <div className="flex items-center gap-1.5 text-sm text-muted-foreground mt-0.5">
+              <span>Manage members and roles for</span>
+              <OrganizationBrand
+                organizationId={organization.id}
+                organizationName={organization.name}
+                size="sm"
+                nameClassName="text-sm font-medium text-foreground"
+              />
+            </div>
           </div>
         </div>
       </div>

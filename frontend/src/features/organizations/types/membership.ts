@@ -24,12 +24,17 @@ export interface MembershipUser {
 
 /**
  * Role reference within membership
- * Simplified version - full role details in role types
+ * Matches backend RoleSerializer exposed on MembershipSerializer
  */
 export interface MembershipRole {
   id: string;
   name: string;
   slug: string;
+  description?: string;
+  is_system_role?: boolean;
+  permissions?: string[];
+  created_at?: string;
+  updated_at?: string;
 }
 
 /**

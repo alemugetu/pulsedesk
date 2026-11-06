@@ -8,7 +8,29 @@
 import axios, { type AxiosInstance, type AxiosRequestConfig, type AxiosResponse } from 'axios';
 import { env } from '../config/env';
 import { normalizeApiError } from './errors';
-import { getAccessToken } from '../features/auth/services/tokenService';
+import {
+  getAccessToken,
+  getRefreshToken,
+  setTokens,
+  clearTokens,
+} from '../features/auth/services/tokenService';
+
+let isRefreshing = false;
+let failedQueue: Array<{
+  resolve: (token: string) => void;
+  reject: (error: unknown) => void;
+}> = [];
+
+function processQueue(error: unknown, token: string | null = null): void {
+  failedQueue.forEach((prom) => {
+    if (error) {
+      prom.reject(error);
+    } else if (token) {
+      prom.resolve(token);
+    }
+  });
+  failedQueue = [];
+}
 
 /**
  * Create and configure the Axios instance.
@@ -37,10 +59,58 @@ function createApiClient(): AxiosInstance {
     }
   );
 
-  // Response interceptor - standardize error handling
+  // Response interceptor - silent token refresh and standardize error handling
   client.interceptors.response.use(
     (response: AxiosResponse) => response,
-    (error) => {
+    async (error) => {
+      const originalRequest = error.config;
+      const status = error.response ? error.response.status : null;
+
+      // Only attempt refresh for 401s on non-auth endpoints
+      const isAuthUrl =
+        originalRequest &&
+        originalRequest.url &&
+        (originalRequest.url.includes('/auth/login/') ||
+          originalRequest.url.includes('/auth/token/refresh/') ||
+          originalRequest.url.includes('/auth/register/'));
+
+      if (status === 401 && originalRequest && !originalRequest._retry && !isAuthUrl) {
+        const refreshTokenValue = getRefreshToken();
+        if (refreshTokenValue) {
+          if (isRefreshing) {
+            return new Promise((resolve, reject) => {
+              failedQueue.push({ resolve, reject });
+            })
+              .then((token) => {
+                originalRequest.headers.Authorization = `Bearer ${token}`;
+                return client(originalRequest);
+              })
+              .catch((err) => Promise.reject(normalizeApiError(err)));
+          }
+
+          originalRequest._retry = true;
+          isRefreshing = true;
+
+          try {
+            // Raw axios post to avoid interceptor recursion
+            const refreshRes = await axios.post(`${env.API_BASE_URL}/api/v1/auth/token/refresh/`, {
+              refresh: refreshTokenValue,
+            });
+            const newTokens = refreshRes.data;
+            setTokens(newTokens);
+            processQueue(null, newTokens.access);
+            originalRequest.headers.Authorization = `Bearer ${newTokens.access}`;
+            return client(originalRequest);
+          } catch (refreshErr) {
+            processQueue(refreshErr, null);
+            clearTokens();
+            return Promise.reject(normalizeApiError(refreshErr));
+          } finally {
+            isRefreshing = false;
+          }
+        }
+      }
+
       // Normalize all errors through our error handler
       const normalizedError = normalizeApiError(error);
       return Promise.reject(normalizedError);

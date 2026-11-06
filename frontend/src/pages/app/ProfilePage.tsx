@@ -19,6 +19,7 @@ import { useOrganizationMembers } from '../../features/organizations/hooks/useOr
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { User, Mail, Shield, Building2, CheckCircle2, AlertCircle } from 'lucide-react';
+import { OrganizationBrand } from '../../features/organizations/components/OrganizationBrand';
 
 export function ProfilePage() {
   const { authState } = useAuth();
@@ -144,8 +145,13 @@ export function ProfilePage() {
                   <dt className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
                     Active Organization
                   </dt>
-                  <dd className="mt-1 text-base font-semibold text-foreground" data-testid="profile-current-org">
-                    {currentOrganization.name}
+                  <dd className="mt-1" data-testid="profile-current-org">
+                    <OrganizationBrand
+                      organizationId={currentOrganization.id}
+                      organizationName={currentOrganization.name}
+                      size="sm"
+                      nameClassName="text-base font-semibold text-foreground"
+                    />
                   </dd>
                 </div>
 
@@ -205,13 +211,21 @@ export function ProfilePage() {
                     const isCurrent = org.id === currentOrganization?.id;
                     return (
                       <tr key={org.id} className={isCurrent ? 'bg-primary/5' : undefined}>
-                        <td className="px-4 py-3 font-medium flex items-center gap-2">
-                          <span>{org.name}</span>
-                          {isCurrent && (
-                            <Badge variant="secondary" className="text-xs">
-                              Current
-                            </Badge>
-                          )}
+                        <td className="px-4 py-3 font-medium">
+                          <div className="flex items-center gap-2">
+                            <OrganizationBrand
+                              organizationId={org.id}
+                              organizationName={org.name}
+                              size="sm"
+                              showName={true}
+                              nameClassName="text-sm font-medium text-foreground"
+                            />
+                            {isCurrent && (
+                              <Badge variant="secondary" className="text-xs">
+                                Current
+                              </Badge>
+                            )}
+                          </div>
                         </td>
                         <td className="px-4 py-3">
                           <Badge variant={org.status === 'ACTIVE' ? 'success' : 'secondary'}>

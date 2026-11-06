@@ -9,12 +9,29 @@
  * information is assumed or fabricated.
  */
 
-import { type ReactElement } from 'react';
-import { X, Box, CircleAlert, MessageSquare, Paperclip, Settings, Shield, Timer, TrendingUp, Users, User } from 'lucide-react';
+import { useState, type ReactElement } from 'react';
+import {
+  X,
+  Box,
+  CircleAlert,
+  MessageSquare,
+  Paperclip,
+  Settings,
+  Shield,
+  Timer,
+  TrendingUp,
+  Users,
+  User,
+  Copy,
+  Check,
+  ExternalLink,
+} from 'lucide-react';
 import { Button } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
 import { Loading } from '../../../components/ui/Loading';
 import { ErrorState } from '../../../components/ui/ErrorState';
+import { useCurrentOrganization } from '../../organizations/context/organizationContextDef';
+import { formatHumanId, isUuid } from '../../../utils/formatters';
 import type { AuditLog, AuditLogChanges } from '../types/audit.types';
 import {
   formatActorName,
@@ -32,6 +49,31 @@ interface AuditLogDetailProps {
   onRetry: () => void;
   onClose: () => void;
   className?: string;
+}
+
+function CopyIdButton({ value, label }: { value: string; label: string }) {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(value);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    }
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={handleCopy}
+      className="inline-flex items-center gap-1 p-1 text-muted-foreground hover:text-foreground transition-colors rounded hover:bg-muted ml-1"
+      title={`Copy full ${label} (${value})`}
+      aria-label={`Copy full ${label}`}
+    >
+      {copied ? <Check className="h-3 w-3 text-emerald-500" /> : <Copy className="h-3 w-3" />}
+    </button>
+  );
 }
 
 /**
@@ -57,6 +99,16 @@ export function AuditLogDetail({
   onClose,
   className = '',
 }: AuditLogDetailProps) {
+  let currentOrgName: string | null = null;
+  try {
+    const currentOrg = useCurrentOrganization();
+    if (currentOrg?.name) {
+      currentOrgName = currentOrg.name;
+    }
+  } catch {
+    // Outside provider or context not available
+  }
+
   if (isLoading && !log) {
     return (
       <Card className={`p-8 ${className}`}>
@@ -130,9 +182,35 @@ export function AuditLogDetail({
 
         <div className="flex flex-col gap-1 py-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
           <dt className="text-muted-foreground">Resource</dt>
-          <dd className="min-w-0 text-foreground">
+          <dd className="min-w-0 text-foreground flex items-center flex-wrap gap-1">
             <span className="font-medium">{formatResourceType(log.resource_type)}</span>
-            <span className="ml-2 font-mono text-xs text-muted-foreground break-all">{log.resource_id}</span>
+            {log.resource_type === 'incident' ? (
+              <span className="inline-flex items-center gap-1">
+                <a
+                  href={`/app/incidents/${log.resource_id}`}
+                  className="font-medium text-primary hover:underline inline-flex items-center gap-1"
+                >
+                  {isUuid(log.resource_id)
+                    ? (log.changes?.incident_number as string) || (log.changes?.title as string)
+                      ? `${(log.changes?.incident_number as string) || (log.changes?.title as string)} (${formatHumanId(log.resource_id)})`
+                      : formatHumanId(log.resource_id, 'Incident')
+                    : log.resource_id}
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+                {isUuid(log.resource_id) && (
+                  <CopyIdButton value={log.resource_id} label="Resource ID" />
+                )}
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1">
+                <span className="font-mono text-xs text-muted-foreground">
+                  {isUuid(log.resource_id) ? formatHumanId(log.resource_id) : log.resource_id}
+                </span>
+                {isUuid(log.resource_id) && (
+                  <CopyIdButton value={log.resource_id} label="Resource ID" />
+                )}
+              </span>
+            )}
           </dd>
         </div>
 
@@ -143,12 +221,39 @@ export function AuditLogDetail({
 
         <div className="flex flex-col gap-1 py-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
           <dt className="text-muted-foreground">Organization</dt>
-          <dd className="font-mono text-xs text-foreground break-all">{log.organization}</dd>
+          <dd className="text-foreground flex items-center flex-wrap gap-1">
+            {(() => {
+              if (!isUuid(log.organization)) {
+                return <span className="font-mono text-xs text-foreground">{log.organization}</span>;
+              }
+              const orgName = currentOrgName || 'Organization';
+              return (
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="font-medium text-foreground">{orgName}</span>
+                  <span className="font-mono text-xs text-muted-foreground" title={log.organization}>
+                    ({formatHumanId(log.organization)})
+                  </span>
+                  <CopyIdButton value={log.organization} label="Organization ID" />
+                </span>
+              );
+            })()}
+          </dd>
         </div>
 
         <div className="flex flex-col gap-1 py-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
           <dt className="text-muted-foreground">Record ID</dt>
-          <dd className="font-mono text-xs text-foreground break-all">{log.id}</dd>
+          <dd className="text-foreground flex items-center gap-1">
+            {isUuid(log.id) ? (
+              <span className="inline-flex items-center gap-1.5">
+                <span className="font-mono text-xs font-medium text-foreground" title={log.id}>
+                  {formatHumanId(log.id, 'Record')}
+                </span>
+                <CopyIdButton value={log.id} label="Record ID" />
+              </span>
+            ) : (
+              <span className="font-mono text-xs text-foreground">{log.id}</span>
+            )}
+          </dd>
         </div>
       </dl>
 

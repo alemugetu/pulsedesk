@@ -3,14 +3,12 @@
  *
  * Role (RBAC) management page for PulseDesk.
  *
- * Lists organization roles with create, edit, and delete capability for
- * custom roles. System roles cannot be modified or deleted (enforced by the
- * backend and mirrored in the UI). Permission selection is driven by the
- * authoritative PERMISSION_CODENAMES list.
- *
- * Permission gates (UX-only; backend is authoritative):
- * - view: role.view
- * - manage: role.manage
+ * Implements strict role & permission visibility:
+ * - Regular members only see their assigned role and its associated permissions.
+ * - Only authorized administrators with `role.manage` can inspect other organization
+ *   roles or create/edit/delete custom roles.
+ * - System roles cannot be modified or deleted.
+ * - Permission selection is driven by the authoritative PERMISSION_CODENAMES list.
  */
 
 import { useState } from 'react';
@@ -22,8 +20,11 @@ import {
   Trash2,
   Loader2,
   AlertCircle,
+  UserCheck,
+  Eye,
 } from 'lucide-react';
 import { useCurrentOrganization } from '../context/organizationContextDef';
+import { usePermissions } from '../../permissions';
 import {
   useOrganizationRoles,
   useCreateRole,
@@ -42,9 +43,16 @@ import { cn } from '../../../utils/cn';
 export function RolesPage() {
   const organization = useCurrentOrganization();
   const orgId = organization?.id ?? '';
-  const { data: roles = [], isLoading, error, refetch } = useOrganizationRoles(orgId);
+  const { hasPermission, currentUserRole, currentRoleSlug } = usePermissions();
+  const canManage = hasPermission('role.manage');
+  const canViewAll = canManage || hasPermission('role.view');
+
+  const { data: roles = [], isLoading, error, refetch } = useOrganizationRoles(orgId, {
+    enabled: Boolean(orgId && canViewAll),
+  });
   const [showCreate, setShowCreate] = useState(false);
   const [editing, setEditing] = useState<Role | null>(null);
+  const [viewScope, setViewScope] = useState<'all' | 'my'>(canManage ? 'all' : 'my');
 
   if (!organization) {
     return (
@@ -63,11 +71,73 @@ export function RolesPage() {
     );
   }
 
+  // Derive the current user's active role from the loaded roles list or context
+  const myRole =
+    roles.find((r) => r.id === currentUserRole?.id || r.slug === currentRoleSlug) ||
+    currentUserRole;
+
+  // Enforce role visibility: unauthorized users can only see their assigned role
+  const displayRoles = canManage
+    ? viewScope === 'my'
+      ? myRole
+        ? [myRole]
+        : []
+      : roles
+    : myRole
+    ? [myRole]
+    : [];
+
   return (
     <div className="space-y-6">
-      <Header onCreate={() => setShowCreate(true)} />
+      <Header
+        canManage={canManage}
+        onCreate={canManage ? () => setShowCreate(true) : undefined}
+      />
 
-      {(showCreate || editing) && (
+      {/* Role Visibility Notice for Regular Members */}
+      {!canManage && (
+        <div className="p-3 bg-muted/60 border border-border/80 rounded-lg text-xs text-muted-foreground flex items-center gap-2">
+          <Lock className="w-4 h-4 text-muted-foreground shrink-0" />
+          <span>
+            You are viewing your assigned role and permissions. Viewing or managing other organization
+            roles requires the <code>role.manage</code> permission.
+          </span>
+        </div>
+      )}
+
+      {/* Scope Switcher for Managers */}
+      {canManage && roles.length > 0 && (
+        <div className="flex items-center gap-1.5 p-1 bg-muted/50 rounded-xl border border-border/80 w-fit">
+          <button
+            type="button"
+            onClick={() => setViewScope('all')}
+            className={cn(
+              'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all',
+              viewScope === 'all'
+                ? 'bg-card text-foreground font-semibold shadow-xs'
+                : 'text-muted-foreground hover:text-foreground'
+            )}
+          >
+            <Eye className="w-3.5 h-3.5 text-primary" />
+            <span>All Organization Roles ({roles.length})</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewScope('my')}
+            className={cn(
+              'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all',
+              viewScope === 'my'
+                ? 'bg-card text-foreground font-semibold shadow-xs'
+                : 'text-muted-foreground hover:text-foreground'
+            )}
+          >
+            <UserCheck className="w-3.5 h-3.5 text-emerald-600" />
+            <span>My Assigned Role</span>
+          </button>
+        </div>
+      )}
+
+      {canManage && (showCreate || editing) && (
         <RoleForm
           role={editing}
           orgId={orgId}
@@ -102,25 +172,33 @@ export function RolesPage() {
         </div>
       )}
 
-      {!isLoading && !error && roles.length === 0 && (
+      {!isLoading && !error && displayRoles.length === 0 && (
         <Card>
           <CardContent>
             <EmptyState
-              title="No roles found"
-              description="Create a custom role to grant a specific set of permissions."
+              title={canManage ? 'No roles found' : 'No assigned role found'}
+              description={
+                canManage
+                  ? 'Create a custom role to grant a specific set of permissions.'
+                  : 'Your account does not have an active role assigned in this organization.'
+              }
               icon={<Shield className="h-8 w-8" aria-hidden="true" />}
             />
           </CardContent>
         </Card>
       )}
 
-      {!isLoading && !error && roles.length > 0 && (
+      {!isLoading && !error && displayRoles.length > 0 && (
         <div className="space-y-3">
-          {roles.map((role) => (
+          {displayRoles.map((role) => (
             <RoleRow
               key={role.id}
               role={role}
               orgId={orgId}
+              canManage={canManage}
+              isMyRole={Boolean(
+                myRole && (role.id === myRole.id || role.slug === myRole.slug)
+              )}
               onEdit={() => {
                 setEditing(role);
                 setShowCreate(false);
@@ -133,16 +211,26 @@ export function RolesPage() {
   );
 }
 
-function Header({ onCreate }: { onCreate?: () => void }) {
+function Header({
+  canManage = false,
+  onCreate,
+}: {
+  canManage?: boolean;
+  onCreate?: () => void;
+}) {
   return (
     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
       <div>
-        <h1 className="text-2xl font-bold text-foreground">Roles & Permissions</h1>
+        <h1 className="text-2xl font-bold text-foreground">
+          {canManage ? 'Roles & Permissions' : 'Your Role & Permissions'}
+        </h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Manage organization roles and the permissions granted to each role.
+          {canManage
+            ? 'Manage organization roles and configure RBAC permission entitlements.'
+            : 'View the access levels and permissions granted to your account in this organization.'}
         </p>
       </div>
-      {onCreate && (
+      {canManage && onCreate && (
         <Button onClick={onCreate}>
           <Plus className="w-4 h-4 mr-2" /> New Role
         </Button>
@@ -154,10 +242,14 @@ function Header({ onCreate }: { onCreate?: () => void }) {
 function RoleRow({
   role,
   orgId,
+  canManage,
+  isMyRole,
   onEdit,
 }: {
   role: Role;
   orgId: string;
+  canManage: boolean;
+  isMyRole: boolean;
   onEdit: () => void;
 }) {
   const deleteRole = useDeleteRole(orgId);
@@ -167,13 +259,12 @@ function RoleRow({
     try {
       await deleteRole.mutateAsync(role.id);
     } catch {
-      // Backend rejects system-role deletion; surface via toast/alert below
       setConfirming(false);
     }
   };
 
   return (
-    <Card>
+    <Card className={cn(isMyRole && 'border-primary/40 shadow-xs')}>
       <CardHeader>
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-center gap-3 flex-1 min-w-0">
@@ -188,12 +279,17 @@ function RoleRow({
               <div className="flex items-center gap-2 flex-wrap">
                 <CardTitle className="text-lg">{role.name}</CardTitle>
                 {role.is_system_role && <Badge variant="secondary">System</Badge>}
+                {isMyRole && (
+                  <Badge className="bg-primary/10 text-primary border-primary/20">
+                    Your Assigned Role
+                  </Badge>
+                )}
               </div>
               <p className="text-xs text-muted-foreground mt-0.5">{role.slug}</p>
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            {!role.is_system_role && (
+            {canManage && !role.is_system_role && (
               <>
                 <Button variant="outline" size="sm" onClick={onEdit} aria-label={`Edit ${role.name}`}>
                   <Pencil className="w-4 h-4 mr-1" /> Edit
@@ -299,70 +395,68 @@ function RoleForm({ role, orgId, onCancel, onSaved }: RoleFormProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{role ? `Edit ${role.name}` : 'Create Custom Role'}</CardTitle>
+        <CardTitle>{role ? 'Edit Role' : 'Create Role'}</CardTitle>
       </CardHeader>
       <CardContent>
-        <form onSubmit={handleSubmit} className="space-y-4" aria-label={role ? 'Edit role' : 'Create role'}>
+        <form onSubmit={handleSubmit} className="space-y-4">
           {error && (
-            <div className="p-3 text-sm rounded-md bg-red-500/10 border border-red-500 text-red-500" role="alert">
+            <div className="p-3 rounded-md bg-destructive/10 text-destructive text-sm" role="alert">
               {error}
             </div>
           )}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor="role-name" className="block text-sm font-medium mb-1">
+              Name
+            </label>
             <Input
               id="role-name"
-              label="Role Name"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Incident Reviewer"
+              placeholder="e.g. Incident Commander"
               required
-              fullWidth
-            />
-            <Input
-              id="role-desc"
-              label="Description"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Optional description"
-              fullWidth
             />
           </div>
-
           <div>
-            <p className="text-sm font-medium mb-2">Permissions</p>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <label htmlFor="role-desc" className="block text-sm font-medium mb-1">
+              Description
+            </label>
+            <Input
+              id="role-desc"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Short summary of responsibilities"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-2">Permissions</label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 max-h-64 overflow-y-auto p-2 border rounded-md">
               {PERMISSION_CODENAMES.map((code) => {
                 const checked = permissions.includes(code);
                 return (
                   <label
                     key={code}
-                    className={cn(
-                      'flex items-center gap-2 rounded-md border px-3 py-2 text-sm cursor-pointer transition-colors',
-                      checked
-                        ? 'border-primary bg-primary/10 text-foreground'
-                        : 'border-border bg-card text-muted-foreground hover:bg-accent/50'
-                    )}
-                    title={code}
+                    className="flex items-center space-x-2 text-xs p-1 rounded hover:bg-muted cursor-pointer"
                   >
                     <input
                       type="checkbox"
                       checked={checked}
                       onChange={() => togglePermission(code)}
-                      className="rounded border-border"
+                      className="rounded border-gray-300"
                     />
-                    <span>{getPermissionLabel(code)}</span>
+                    <span className="truncate" title={code}>
+                      {getPermissionLabel(code)}
+                    </span>
                   </label>
                 );
               })}
             </div>
           </div>
-
-          <div className="flex items-center gap-3 pt-2">
-            <Button type="submit" isLoading={busy} disabled={busy}>
-              {role ? 'Save Changes' : 'Create Role'}
-            </Button>
-            <Button type="button" variant="secondary" onClick={onCancel}>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button type="button" variant="ghost" onClick={onCancel} disabled={busy}>
               Cancel
+            </Button>
+            <Button type="submit" isLoading={busy}>
+              {role ? 'Save Changes' : 'Create Role'}
             </Button>
           </div>
         </form>

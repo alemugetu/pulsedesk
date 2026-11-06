@@ -6,9 +6,10 @@
 
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Activity } from 'lucide-react';
+import { Activity, ArrowRight } from 'lucide-react';
 import { Button } from '../../../components/ui/Button';
 import { ThemeSwitcher } from '../../../components/theme/ThemeSwitcher';
+import { useAuth } from '../../auth/hooks/useAuth';
 import { NAV_ROUTES, AUTH_ROUTES, SITE_NAME } from '../constants';
 import { cn } from '../../../utils/cn';
 
@@ -18,6 +19,7 @@ import { cn } from '../../../utils/cn';
 export function PublicNavbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const location = useLocation();
+  const { authState } = useAuth();
 
   const navItems = [
     { label: NAV_ROUTES.HOME.label, path: NAV_ROUTES.HOME.path },
@@ -69,16 +71,27 @@ export function PublicNavbar() {
           {/* Desktop Auth Buttons + Theme Switcher */}
           <div className="hidden md:flex md:items-center md:gap-3">
             <ThemeSwitcher />
-            <Button asChild variant="ghost" size="sm">
-              <Link to={AUTH_ROUTES.LOGIN.path}>
-                {AUTH_ROUTES.LOGIN.label}
-              </Link>
-            </Button>
-            <Button asChild size="sm">
-              <Link to={AUTH_ROUTES.REGISTER.path}>
-                {AUTH_ROUTES.REGISTER.label}
-              </Link>
-            </Button>
+            {authState.isAuthenticated ? (
+              <Button asChild size="sm" className="gap-2">
+                <Link to="/app">
+                  <span>Go to Dashboard</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </Button>
+            ) : (
+              <>
+                <Button asChild variant="ghost" size="sm">
+                  <Link to={AUTH_ROUTES.LOGIN.path}>
+                    {AUTH_ROUTES.LOGIN.label}
+                  </Link>
+                </Button>
+                <Button asChild size="sm">
+                  <Link to={AUTH_ROUTES.REGISTER.path}>
+                    {AUTH_ROUTES.REGISTER.label}
+                  </Link>
+                </Button>
+              </>
+            )}
           </div>
 
           {/* Mobile Menu Button */}
@@ -135,16 +148,27 @@ export function PublicNavbar() {
             ))}
           </div>
           <div className="border-t border-border px-4 py-3 space-y-2">
-            <Button asChild variant="ghost" className="w-full justify-start" onClick={() => setMobileMenuOpen(false)}>
-              <Link to={AUTH_ROUTES.LOGIN.path}>
-                {AUTH_ROUTES.LOGIN.label}
-              </Link>
-            </Button>
-            <Button asChild className="w-full" onClick={() => setMobileMenuOpen(false)}>
-              <Link to={AUTH_ROUTES.REGISTER.path}>
-                {AUTH_ROUTES.REGISTER.label}
-              </Link>
-            </Button>
+            {authState.isAuthenticated ? (
+              <Button asChild className="w-full gap-2" onClick={() => setMobileMenuOpen(false)}>
+                <Link to="/app">
+                  <span>Go to Dashboard</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </Button>
+            ) : (
+              <>
+                <Button asChild variant="ghost" className="w-full justify-start" onClick={() => setMobileMenuOpen(false)}>
+                  <Link to={AUTH_ROUTES.LOGIN.path}>
+                    {AUTH_ROUTES.LOGIN.label}
+                  </Link>
+                </Button>
+                <Button asChild className="w-full" onClick={() => setMobileMenuOpen(false)}>
+                  <Link to={AUTH_ROUTES.REGISTER.path}>
+                    {AUTH_ROUTES.REGISTER.label}
+                  </Link>
+                </Button>
+              </>
+            )}
           </div>
         </div>
       )}

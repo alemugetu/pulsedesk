@@ -24,6 +24,7 @@ import {
 import { useAuth } from '../../features/auth/hooks/useAuth';
 import { useOptionalOrganizationContext } from '../../features/organizations/context/organizationContextDef';
 import { getOrganizations } from '../../features/organizations/services/organizationService';
+import { OrganizationBrand } from '../../features/organizations/components/OrganizationBrand';
 import type { Organization } from '../../features/organizations/types/organization';
 import { AuthLayout } from '../../features/auth/components/AuthLayout';
 import { AuthCard } from '../../features/auth/components/AuthCard';
@@ -185,9 +186,18 @@ export function AcceptInvitePage() {
               <CheckCircle2 className="w-5 h-5" />
             </div>
             <div className="space-y-1">
-              <h4 className="text-sm font-semibold text-foreground">
-                {targetOrg ? targetOrg.name : 'Workspace Connected'}
-              </h4>
+              {targetOrg ? (
+                <OrganizationBrand
+                  organizationId={targetOrg.id}
+                  organizationName={targetOrg.name}
+                  size="md"
+                  nameClassName="text-sm font-semibold text-foreground"
+                />
+              ) : (
+                <h4 className="text-sm font-semibold text-foreground">
+                  Workspace Connected
+                </h4>
+              )}
               <p className="text-xs text-muted-foreground leading-relaxed">
                 You are currently signed in as <span className="font-medium text-foreground">{authState.user?.email}</span>. You have access to this workspace.
               </p>

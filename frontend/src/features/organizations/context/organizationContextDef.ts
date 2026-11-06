@@ -8,6 +8,7 @@
 import { createContext, useContext } from 'react';
 import type { Organization } from '../types/organization';
 import type { CreateOrganizationRequest } from '../types/organization';
+import type { Role } from '../types/role';
 
 export interface OrganizationContextValue {
   organizations: Organization[];
@@ -23,6 +24,8 @@ export interface OrganizationContextValue {
   refreshOrganizations: () => Promise<void>;
   hasPermission: (permission: string) => boolean;
   getCurrentRole: () => string | null;
+  userPermissions?: string[];
+  currentUserRole?: Role | null;
 }
 
 export const OrganizationContext = createContext<OrganizationContextValue | undefined>(undefined);

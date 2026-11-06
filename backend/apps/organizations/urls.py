@@ -14,6 +14,12 @@ urlpatterns = [
         views.OrganizationDetailView.as_view(),
         name="organization-detail",
     ),
+    # Current user's own membership in the organization
+    path(
+        "<uuid:organization_id>/my-membership/",
+        views.MyMembershipView.as_view(),
+        name="my-membership",
+    ),
     # Member list / add member
     path(
         "<uuid:organization_id>/members/",

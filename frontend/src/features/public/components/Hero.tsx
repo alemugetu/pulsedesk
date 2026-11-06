@@ -7,12 +7,18 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { Button } from '../../../components/ui/Button';
+import { useAuth } from '../../auth/hooks/useAuth';
 import { HERO_CONTENT } from '../content';
 
 /**
  * Hero component for landing page
  */
 export function Hero() {
+  const { authState } = useAuth();
+  const primaryCta = authState.isAuthenticated
+    ? { label: 'Go to Dashboard', path: '/app' }
+    : HERO_CONTENT.primaryCta;
+
   return (
     <section className="relative overflow-hidden bg-background py-20 sm:py-28 lg:py-32">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -28,8 +34,8 @@ export function Hero() {
           </p>
           <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
             <Button asChild size="lg">
-              <Link to={HERO_CONTENT.primaryCta.path} className="gap-2">
-                {HERO_CONTENT.primaryCta.label}
+              <Link to={primaryCta.path} className="gap-2">
+                {primaryCta.label}
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </Button>

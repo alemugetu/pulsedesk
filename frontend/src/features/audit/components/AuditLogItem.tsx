@@ -13,6 +13,7 @@ import {
   formatActorName,
   formatAuditRelativeTime,
   formatResourceType,
+  formatResourceDisplay,
   getAuditActionLabel,
   isSystemEvent,
   summarizeChanges,
@@ -76,7 +77,9 @@ export function AuditLogItem({ log, onClick, active = false, className = '' }: A
                 </span>
               )}{' '}
               · <span className="font-medium text-foreground">{formatResourceType(log.resource_type)}</span>{' '}
-              {log.resource_id}
+              <span className="font-mono text-foreground/80" title={log.resource_id}>
+                {formatResourceDisplay(log.resource_type, log.resource_id, log.changes).reference}
+              </span>
             </p>
 
             {changesSummary && (

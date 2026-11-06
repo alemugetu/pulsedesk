@@ -469,6 +469,33 @@ class MembershipDetailView(APIView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
+@extend_schema(
+    tags=["Memberships"],
+    parameters=[_ORG_ID_PARAMETER],
+    summary="Retrieve current user's membership in the organization",
+    description=(
+        "Returns the authenticated user's own active membership in this organization, "
+        "including their assigned role and complete list of permission codenames."
+    ),
+    responses={
+        200: MembershipSerializer,
+        401: OpenApiResponse(description="Authentication credentials not provided."),
+        403: OpenApiResponse(description="Membership is suspended or inactive."),
+        404: OpenApiResponse(description="Organization not found or user is not a member."),
+    },
+)
+class MyMembershipView(APIView):
+    """
+    GET /api/v1/organizations/<uuid>/my-membership/
+    Allows any active member to inspect their own membership, assigned role, and permissions.
+    """
+
+    permission_classes: ClassVar = [IsAuthenticated, IsOrganizationMember]
+
+    def get(self, request, organization_id):
+        return Response(MembershipSerializer(request.membership).data, status=status.HTTP_200_OK)
+
+
 # ---------------------------------------------------------------------------
 # Role views
 # ---------------------------------------------------------------------------

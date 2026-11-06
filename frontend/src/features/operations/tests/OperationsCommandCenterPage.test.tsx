@@ -160,7 +160,8 @@ describe('OperationsCommandCenterPage', () => {
   it('composes all operational sections for an authorized member and renders real data', async () => {
     renderPage(['incident.view'], organization);
 
-    expect(screen.getByText('Operational overview for Acme')).toBeInTheDocument();
+    expect(screen.getByText(/Operational overview for/i)).toBeInTheDocument();
+    expect(screen.getByText('Acme')).toBeInTheDocument();
 
     // metric card from summary + priority distribution (organization-scoped calls)
     expect(await screen.findByText('Open Incidents')).toBeInTheDocument();

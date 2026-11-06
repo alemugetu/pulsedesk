@@ -39,6 +39,7 @@ import {
 } from '../hooks/useOrganizationMembers';
 import { useOrganizationRoles } from '../hooks/useOrganizationRoles';
 import { useOrganizationContext } from '../context/organizationContextDef';
+import { usePermissions, PermissionGate } from '../../permissions';
 import type { MembershipStatus, Membership } from '../types/membership';
 import type { Role } from '../types/role';
 import { useTenantSubscription } from '../../subscriptions';
@@ -76,7 +77,8 @@ export function OrganizationMembers({ organizationId, className }: OrganizationM
     error,
   } = useOrganizationMembers(organizationId);
   const { data: roles = [] } = useOrganizationRoles(organizationId);
-  const { currentOrganization, hasPermission } = useOrganizationContext();
+  const { currentOrganization } = useOrganizationContext();
+  const { hasPermission } = usePermissions();
 
   const assignRole = useAssignMembershipRole(organizationId);
   const updateStatus = useUpdateMemberStatus(organizationId);
@@ -254,7 +256,7 @@ export function OrganizationMembers({ organizationId, className }: OrganizationM
           )}
         </div>
 
-        {canInvite && (
+        <PermissionGate permission="member.invite">
           <Button
             variant="primary"
             size="sm"
@@ -270,7 +272,7 @@ export function OrganizationMembers({ organizationId, className }: OrganizationM
             <UserPlus className="h-4 w-4 mr-2" />
             Invite Member
           </Button>
-        )}
+        </PermissionGate>
       </div>
 
       {/* Seat Limit Notice Banner */}

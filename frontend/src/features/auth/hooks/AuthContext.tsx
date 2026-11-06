@@ -34,7 +34,15 @@ export function AuthProvider({ children }: AuthProviderProps) {
       
       if (hasTokens()) {
         try {
-          const user = await authService.getProfile();
+          let user;
+          try {
+            user = await authService.getProfile();
+          } catch {
+            // Attempt token refresh before discarding session
+            await authService.refreshToken();
+            user = await authService.getProfile();
+          }
+
           setAuthState({
             isAuthenticated: true,
             isLoading: false,
@@ -42,13 +50,13 @@ export function AuthProvider({ children }: AuthProviderProps) {
             error: null,
           });
         } catch {
-          // Token is invalid, clear it
+          // Both access and refresh tokens are expired or invalid
           authService.logout();
           setAuthState({
             isAuthenticated: false,
             isLoading: false,
             user: null,
-            error: 'Session expired. Please login again.',
+            error: null,
           });
         }
       } else {

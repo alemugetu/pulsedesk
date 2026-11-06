@@ -147,10 +147,10 @@ export function OrganizationSwitcher() {
               showName={false}
             />
           )}
-          <span className="hidden md:inline text-sm font-medium truncate max-w-[140px]">
+          <span className="text-sm font-medium truncate max-w-[110px] sm:max-w-[170px]">
             {displayText}
           </span>
-          <ChevronDown className="h-4 w-4 hidden md:block text-muted-foreground" />
+          <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" />
         </div>
       </Button>
 

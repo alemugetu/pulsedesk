@@ -12,12 +12,14 @@
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../features/auth/hooks/useAuth';
-import { User, LogOut, ChevronDown, Settings, ShieldCheck } from 'lucide-react';
+import { usePermissions } from '../../features/permissions';
+import { User, LogOut, ChevronDown, Settings, ShieldCheck, Globe } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { cn } from '../../utils/cn';
 
 export function UserMenu() {
   const { authState, logout } = useAuth();
+  const { hasPermission } = usePermissions();
   const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -212,18 +214,20 @@ export function UserMenu() {
               Profile
             </button>
 
-            <button
-              onClick={handleSettingsClick}
-              className={cn(
-                'flex w-full items-center gap-2 px-3 py-2 text-sm text-foreground',
-                'hover:bg-accent hover:text-accent-foreground',
-                'focus:outline-none focus:ring-2 focus:ring-ring focus:ring-inset'
-              )}
-              role="menuitem"
-            >
-              <Settings className="h-4 w-4" />
-              Settings
-            </button>
+            {hasPermission('settings.view') && (
+              <button
+                onClick={handleSettingsClick}
+                className={cn(
+                  'flex w-full items-center gap-2 px-3 py-2 text-sm text-foreground',
+                  'hover:bg-accent hover:text-accent-foreground',
+                  'focus:outline-none focus:ring-2 focus:ring-ring focus:ring-inset'
+                )}
+                role="menuitem"
+              >
+                <Settings className="h-4 w-4" />
+                Settings
+              </button>
+            )}
 
             {(user?.is_staff || user?.is_superuser) && (
               <button
@@ -245,6 +249,21 @@ export function UserMenu() {
           </div>
 
           <div className="border-t border-border py-1">
+            <button
+              onClick={() => {
+                setIsOpen(false);
+                navigate('/');
+              }}
+              className={cn(
+                'flex w-full items-center gap-2 px-3 py-2 text-sm text-foreground',
+                'hover:bg-accent hover:text-accent-foreground',
+                'focus:outline-none focus:ring-2 focus:ring-ring focus:ring-inset'
+              )}
+              role="menuitem"
+            >
+              <Globe className="h-4 w-4 text-muted-foreground" />
+              Website Home
+            </button>
             <button
               onClick={handleLogout}
               className={cn(

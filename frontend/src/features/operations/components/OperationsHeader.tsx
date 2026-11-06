@@ -8,6 +8,7 @@
 
 import { Radar } from 'lucide-react';
 import { useCurrentOrganization } from '../../organizations/context/organizationContextDef';
+import { OrganizationBrand } from '../../organizations/components/OrganizationBrand';
 import { RealtimeIndicator } from '../../realtime/components/RealtimeIndicator';
 
 export function OperationsHeader() {
@@ -27,11 +28,19 @@ export function OperationsHeader() {
             >
               Operations Command Center
             </h1>
-            <p className="text-sm text-muted-foreground">
-              {organization
-                ? `Operational overview for ${organization.name}`
-                : 'Operational overview for the current organization'}
-            </p>
+            <div className="flex items-center gap-1.5 text-sm text-muted-foreground mt-0.5">
+              <span>Operational overview for</span>
+              {organization ? (
+                <OrganizationBrand
+                  organizationId={organization.id}
+                  organizationName={organization.name}
+                  size="sm"
+                  nameClassName="text-sm font-medium text-foreground"
+                />
+              ) : (
+                <span>the current organization</span>
+              )}
+            </div>
           </div>
         </div>
         <RealtimeIndicator />

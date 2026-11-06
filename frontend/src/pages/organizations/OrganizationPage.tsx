@@ -17,6 +17,7 @@ import { Building2, Users, Shield, Loader2, AlertCircle, ArrowLeft, ExternalLink
 import { Button } from '../../components/ui/Button';
 import { OrganizationMembers } from '../../features/organizations/components/OrganizationMembers';
 import { OrganizationRoles } from '../../features/organizations/components/OrganizationRoles';
+import { OrganizationBrand } from '../../features/organizations/components/OrganizationBrand';
 import { useOrganization } from '../../features/organizations/hooks/useOrganization';
 import { cn } from '../../utils/cn';
 
@@ -67,10 +68,13 @@ export function OrganizationPage() {
     <div className="space-y-6">
       {/* Page header */}
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
-            <Building2 className="h-5 w-5" />
-          </div>
+        <div className="flex items-center gap-3.5">
+          <OrganizationBrand
+            organizationId={organization.id}
+            organizationName={organization.name}
+            size="lg"
+            showName={false}
+          />
           <div>
             <h1 className="text-2xl font-bold text-foreground">{organization.name}</h1>
             <p className="text-sm text-muted-foreground">
@@ -118,7 +122,14 @@ export function OrganizationPage() {
                 <dl className="space-y-3">
                   <div>
                     <dt className="text-sm font-medium text-muted-foreground">Name</dt>
-                    <dd className="text-sm text-foreground">{organization.name}</dd>
+                    <dd className="mt-1">
+                      <OrganizationBrand
+                        organizationId={organization.id}
+                        organizationName={organization.name}
+                        size="sm"
+                        nameClassName="text-sm font-medium text-foreground"
+                      />
+                    </dd>
                   </div>
                   <div>
                     <dt className="text-sm font-medium text-muted-foreground">Slug</dt>

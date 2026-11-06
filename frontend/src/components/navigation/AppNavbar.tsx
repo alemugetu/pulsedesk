@@ -79,15 +79,20 @@ export function AppNavbar({
             <Menu className="h-5 w-5" />
           </Button>
 
-          {/* Branding */}
-          <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+          {/* Branding with Home Navigation */}
+          <Link
+            to="/"
+            className="flex items-center gap-2 group hover:opacity-90 transition-opacity focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 rounded-lg"
+            title="Return to PulseDesk Home"
+            aria-label="PulseDesk Home"
+          >
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground group-hover:scale-105 transition-transform shadow-2xs">
               <span className="text-lg font-bold">P</span>
             </div>
-            <span className="hidden sm:block text-lg font-semibold text-foreground">
+            <span className="hidden sm:block text-lg font-semibold text-foreground tracking-tight">
               PulseDesk
             </span>
-          </div>
+          </Link>
         </div>
 
         {/* Right side: Platform entry, Organization switcher, notifications, theme, and user menu */}
@@ -105,7 +110,7 @@ export function AppNavbar({
           )}
 
           {/* Organization switcher */}
-          <div className="hidden md:block">
+          <div className="flex items-center">
             <OrganizationSwitcher />
           </div>
 

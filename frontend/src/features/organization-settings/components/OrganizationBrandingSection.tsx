@@ -2,7 +2,9 @@
  * OrganizationBrandingSection Component.
  *
  * Professional branding management section in Organization Settings:
- * - Displays current company logo with aspect-ratio preservation
+ * - Displays current company logo with dynamic aspect-ratio adaptation
+ * - Detects image dimensions and displays aspect ratio badge
+ * - Live preview showing how the logo appears next to the company name in the app header
  * - Supports instant file preview before saving
  * - Enforces file type and 2MB size limit validation
  * - Supports removal with an accessible confirmation dialog
@@ -10,18 +12,34 @@
  */
 
 import { useState, useRef, type ChangeEvent } from 'react';
-import { Upload, Trash2, Image as ImageIcon, CheckCircle, AlertCircle, Loader2 } from 'lucide-react';
+import {
+  Upload,
+  Trash2,
+  Image as ImageIcon,
+  CheckCircle,
+  AlertCircle,
+  Loader2,
+  Maximize2,
+  Eye,
+} from 'lucide-react';
 import { Button } from '../../../components/ui/Button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../../../components/ui/Card';
 import { useOrganizationBranding } from '../../organizations/hooks/useOrganizationBranding';
 import { validateLogoFile, readFileAsDataUrl } from '../../organizations/services/brandingService';
 import { ACCEPTED_LOGO_EXTENSIONS } from '../../organizations/types/branding.types';
+import { OrganizationBrand } from '../../organizations/components/OrganizationBrand';
 
 interface OrganizationBrandingSectionProps {
   organizationId?: string;
   organizationName?: string;
   canManage: boolean;
   className?: string;
+}
+
+interface ImageDimensions {
+  width: number;
+  height: number;
+  aspectRatio: string;
 }
 
 export function OrganizationBrandingSection({
@@ -42,7 +60,10 @@ export function OrganizationBrandingSection({
   // Staged logo for preview before saving
   const [stagedFile, setStagedFile] = useState<File | null>(null);
   const [stagedPreviewUrl, setStagedPreviewUrl] = useState<string | null>(null);
+  const [stagedDimensions, setStagedDimensions] = useState<ImageDimensions | null>(null);
+  const [currentDimensions, setCurrentDimensions] = useState<ImageDimensions | null>(null);
   const [validationError, setValidationError] = useState<string | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
   const [feedbackMessage, setFeedbackMessage] = useState<{
     type: 'success' | 'error';
     text: string;
@@ -51,13 +72,45 @@ export function OrganizationBrandingSection({
   // Confirm delete dialog state
   const [isConfirmRemoveOpen, setIsConfirmRemoveOpen] = useState(false);
 
-  const handleFileSelect = async (e: ChangeEvent<HTMLInputElement>) => {
+  const calculateDimensions = (img: HTMLImageElement): ImageDimensions => {
+    const width = img.naturalWidth;
+    const height = img.naturalHeight;
+    const ratio = width / Math.max(1, height);
+    let label = 'Custom';
+    if (Math.abs(ratio - 1) < 0.15) {
+      label = 'Square (1:1)';
+    } else if (ratio >= 2.5) {
+      label = `Ultra-wide (${ratio.toFixed(1)}:1)`;
+    } else if (ratio >= 1.5) {
+      label = `Landscape (${ratio.toFixed(1)}:1)`;
+    } else if (ratio < 0.9) {
+      label = `Portrait (${ratio.toFixed(1)}:1)`;
+    } else {
+      label = `${ratio.toFixed(1)}:1`;
+    }
+
+    return {
+      width,
+      height,
+      aspectRatio: `${label} • ${width}×${height}px`,
+    };
+  };
+
+  const getDynamicContainerClasses = (dims: ImageDimensions | null) => {
+    if (!dims) return 'min-h-[170px] p-4';
+    const ratio = dims.width / Math.max(1, dims.height);
+    if (ratio >= 2.2) {
+      return 'min-h-[140px] p-4'; // wide banner
+    } else if (ratio < 0.9) {
+      return 'min-h-[210px] p-4'; // portrait
+    }
+    return 'min-h-[180px] p-4';
+  };
+
+  const processSelectedFile = async (file: File) => {
     setValidationError(null);
     setFeedbackMessage(null);
-    const files = e.target.files;
-    if (!files || files.length === 0) return;
 
-    const file = files[0];
     const error = validateLogoFile(file);
     if (error) {
       setValidationError(error);
@@ -69,14 +122,54 @@ export function OrganizationBrandingSection({
       const dataUrl = await readFileAsDataUrl(file);
       setStagedFile(file);
       setStagedPreviewUrl(dataUrl);
+
+      // Measure image dimensions
+      const img = new Image();
+      img.onload = () => {
+        setStagedDimensions(calculateDimensions(img));
+      };
+      img.src = dataUrl;
     } catch {
       setValidationError('Could not read image file preview.');
+    }
+  };
+
+  const handleFileSelect = async (e: ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+    await processSelectedFile(files[0]);
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (canManage && !isSaving) {
+      setIsDragging(true);
+    }
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+  };
+
+  const handleDrop = async (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+    if (!canManage || isSaving) return;
+
+    const files = e.dataTransfer.files;
+    if (files && files.length > 0) {
+      await processSelectedFile(files[0]);
     }
   };
 
   const handleCancelStaged = () => {
     setStagedFile(null);
     setStagedPreviewUrl(null);
+    setStagedDimensions(null);
     setValidationError(null);
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
@@ -90,6 +183,7 @@ export function OrganizationBrandingSection({
       await saveLogoAsync(stagedFile);
       setStagedFile(null);
       setStagedPreviewUrl(null);
+      setStagedDimensions(null);
       if (fileInputRef.current) fileInputRef.current.value = '';
       setFeedbackMessage({
         type: 'success',
@@ -106,6 +200,7 @@ export function OrganizationBrandingSection({
   const handleConfirmRemove = async () => {
     setIsConfirmRemoveOpen(false);
     setFeedbackMessage(null);
+    setCurrentDimensions(null);
 
     try {
       await removeLogoAsync();
@@ -129,8 +224,8 @@ export function OrganizationBrandingSection({
           <span>Company Branding</span>
         </CardTitle>
         <CardDescription className="text-sm text-muted-foreground">
-          Configure your company logo. The logo appears to the left of {organizationName} across
-          the navbar, organization switcher, and operational headers.
+          Configure your company logo. The logo always displays to the left of {organizationName} across
+          the sidebar, top navigation bar, organization switcher, and operational headers.
         </CardDescription>
       </CardHeader>
 
@@ -177,21 +272,32 @@ export function OrganizationBrandingSection({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
           {/* Current Logo Display */}
           <div className="space-y-2">
-            <h4 className="text-sm font-medium text-foreground">Current Company Logo</h4>
-            <div className="h-36 rounded-lg border border-border bg-muted/20 flex flex-col items-center justify-center p-4 relative overflow-hidden">
+            <div className="flex items-center justify-between">
+              <h4 className="text-sm font-medium text-foreground">Current Company Logo</h4>
+              {currentDimensions && (
+                <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-muted text-muted-foreground border border-border/60">
+                  {currentDimensions.aspectRatio}
+                </span>
+              )}
+            </div>
+
+            <div
+              className={`rounded-lg border border-border bg-muted/20 flex flex-col items-center justify-center relative overflow-hidden transition-all shadow-inner ${getDynamicContainerClasses(currentDimensions)}`}
+            >
               {currentLogoUrl ? (
-                <div className="h-full w-full flex items-center justify-center">
+                <div className="w-full flex flex-col items-center justify-center py-2">
                   <img
                     src={currentLogoUrl}
                     alt={`${organizationName} company logo`}
-                    className="max-h-28 max-w-full object-contain"
+                    onLoad={(e) => setCurrentDimensions(calculateDimensions(e.currentTarget))}
+                    className="max-h-44 max-w-full w-auto object-contain transition-all drop-shadow-xs"
                   />
                 </div>
               ) : (
-                <div className="text-center space-y-2">
-                  <ImageIcon className="h-8 w-8 text-muted-foreground/60 mx-auto" aria-hidden="true" />
-                  <p className="text-xs text-muted-foreground">
-                    No custom logo configured. Default icon is currently displayed.
+                <div className="text-center space-y-2 py-6">
+                  <ImageIcon className="h-10 w-10 text-muted-foreground/50 mx-auto" aria-hidden="true" />
+                  <p className="text-xs text-muted-foreground font-medium">
+                    No custom logo configured. Default building icon is displayed across the app.
                   </p>
                 </div>
               )}
@@ -214,15 +320,24 @@ export function OrganizationBrandingSection({
 
           {/* Upload & Staged Preview */}
           <div className="space-y-3">
-            <h4 className="text-sm font-medium text-foreground">Upload New Logo</h4>
+            <div className="flex items-center justify-between">
+              <h4 className="text-sm font-medium text-foreground">Upload New Logo</h4>
+              {stagedDimensions && (
+                <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/20">
+                  {stagedDimensions.aspectRatio}
+                </span>
+              )}
+            </div>
 
             {stagedPreviewUrl ? (
               <div className="space-y-3">
-                <div className="h-36 rounded-lg border-2 border-dashed border-primary/40 bg-primary/5 flex items-center justify-center p-4">
+                <div
+                  className={`rounded-lg border-2 border-dashed border-primary/50 bg-primary/5 flex flex-col items-center justify-center transition-all shadow-inner ${getDynamicContainerClasses(stagedDimensions)}`}
+                >
                   <img
                     src={stagedPreviewUrl}
                     alt="New company logo preview"
-                    className="max-h-28 max-w-full object-contain"
+                    className="max-h-44 max-w-full w-auto object-contain transition-all drop-shadow-xs"
                   />
                 </div>
                 <div className="flex items-center gap-2">
@@ -257,7 +372,7 @@ export function OrganizationBrandingSection({
                 </div>
               </div>
             ) : (
-              <div className="space-y-2">
+              <div className="space-y-3">
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -271,21 +386,71 @@ export function OrganizationBrandingSection({
 
                 <label
                   htmlFor="organization-logo-file-input"
-                  className={`inline-flex items-center justify-center gap-2 px-4 py-2 rounded-md text-xs font-medium border transition-colors cursor-pointer ${
-                    canManage && !isSaving
-                      ? 'bg-card text-foreground border-border hover:bg-accent hover:text-accent-foreground'
-                      : 'bg-muted text-muted-foreground border-transparent cursor-not-allowed opacity-60'
+                  onDragOver={handleDragOver}
+                  onDragLeave={handleDragLeave}
+                  onDrop={handleDrop}
+                  className={`flex flex-col items-center justify-center gap-3 p-8 rounded-lg border-2 border-dashed transition-all cursor-pointer min-h-[170px] ${
+                    isDragging
+                      ? 'border-primary bg-primary/10 scale-[1.01]'
+                      : canManage && !isSaving
+                      ? 'border-border/80 bg-muted/10 hover:bg-muted/30 hover:border-primary/50 text-foreground'
+                      : 'border-border/40 bg-muted/10 text-muted-foreground cursor-not-allowed opacity-60'
                   }`}
                 >
-                  <Upload className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-                  <span>Choose New Logo</span>
+                  <div className="p-3 rounded-full bg-primary/10 text-primary">
+                    <Upload className="h-6 w-6" aria-hidden="true" />
+                  </div>
+                  <div className="text-center space-y-1">
+                    <span className="text-sm font-semibold text-primary hover:underline">
+                      {isDragging ? 'Drop logo image here' : 'Choose New Logo'}
+                    </span>
+                    <p className="text-xs text-muted-foreground">
+                      Click to browse or drag and drop an image file
+                    </p>
+                  </div>
                 </label>
 
-                <p className="text-xs text-muted-foreground">
-                  Supported formats: PNG, JPG, JPEG, SVG, WebP. Maximum file size: 2 MB. Recommended square or landscape orientation with transparent background.
+                <p className="text-[11px] text-muted-foreground leading-relaxed">
+                  Supported formats: <strong>PNG, JPG, SVG, WebP</strong>. Maximum file size: <strong>2 MB</strong>. The layout dynamically adapts to horizontal, square, or custom aspect ratio brand marks.
                 </p>
               </div>
             )}
+          </div>
+        </div>
+
+        {/* Live Brand Integration Preview */}
+        <div className="mt-4 pt-4 border-t border-border/80">
+          <div className="flex items-center gap-2 mb-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+            <Eye className="w-3.5 h-3.5 text-primary" />
+            <span>Live Brand Preview (Logo Positioned on Left)</span>
+          </div>
+          <div className="p-4 rounded-lg border border-border/80 bg-card/80 space-y-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="p-3 rounded-md bg-muted/30 border border-border/60">
+                <span className="text-[11px] font-mono text-muted-foreground block mb-2">Navbar Header View:</span>
+                <OrganizationBrand
+                  organizationId={organizationId}
+                  organizationName={organizationName}
+                  logoUrl={stagedPreviewUrl !== null ? stagedPreviewUrl : currentLogoUrl}
+                  size="sm"
+                  nameClassName="text-sm font-semibold text-foreground"
+                />
+              </div>
+              <div className="p-3 rounded-md bg-muted/30 border border-border/60">
+                <span className="text-[11px] font-mono text-muted-foreground block mb-2">Sidebar / Card View:</span>
+                <OrganizationBrand
+                  organizationId={organizationId}
+                  organizationName={organizationName}
+                  logoUrl={stagedPreviewUrl !== null ? stagedPreviewUrl : currentLogoUrl}
+                  size="md"
+                  nameClassName="text-sm font-semibold text-foreground"
+                />
+              </div>
+            </div>
+            <div className="flex items-center gap-2 text-xs text-muted-foreground pt-1">
+              <Maximize2 className="w-3.5 h-3.5 text-primary shrink-0" />
+              <span>Aspect ratio and proportions are dynamically preserved with logo positioned on the left</span>
+            </div>
           </div>
         </div>
 
