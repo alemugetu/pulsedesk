@@ -20,7 +20,9 @@ import type {
 } from '../../../features/notifications/types/notification.types';
 
 vi.mock('react-router-dom', () => ({
-  Link: ({ children, to, className }: any) => <a href={to} className={className}>{children}</a>,
+  Link: ({ children, to, className }: { children?: React.ReactNode; to: string; className?: string }) => (
+    <a href={to} className={className}>{children}</a>
+  ),
   useLocation: () => ({ pathname: '/app/platform/notifications' }),
 }));
 

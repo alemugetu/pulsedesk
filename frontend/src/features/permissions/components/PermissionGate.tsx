@@ -57,7 +57,7 @@ export function PermissionGate({
       const childProps = (children.props as Record<string, unknown>) || {};
       const childClassName = (childProps.className as string) || '';
 
-      return React.cloneElement(children as React.ReactElement<any>, {
+      return React.cloneElement(children as React.ReactElement<Record<string, unknown>>, {
         disabled: true,
         'aria-disabled': 'true',
         title: disabledTooltip,

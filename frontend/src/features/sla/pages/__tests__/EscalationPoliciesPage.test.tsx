@@ -42,7 +42,10 @@ vi.mock('../../../organizations/hooks/useOrganizationRoles', () => ({
   useOrganizationRoles: () => mockUseOrganizationRoles(),
 }));
 
-const mockHasFeature = vi.fn((_feature?: string) => true);
+const mockHasFeature = vi.fn((feature?: string) => {
+  void feature;
+  return true;
+});
 vi.mock('../../../subscriptions/hooks/useTenantSubscription', () => ({
   useTenantSubscription: () => ({
     hasFeature: (feature: string) => mockHasFeature(feature),

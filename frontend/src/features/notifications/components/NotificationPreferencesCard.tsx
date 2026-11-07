@@ -5,7 +5,7 @@
  * for their active organization or global account.
  */
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Mail, Bell, Shield, Check, Loader2, RefreshCw } from 'lucide-react';
 import { Card } from '../../../components/ui/Card';
 import { Button } from '../../../components/ui/Button';
@@ -28,16 +28,16 @@ export function NotificationPreferencesCard() {
 
   const updateMutation = useUpdateNotificationPreferences();
 
-  const [emailEnabled, setEmailEnabled] = useState(true);
-  const [inAppEnabled, setInAppEnabled] = useState(true);
+  const [prevPreferences, setPrevPreferences] = useState(preferences);
+  const [emailEnabled, setEmailEnabled] = useState(preferences?.email_enabled ?? true);
+  const [inAppEnabled, setInAppEnabled] = useState(preferences?.in_app_enabled ?? true);
   const [saveSuccess, setSaveSuccess] = useState(false);
 
-  useEffect(() => {
-    if (preferences) {
-      setEmailEnabled(preferences.email_enabled);
-      setInAppEnabled(preferences.in_app_enabled);
-    }
-  }, [preferences]);
+  if (preferences && preferences !== prevPreferences) {
+    setPrevPreferences(preferences);
+    setEmailEnabled(preferences.email_enabled);
+    setInAppEnabled(preferences.in_app_enabled);
+  }
 
   const handleSave = () => {
     updateMutation.mutate(

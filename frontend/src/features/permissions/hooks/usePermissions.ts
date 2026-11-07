@@ -6,7 +6,7 @@
  */
 
 import { useCallback, useContext } from 'react';
-import { useOrganizationContext, type OrganizationContextValue } from '../../organizations/context/organizationContextDef';
+import { useOptionalOrganizationContext } from '../../organizations/context/organizationContextDef';
 import { AuthContext } from '../../auth/hooks/authContextDef';
 import type { Role } from '../../organizations/types/role';
 
@@ -22,12 +22,7 @@ export interface UsePermissionsResult {
 }
 
 export function usePermissions(): UsePermissionsResult {
-  let orgContext: OrganizationContextValue | undefined;
-  try {
-    orgContext = useOrganizationContext();
-  } catch {
-    orgContext = undefined;
-  }
+  const orgContext = useOptionalOrganizationContext();
 
   const authContext = useContext(AuthContext);
   const authState = authContext?.authState;

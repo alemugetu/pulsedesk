@@ -18,6 +18,7 @@ import { Button } from '../../../components/ui/Button';
 import { Input } from '../../../components/ui/Input';
 import { Select } from '../../../components/ui/Select';
 import { IncidentPriorityBadge } from './IncidentPriorityBadge';
+import { getApiErrorMessage } from '../../../api/errors';
 
 interface RecurringSchedulesModalProps {
   isOpen: boolean;
@@ -85,8 +86,8 @@ export const RecurringSchedulesModal: React.FC<RecurringSchedulesModalProps> = (
       setDescription('');
       setIntervalCount(1);
       setIsCreatingNew(false);
-    } catch (err: any) {
-      setErrorMessage(err?.response?.data?.detail || err?.message || 'Failed to create schedule');
+    } catch (err: unknown) {
+      setErrorMessage(getApiErrorMessage(err, 'Failed to create schedule'));
     }
   };
 
@@ -96,8 +97,8 @@ export const RecurringSchedulesModal: React.FC<RecurringSchedulesModalProps> = (
     try {
       const created = await triggerSchedule(scheduleId);
       setSuccessMessage(`Triggered incident ${created.incident_number} for "${scheduleTitle}".`);
-    } catch (err: any) {
-      setErrorMessage(err?.response?.data?.detail || err?.message || 'Failed to trigger schedule');
+    } catch (err: unknown) {
+      setErrorMessage(getApiErrorMessage(err, 'Failed to trigger schedule'));
     }
   };
 
@@ -107,8 +108,8 @@ export const RecurringSchedulesModal: React.FC<RecurringSchedulesModalProps> = (
     try {
       await deleteSchedule(scheduleId);
       setSuccessMessage('Schedule removed.');
-    } catch (err: any) {
-      setErrorMessage(err?.response?.data?.detail || err?.message || 'Failed to delete schedule');
+    } catch (err: unknown) {
+      setErrorMessage(getApiErrorMessage(err, 'Failed to delete schedule'));
     }
   };
 

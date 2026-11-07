@@ -17,12 +17,16 @@ vi.mock('../../hooks/useOrganizationRoles', () => ({
   useOrganizationRoles: () => ({ data: [], isLoading: false, error: null }),
 }));
 
-vi.mock('../../context/organizationContextDef', () => ({
-  useOrganizationContext: () => ({
+vi.mock('../../context/organizationContextDef', () => {
+  const mockOrgContext = {
     currentOrganization: { id: 'org-1', name: 'Acme Corp' },
     hasPermission: () => true,
-  }),
-}));
+  };
+  return {
+    useOrganizationContext: () => mockOrgContext,
+    useOptionalOrganizationContext: () => mockOrgContext,
+  };
+});
 
 vi.mock('../../../subscriptions', () => ({
   useTenantSubscription: () => ({

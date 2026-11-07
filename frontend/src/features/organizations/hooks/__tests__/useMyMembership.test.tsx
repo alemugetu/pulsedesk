@@ -3,6 +3,7 @@ import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useMyMembership } from '../useMyMembership';
 import * as memberService from '../../services/memberService';
+import type { Membership } from '../../types/membership';
 
 vi.mock('../../services/memberService');
 const mockedMemberService = vi.mocked(memberService);
@@ -40,7 +41,7 @@ describe('useMyMembership', () => {
       updated_at: '2026-01-01',
     };
 
-    mockedMemberService.getMyMembership.mockResolvedValue(mockMembership as any);
+    mockedMemberService.getMyMembership.mockResolvedValue(mockMembership as unknown as Membership);
 
     const { result } = renderHook(() => useMyMembership('org-123'), {
       wrapper: createWrapper(),

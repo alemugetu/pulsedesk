@@ -42,7 +42,12 @@ let mockError: Error | null = null;
 const mockRefetch = vi.fn();
 
 vi.mock('../../../features/notifications', () => ({
-  useNotifications: (filters: any) => {
+  useNotifications: (filters?: {
+    unread_only?: boolean;
+    category?: string;
+    search?: string;
+    severity?: string;
+  }) => {
     let result = [...mockNotifications];
     if (filters?.unread_only) {
       result = result.filter((n) => !n.is_read);

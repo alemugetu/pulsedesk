@@ -28,6 +28,7 @@ const mockContext = {
 
 vi.mock('../../../features/organizations/context/organizationContextDef', () => ({
   useOrganizationContext: () => mockContext,
+  useOptionalOrganizationContext: () => mockContext,
 }));
 
 function renderPage(initialEntries: string[] = ['/']) {

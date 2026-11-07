@@ -76,7 +76,7 @@ export function OrganizationBrandingSection({
     const width = img.naturalWidth;
     const height = img.naturalHeight;
     const ratio = width / Math.max(1, height);
-    let label = 'Custom';
+    let label: string;
     if (Math.abs(ratio - 1) < 0.15) {
       label = 'Square (1:1)';
     } else if (ratio >= 2.5) {

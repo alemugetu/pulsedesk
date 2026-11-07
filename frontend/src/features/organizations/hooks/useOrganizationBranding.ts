@@ -12,7 +12,7 @@ import {
   saveOrganizationLogo,
   removeOrganizationLogo,
 } from '../services/brandingService';
-import { useOrganizationContext, type OrganizationContextValue } from '../context/organizationContextDef';
+import { useOptionalOrganizationContext } from '../context/organizationContextDef';
 import type { OrganizationBranding } from '../types/branding.types';
 
 export const organizationBrandingKeys = {
@@ -21,12 +21,7 @@ export const organizationBrandingKeys = {
 };
 
 export function useOrganizationBranding(organizationId?: string) {
-  let orgContext: OrganizationContextValue | undefined;
-  try {
-    orgContext = useOrganizationContext();
-  } catch {
-    orgContext = undefined;
-  }
+  const orgContext = useOptionalOrganizationContext();
   const contextClient = useContext(QueryClientContext);
   const testClient = useMemo(
     () =>

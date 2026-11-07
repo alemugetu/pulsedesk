@@ -743,7 +743,7 @@ export function PlatformNotificationsPage() {
                   <select
                     id="broadcast-severity"
                     value={broadcastSeverity}
-                    onChange={(e) => setBroadcastSeverity(e.target.value as any)}
+                    onChange={(e) => setBroadcastSeverity(e.target.value as 'INFO' | 'WARNING' | 'CRITICAL')}
                     className="w-full px-3 py-2 text-sm bg-background border border-border rounded-lg text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                   >
                     <option value="INFO">Info (General Announcement)</option>

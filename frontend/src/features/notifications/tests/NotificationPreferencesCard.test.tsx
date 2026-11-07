@@ -34,7 +34,7 @@ vi.mock('../hooks/useNotifications', () => ({
     refetch: mockRefetch,
   }),
   useUpdateNotificationPreferences: () => ({
-    mutate: (data: any, options: any) => {
+    mutate: (data: unknown, options?: { onSuccess?: () => void }) => {
       mockUpdateMutate(data);
       options?.onSuccess?.();
     },
