@@ -1,0 +1,27 @@
+# Python / virtualenvs
+venv/
+.venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local secrets & runtime artifacts
+.env
+*.env
+!.env.example
+db.sqlite3
+celerybeat-schedule*
+media/
+staticfiles/
+
+# VCS / IDE
+.git/
+.vscode/
+.idea/
+*.log
