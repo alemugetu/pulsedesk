@@ -182,11 +182,7 @@ const protectedRoutes: RouteObject[] = [
       },
       {
         path: 'organizations',
-        element: (
-          <PermissionRouteGuard permission="organization.view">
-            <OrganizationsPage />
-          </PermissionRouteGuard>
-        ),
+        element: <OrganizationsPage />,
       },
       {
         path: 'organizations/:organizationId',

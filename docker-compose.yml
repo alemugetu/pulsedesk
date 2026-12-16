@@ -14,6 +14,11 @@ x-backend-env: &backend-env
   BACKEND_BASE_URL: http://localhost:8000
   FRONTEND_URL: http://localhost:5173
   FRONTEND_BASE_URL: http://localhost:5173
+  EMAIL_BACKEND: ${DOCKER_EMAIL_BACKEND:-django.core.mail.backends.smtp.EmailBackend}
+  EMAIL_HOST: ${DOCKER_EMAIL_HOST:-mailpit}
+  EMAIL_PORT: ${DOCKER_EMAIL_PORT:-1025}
+  EMAIL_USE_TLS: ${DOCKER_EMAIL_USE_TLS:-False}
+  DEFAULT_FROM_EMAIL: ${DOCKER_DEFAULT_FROM_EMAIL:-PulseDesk <noreply@pulsedesk.local>}
 
 services:
   db:
@@ -48,6 +53,13 @@ services:
       timeout: 3s
       retries: 10
 
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8025:8025"
+      - "127.0.0.1:1025:1025"
+
   backend:
     image: pulsedesk-backend:dev
     build:
@@ -77,6 +89,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      mailpit:
+        condition: service_started
     healthcheck:
       test: [ "CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/', timeout=3)" ]
       interval: 10s
@@ -102,6 +116,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      mailpit:
+        condition: service_started
       backend:
         condition: service_healthy
     healthcheck:

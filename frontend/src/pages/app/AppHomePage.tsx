@@ -19,6 +19,7 @@ import { useNavigate } from 'react-router-dom';
 import { useOrganizationContext } from '../../features/organizations/context/organizationContextDef';
 import { OrganizationBrand } from '../../features/organizations/components/OrganizationBrand';
 import { Card } from '../../components/ui/Card';
+import { Button } from '../../components/ui/Button';
 import {
   LayoutDashboard,
   Home,
@@ -34,6 +35,8 @@ import {
   ScrollText,
   Gauge,
   Siren,
+  Building2,
+  Plus,
 } from 'lucide-react';
 import { cn } from '../../utils/cn';
 
@@ -48,7 +51,7 @@ interface QuickAction {
 export function AppHomePage() {
   const { authState } = useAuth();
   const navigate = useNavigate();
-  const { hasPermission, currentOrganization } = useOrganizationContext();
+  const { hasPermission, currentOrganization, hasOrganizations } = useOrganizationContext();
   const user = authState.user;
 
   const getDisplayName = () => {
@@ -62,6 +65,12 @@ export function AppHomePage() {
   };
 
   const allQuickActions: QuickAction[] = [
+    {
+      title: 'Organizations',
+      description: 'Create or switch between your organizations',
+      icon: Building2,
+      to: '/app/organizations',
+    },
     {
       title: 'Create Incident',
       description: 'Report a new operational incident',
@@ -205,6 +214,34 @@ export function AppHomePage() {
           </div>
         </div>
       </Card>
+
+      {/* Onboarding prompt for users without an organization */}
+      {!hasOrganizations && (
+        <Card className="p-6 border-primary/20 bg-primary/5">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <div className="p-2.5 rounded-lg bg-primary/10 text-primary shrink-0">
+                <Building2 className="h-5 w-5" />
+              </div>
+              <div>
+                <h2 className="text-lg font-semibold text-foreground mb-1">
+                  Create your first organization
+                </h2>
+                <p className="text-sm text-muted-foreground">
+                  Set up an organization to manage incidents, invite team members, and configure SLAs.
+                </p>
+              </div>
+            </div>
+            <Button
+              onClick={() => navigate('/app/organizations?create=true')}
+              className="shrink-0 flex items-center gap-2"
+            >
+              <Plus className="h-4 w-4" />
+              Create Organization
+            </Button>
+          </div>
+        </Card>
+      )}
 
       {/* Quick Actions */}
       <div>

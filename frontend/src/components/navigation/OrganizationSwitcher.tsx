@@ -119,8 +119,10 @@ export function OrganizationSwitcher() {
     }
   };
 
-  const displayText = currentOrganization?.name || 'Select Organization';
-  const isDisabled = isLoadingOrganizations || !hasOrganizations;
+  const displayText =
+    currentOrganization?.name ||
+    (hasOrganizations ? 'Select Organization' : 'Create Organization');
+  const isDisabled = isLoadingOrganizations;
 
   return (
     <div className="relative">

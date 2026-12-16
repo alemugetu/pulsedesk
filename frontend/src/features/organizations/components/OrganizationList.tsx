@@ -10,7 +10,8 @@
  * - Accessibility features
  */
 
-import { Building2, Loader2, AlertCircle } from 'lucide-react';
+import { Building2, Loader2, AlertCircle, Plus } from 'lucide-react';
+import { Button } from '../../../components/ui/Button';
 import { cn } from '../../../utils/cn';
 import { OrganizationCard } from './OrganizationCard';
 import type { Organization } from '../types/organization';
@@ -21,6 +22,7 @@ interface OrganizationListProps {
   error?: string | null;
   currentOrganizationId?: string;
   onSelectOrganization?: (organization: Organization) => void;
+  onCreateOrganization?: () => void;
   className?: string;
 }
 
@@ -30,6 +32,7 @@ export function OrganizationList({
   error = null,
   currentOrganizationId,
   onSelectOrganization,
+  onCreateOrganization,
   className,
 }: OrganizationListProps) {
   if (isLoading) {
@@ -82,6 +85,15 @@ export function OrganizationList({
         <p className="text-sm text-muted-foreground text-center max-w-sm">
           Create your first organization to get started with PulseDesk
         </p>
+        {onCreateOrganization && (
+          <Button
+            onClick={onCreateOrganization}
+            className="mt-4 flex items-center gap-2"
+          >
+            <Plus className="h-4 w-4" />
+            Create Organization
+          </Button>
+        )}
       </div>
     );
   }

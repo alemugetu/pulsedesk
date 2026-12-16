@@ -11,7 +11,6 @@
  * - Accessibility features
  */
 
-import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Building2, Plus } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
@@ -24,8 +23,7 @@ type ViewMode = 'list' | 'create';
 
 export function OrganizationsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const initialMode: ViewMode = searchParams.get('create') === 'true' ? 'create' : 'list';
-  const [viewMode, setViewModeRaw] = useState<ViewMode>(initialMode);
+  const viewMode: ViewMode = searchParams.get('create') === 'true' ? 'create' : 'list';
 
   const {
     organizations,
@@ -36,7 +34,6 @@ export function OrganizationsPage() {
   } = useOrganizationContext();
 
   const setViewMode = (mode: ViewMode) => {
-    setViewModeRaw(mode);
     if (mode === 'create') {
       setSearchParams({ create: 'true' }, { replace: true });
     } else {
@@ -91,6 +88,7 @@ export function OrganizationsPage() {
           error={organizationsError}
           currentOrganizationId={currentOrganization?.id}
           onSelectOrganization={handleSelectOrganization}
+          onCreateOrganization={() => setViewMode('create')}
         />
       ) : (
         <div className="max-w-2xl">
