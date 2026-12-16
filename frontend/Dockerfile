@@ -3,14 +3,17 @@ FROM node:22-alpine
 
 WORKDIR /app
 
+# Ensure /app is owned by node before npm ci so node_modules/.vite is writable at runtime
+RUN chown node:node /app
+
+USER node
+
 # Install dependencies first for Docker layer caching
 COPY --chown=node:node package.json package-lock.json ./
 RUN npm ci
 
 # Copy remaining frontend source
 COPY --chown=node:node . .
-
-USER node
 
 EXPOSE 5173
 
