@@ -58,10 +58,12 @@ services:
         sync: false
       - key: FRONTEND_URL
         sync: false
-      - key: RESEND_API_KEY
+      - key: BREVO_API_KEY
         sync: false
-      - key: DEFAULT_FROM_EMAIL
-        value: "PulseDesk <onboarding@resend.dev>"
+      - key: BREVO_SENDER_EMAIL
+        sync: false
+      - key: BREVO_SENDER_NAME
+        sync: false
       - key: REALTIME_ALLOW_SUBPROTOCOL_AUTH
         value: "true"
 
@@ -97,13 +99,21 @@ services:
           type: redis
           name: pulsedesk-redis
           property: connectionString
-      - key: RESEND_API_KEY
+      - key: BREVO_API_KEY
         fromService:
           type: web
           name: pulsedesk-backend
-          envVarKey: RESEND_API_KEY
-      - key: DEFAULT_FROM_EMAIL
-        value: "PulseDesk <onboarding@resend.dev>"
+          envVarKey: BREVO_API_KEY
+      - key: BREVO_SENDER_EMAIL
+        fromService:
+          type: web
+          name: pulsedesk-backend
+          envVarKey: BREVO_SENDER_EMAIL
+      - key: BREVO_SENDER_NAME
+        fromService:
+          type: web
+          name: pulsedesk-backend
+          envVarKey: BREVO_SENDER_NAME
 
   # ── 3. Celery Beat (Periodic SLA and Task Scheduler) ──────────────────────
   - type: worker

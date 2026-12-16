@@ -156,10 +156,10 @@ Settings live in [config/settings/](file:///c:/Users/hp/Documents/ProjectCatagor
 
 | Settings module  | Use case                          | DB                                   | Broker              | Email                | Storage         | CHANNEL_LAYERS                                            |
 | ---------------- | --------------------------------- | ------------------------------------ | ------------------- | -------------------- | --------------- | --------------------------------------------------------- |
-| `base.py`        | Shared defaults                   | env(`DATABASE_URL`)                  | `CELERY_BROKER_URL` | `EMAIL_URL`          | localfilesystem | Redis (**required** override in all envs; tests/dev/prod) |
+| `base.py`        | Shared defaults                   | env(`DATABASE_URL`)                  | `CELERY_BROKER_URL` | Brevo sender defaults | localfilesystem | Redis (**required** override in all envs; tests/dev/prod) |
 | `testing.py`     | `pytest` / `manage.py test`       | **SQLite in-memory**                 | memory              | LocMem               | InMemoryStorage | **InMemoryChannelLayer**                                  |
-| `development.py` | `manage.py runserver / daphne dev | PostgreSQL or SQLite                 | Redis               | Console              | localfilesystem | Redis                                                     |
-| `production.py`  | uvicorn/gunicorn/daphne PaaS      | PostgreSQL (Supabase PG pooler safe) | Redis               | SMTP via `EMAIL_URL` | S3-compatible   | Redis                                                     |
+| `development.py` | `manage.py runserver / daphne dev | PostgreSQL or SQLite                 | Redis               | Brevo (SMTP override for Docker) | localfilesystem | Redis                                            |
+| `production.py`  | uvicorn/gunicorn/daphne PaaS      | PostgreSQL (Supabase PG pooler safe) | Redis               | Brevo via Anymail   | S3-compatible   | Redis                                                     |
 
 ### Mandatory `.env` keys (base + dev/prod)
 
@@ -176,9 +176,11 @@ DATABASE_URL=postgres://user:password@db.example.com:5432/pulsedesk
 REDIS_URL=redis://:password@redis.example.com:6379/0
 CELERY_BROKER_URL=${REDIS_URL}
 
-# Email (any smtp+smtp+tls, console for dev)
-EMAIL_URL=smtp+tls://apikey:SG.xxx@smtp.sendgrid.net:587
-DEFAULT_FROM_EMAIL="PulseDesk <noreply@pulsedesk.example.com>"
+# Email (Brevo transactional email via Anymail)
+EMAIL_BACKEND=anymail.backends.brevo.EmailBackend
+BREVO_API_KEY=your-brevo-api-key
+BREVO_SENDER_EMAIL=noreply@pulsedesk.example.com
+BREVO_SENDER_NAME=PulseDesk
 
 # Frontend (email redirect URLs
 FRONTEND_URL=https://app.pulsedesk.example.com
@@ -478,8 +480,8 @@ Before deploying production (Phase production
 | ✔    | SECURE_SSL_REDIRECT, HSTS, secure cookies                                       |
 | ✔    | DATABASE_URL connection pooler (Supabase PgBouncer transactional mode safe)     |
 | ✔    | Redis TLS + password in REDIS_URL                                               |
-| ✔    | EMAIL_URL SMTP TLS 587 / 465)                                                   |
-| ✔    | DEFAULT_FROM_EMAIL DMARC / SPF / DKIM set up                                    |
+| ✔    | Brevo API key and verified sender configured                                    |
+| ✔    | BREVO_SENDER_EMAIL domain has SPF / DKIM configured                            |
 | ✔    | CHANNEL_LAYERS Redis, and ALLOWED_HOSTS origin validator on                     |
 | ✔    | STATIC_ROOT + collectstatic + CDN                                               |
 | ✔    | Media / attachments on S3-compatible bucket CORS scoped                         |

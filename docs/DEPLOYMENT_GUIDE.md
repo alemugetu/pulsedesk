@@ -65,7 +65,7 @@ Render Infrastructure as Code is defined in [render.yaml](file:///home/alex/Docu
    - `CORS_ALLOWED_ORIGINS`: Your Vercel frontend URL, e.g. `https://pulsedesk.vercel.app`.
    - `CSRF_TRUSTED_ORIGINS`: `https://pulsedesk-backend.onrender.com,https://pulsedesk.vercel.app`.
    - `FRONTEND_URL`: `https://pulsedesk.vercel.app`.
-   - `EMAIL_HOST`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL`: SMTP credentials.
+   - `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `BREVO_SENDER_NAME`: Brevo transactional email.
 6. Click **Apply**. Render will build and deploy all services.
 
 ### Option B: Manual Configuration on Render
@@ -148,12 +148,9 @@ If configuring services individually without the Blueprint:
 | `CORS_ALLOWED_ORIGINS` | Manual | Allowed frontend origins | `https://pulsedesk.vercel.app` |
 | `CSRF_TRUSTED_ORIGINS` | Manual | Trusted origins for CSRF checks | `https://pulsedesk-backend.onrender.com,https://pulsedesk.vercel.app` |
 | `FRONTEND_URL` | Manual | Base URL for password reset and verify emails | `https://pulsedesk.vercel.app` |
-| `EMAIL_HOST` | Manual | SMTP server hostname | `smtp.sendgrid.net` or `smtp.gmail.com` |
-| `EMAIL_PORT` | Yes (Default: 587) | SMTP port | `587` |
-| `EMAIL_USE_TLS` | Yes (Default: True) | Use TLS | `True` |
-| `EMAIL_HOST_USER` | Manual | SMTP username | `apikey` or `your-email@gmail.com` |
-| `EMAIL_HOST_PASSWORD` | Manual | SMTP password / API token | `your-secret-token` |
-| `DEFAULT_FROM_EMAIL` | Manual | Sender email identity | `PulseDesk <noreply@pulsedesk.io>` |
+| `BREVO_API_KEY` | Manual | Brevo transactional API key | Set in Brevo |
+| `BREVO_SENDER_EMAIL` | Manual | Verified sender email address in Brevo | `noreply@pulsedesk.io` |
+| `BREVO_SENDER_NAME` | Manual | Sender display name | `PulseDesk` |
 | `SLA_MONITOR_INTERVAL_SECONDS` | Yes (Default: 60) | Frequency of SLA evaluation loop | `60` |
 
 ### Frontend (`pulsedesk-frontend` on Vercel)

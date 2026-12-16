@@ -1,4 +1,5 @@
 import sys
+from email.utils import formataddr
 from pathlib import Path
 
 import environ
@@ -118,7 +119,15 @@ AUTH_PASSWORD_VALIDATORS = [
 # Email — shared defaults only
 # Each environment overrides EMAIL_BACKEND and credentials.
 # ---------------------------------------------------------------------------
-DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="PulseDesk <onboarding@resend.dev>")
+ANYMAIL = {
+    "BREVO_API_KEY": env("BREVO_API_KEY", default=""),
+}
+BREVO_SENDER_EMAIL = env("BREVO_SENDER_EMAIL", default="noreply@pulsedesk.local")
+BREVO_SENDER_NAME = env("BREVO_SENDER_NAME", default="PulseDesk")
+DEFAULT_FROM_EMAIL = env(
+    "DEFAULT_FROM_EMAIL",
+    default=formataddr((BREVO_SENDER_NAME, BREVO_SENDER_EMAIL)),
+)
 
 # Email verification / password-reset token lifetimes (seconds)
 EMAIL_VERIFICATION_TIMEOUT = 60 * 60 * 24  # 24 hours

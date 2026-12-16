@@ -640,13 +640,7 @@ class PlatformNotificationTemplateTestSendView(APIView):
                 email_error = email_del.error_message
 
         if email_error:
-            if (
-                "only send testing emails to your own email address" in email_error
-                or "validation_error" in email_error
-            ):
-                msg = f"In-App delivered. Note: Resend test sandbox only allows sending to your account email (alemugetu78@gmail.com). Error: {email_error}"
-            else:
-                msg = f"In-App delivered, but Email delivery to {recipient.email} failed: {email_error}"
+            msg = f"In-App delivered, but Email delivery to {recipient.email} failed: {email_error}"
         else:
             msg = f"Test notification for {ntype} delivered successfully to {recipient.email} via {', '.join(channels)}."
 

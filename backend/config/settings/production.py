@@ -1,3 +1,4 @@
+from email.utils import formataddr
 from pathlib import Path
 
 import environ
@@ -122,13 +123,15 @@ CORS_ALLOW_METHODS = [
 ]
 
 # ---------------------------------------------------------------------------
-# Email — Resend via Anymail
+# Email — Brevo via Anymail
 # ---------------------------------------------------------------------------
-EMAIL_BACKEND = "anymail.backends.resend.EmailBackend"
+EMAIL_BACKEND = "anymail.backends.brevo.EmailBackend"
 ANYMAIL = {
-    "RESEND_API_KEY": env("RESEND_API_KEY"),
+    "BREVO_API_KEY": env("BREVO_API_KEY"),
 }
-DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="PulseDesk <onboarding@resend.dev>")
+BREVO_SENDER_EMAIL = env("BREVO_SENDER_EMAIL")
+BREVO_SENDER_NAME = env("BREVO_SENDER_NAME")
+DEFAULT_FROM_EMAIL = formataddr((BREVO_SENDER_NAME, BREVO_SENDER_EMAIL))
 
 # ---------------------------------------------------------------------------
 # Email Link URLs — production
