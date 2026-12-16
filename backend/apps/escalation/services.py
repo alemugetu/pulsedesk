@@ -613,9 +613,9 @@ class EscalationEvaluationService:
         """
         Return the datetime at which the SLA breach occurred, or None.
 
-        Reads from the existing SLA engine (authoritative source).
-        Dynamically synchronizes breach flags against the evaluation timestamp.
-        Does NOT duplicate SLA calculation.
+        Response-breach escalation trusts the SLA engine's persisted breach flag.
+        Resolution-breach evaluation synchronizes its flag against the evaluation
+        timestamp before checking it.
         """
         if now is None:
             now = timezone.now()
@@ -628,13 +628,14 @@ class EscalationEvaluationService:
         if sla is None:
             return None
 
+        if trigger_type == EscalationTriggerType.RESPONSE_BREACH:
+            return sla.response_deadline if sla.response_breached else None
+
         # Authoritatively evaluate and sync SLA breach state in real time
         from sla.services import SLACalculationService
 
         sla = SLACalculationService.evaluate_sla_status(sla, now=now)
 
-        if trigger_type == EscalationTriggerType.RESPONSE_BREACH and sla.response_breached:
-            return sla.response_deadline
         if trigger_type == EscalationTriggerType.RESOLUTION_BREACH and sla.resolution_breached:
             return sla.resolution_deadline
 
